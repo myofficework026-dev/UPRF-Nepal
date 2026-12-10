@@ -1,0 +1,25 @@
+{
+  "hosting": [
+    {
+      "target": "uprfnepal",
+      "public": "dist",
+      "ignore": [
+        "firebase.json",
+        "**/.*",
+        "**/node_modules/**"
+      ],
+      "rewrites": [
+        {
+          "source": "**",
+          "destination": "/index.html"
+        }
+      ]
+    }
+  ],
+  "firestore": [
+    {
+      "database": "ai-studio-uprfvictimrecord-4d979434-991d-4157-9137-ec53f9bc45de",
+      "rules": "firestore.rules"
+    }
+  ]
+}

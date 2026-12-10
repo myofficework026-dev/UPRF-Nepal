@@ -1,0 +1,6 @@
+{
+  "name": "UPRF Victim Record Management System",
+  "description": "Mobile-first offline-capable case management system for Meter Byaj (usury) victims in Nepal with Bikram Sambat support, multi-lender ledgers, collateral tracking, and role-based audit logging.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

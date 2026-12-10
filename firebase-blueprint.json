@@ -1,0 +1,314 @@
+{
+  "entities": {
+    "StaffUser": {
+      "title": "StaffUser",
+      "description": "Authenticated staff RBAC profile, 12 granular permissions, and district/case access scope (PII email isolated in private subcollection).",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffCode": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameNe": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "data_entry_officer", "investigation_officer", "viewer"] },
+        "districtAccessMode": { "type": "string", "enum": ["all", "selected_districts", "selected_cases"] },
+        "allowedDistricts": { "type": "array", "description": "Bounded list of allowed Nepal districts (max 30)." },
+        "allowedCaseIds": { "type": "array", "description": "Bounded list of allowed victim case IDs (max 50)." },
+        "permissions": { "type": "object" },
+        "active": { "type": "boolean" },
+        "inviteId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "staffCode", "name", "nameNe", "role", "districtAccessMode",
+        "allowedDistricts", "allowedCaseIds", "permissions", "active",
+        "inviteId", "createdAt", "updatedAt"
+      ]
+    },
+    "StaffPrivateInfo": {
+      "title": "StaffPrivateInfo",
+      "description": "Isolated PII subcollection for staff email.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "updatedAt"]
+    },
+    "StaffInvite": {
+      "title": "StaffInvite",
+      "description": "Admin-managed staff invitation & RBAC directory entry keyed by lowercase email SHA-256 digest.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffCode": { "type": "string", "minLength": 3, "maxLength": 40, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "nameNe": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "role": { "type": "string", "enum": ["super_admin", "data_entry_officer", "investigation_officer", "viewer"] },
+        "districtAccessMode": { "type": "string", "enum": ["all", "selected_districts", "selected_cases"] },
+        "allowedDistricts": { "type": "array" },
+        "allowedCaseIds": { "type": "array" },
+        "permissions": { "type": "object" },
+        "active": { "type": "boolean" },
+        "linkedUid": { "type": "string", "maxLength": 128 },
+        "createdBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "staffCode", "email", "name", "nameNe", "role",
+        "districtAccessMode", "allowedDistricts", "allowedCaseIds",
+        "permissions", "active", "linkedUid", "createdBy",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "VictimCase": {
+      "title": "VictimCase",
+      "description": "Core Meter Byaj victim case profile with masked identity fields and authorized staff UIDs.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array", "description": "Bounded list of staff UIDs authorized to access this case." },
+        "caseNumber": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "pseudonymCode": { "type": "string", "minLength": 2, "maxLength": 40 },
+        "fullName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "fullNameNe": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "citizenshipRefMasked": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "phoneMasked": { "type": "string", "minLength": 4, "maxLength": 32 },
+        "district": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "municipality": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "wardNo": { "type": "string", "minLength": 1, "maxLength": 12 },
+        "age": { "type": "integer" },
+        "gender": { "type": "string", "enum": ["female", "male", "other"] },
+        "registeredDateAd": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "stage": { "type": "string", "enum": ["intake", "investigation", "mediation", "legal_action", "resolved"] },
+        "riskLevel": { "type": "string", "enum": ["critical", "high", "moderate", "low"] },
+        "primaryIssueSummary": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "primaryIssueSummaryNe": { "type": "string", "minLength": 3, "maxLength": 1000 },
+        "assignedOfficerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "assignedOfficerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "ownerId", "authorizedUids", "caseNumber", "pseudonymCode",
+        "fullName", "fullNameNe", "citizenshipRefMasked", "phoneMasked",
+        "district", "municipality", "wardNo", "age", "gender",
+        "registeredDateAd", "stage", "riskLevel", "primaryIssueSummary",
+        "primaryIssueSummaryNe", "assignedOfficerId", "assignedOfficerName",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LenderRecord": {
+      "title": "LenderRecord",
+      "description": "Moneylender record linked to a parent VictimCase.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "lenderName": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "lenderNameNe": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "lenderType": { "type": "string", "enum": ["individual", "informal_group", "shopkeeper", "broker"] },
+        "district": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "contactMasked": { "type": "string", "minLength": 3, "maxLength": 40 },
+        "coercedInstrument": { "type": "string", "enum": ["tamasuk", "blank_cheque", "land_deed", "verbal", "other"] },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "caseId", "ownerId", "authorizedUids", "lenderName", "lenderNameNe",
+        "lenderType", "district", "contactMasked", "coercedInstrument", "notes", "createdAt"
+      ]
+    },
+    "LoanTransaction": {
+      "title": "LoanTransaction",
+      "description": "Detailed financial loan disbursement, interest demand, or repayment ledger entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lenderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "transactionType": { "type": "string", "enum": ["loan_disbursement", "repayment", "interest_demand", "penalty_charge", "settlement_payment"] },
+        "principalNpr": { "type": "number" },
+        "claimedAmountNpr": { "type": "number" },
+        "claimedAnnualRatePct": { "type": "number" },
+        "statutoryAnnualRatePct": { "type": "number" },
+        "paidAmountNpr": { "type": "number" },
+        "transactionDateAd": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "receiptRef": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "caseId", "lenderId", "ownerId", "authorizedUids", "transactionType",
+        "principalNpr", "claimedAmountNpr", "claimedAnnualRatePct", "statutoryAnnualRatePct",
+        "paidAmountNpr", "transactionDateAd", "receiptRef", "notes", "createdAt"
+      ]
+    },
+    "CollateralRecord": {
+      "title": "CollateralRecord",
+      "description": "Land parcel or property collateral tied to a case.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "lenderId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "assetType": { "type": "string", "enum": ["agricultural_land", "residential_plot", "house_building", "livestock_gold", "other"] },
+        "provinceDistrict": { "type": "string", "minLength": 2, "maxLength": 100 },
+        "parcelKittaNo": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "areaDisplay": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "areaUnit": { "type": "string", "enum": ["bigha_kattha_dhur", "ropani_aana_paisa", "sq_m"] },
+        "estimatedValueNpr": { "type": "number" },
+        "encumbranceStatus": { "type": "string", "enum": ["seized_by_lender", "rokkha_hold", "under_dispute", "released"] },
+        "deedTransferred": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 600 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "caseId", "lenderId", "ownerId", "authorizedUids", "assetType",
+        "provinceDistrict", "parcelKittaNo", "areaDisplay", "areaUnit",
+        "estimatedValueNpr", "encumbranceStatus", "deedTransferred", "notes",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "CaseDocument": {
+      "title": "CaseDocument",
+      "description": "Metadata for PDF or image evidence attached to a case.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "enum": ["tamasuk_deed", "citizenship_copy", "land_lalpurja", "bank_receipt", "police_complaint", "court_order", "other"] },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "mimeType": { "type": "string", "enum": ["application/pdf", "image/jpeg", "image/png"] },
+        "sizeBytes": { "type": "integer" },
+        "uploadedDateAd": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "uploadedBy": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "verified": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "caseId", "ownerId", "authorizedUids", "title", "category",
+        "fileName", "mimeType", "sizeBytes", "uploadedDateAd", "uploadedBy",
+        "verified", "createdAt", "updatedAt"
+      ]
+    },
+    "InvestigationNote": {
+      "title": "InvestigationNote",
+      "description": "Investigation milestone entry linked to a case.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "caseId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorizedUids": { "type": "array" },
+        "milestoneStage": { "type": "string", "enum": ["intake", "investigation", "mediation", "legal_action", "resolved"] },
+        "actionTitle": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "actionTitleNe": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "details": { "type": "string", "minLength": 1, "maxLength": 1000 },
+        "officerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "entryDateAd": { "type": "string", "minLength": 10, "maxLength": 10, "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "nextHearingDateAd": { "type": "string", "maxLength": 10 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "caseId", "ownerId", "authorizedUids", "milestoneStage",
+        "actionTitle", "actionTitleNe", "details", "officerName", "entryDateAd", "createdAt"
+      ]
+    },
+    "AuditLogEntry": {
+      "title": "AuditLogEntry",
+      "description": "Immutable tamper-evident security audit log record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "actorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "actorRole": { "type": "string", "enum": ["super_admin", "data_entry_officer", "investigation_officer", "viewer"] },
+        "action": { "type": "string", "minLength": 2, "maxLength": 64 },
+        "entityType": { "type": "string", "enum": ["victim_case", "lender", "transaction", "collateral", "document", "investigation", "rbac_policy", "staff_user", "sync"] },
+        "entityId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "summary": { "type": "string", "minLength": 2, "maxLength": 240 },
+        "offlineOrigin": { "type": "boolean" },
+        "visibleToUids": { "type": "array", "description": "Bounded list of UIDs authorized to query this audit log without get() calls." }
+      },
+      "required": [
+        "id", "timestamp", "actorId", "actorName", "actorRole", "action",
+        "entityType", "entityId", "summary", "offlineOrigin", "visibleToUids"
+      ]
+    },
+    "AdminBootstrap": {
+      "title": "AdminBootstrap",
+      "description": "Immutable first-admin bootstrap lock binding the trusted administrator Firebase UID.",
+      "type": "object",
+      "properties": {
+        "bootstrapAdminUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 180 },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["bootstrapAdminUid", "email", "active", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/staffUsers/{userId}": {
+      "schema": { "$ref": "#/entities/StaffUser" },
+      "description": "Authenticated staff RBAC profiles, 12 permissions, and district/case access scope without PII email."
+    },
+    "/staffUsers/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/StaffPrivateInfo" },
+      "description": "Isolated PII email for staff users, restricted to owner or staff manager."
+    },
+    "/staffInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/StaffInvite" },
+      "description": "Admin-managed staff invitations & pending account records keyed by email SHA-256 digest."
+    },
+    "/cases/{caseId}": {
+      "schema": { "$ref": "#/entities/VictimCase" },
+      "description": "Victim case profiles protected by authorizedUids, district/case access, and RBAC."
+    },
+    "/cases/{caseId}/lenders/{lenderId}": {
+      "schema": { "$ref": "#/entities/LenderRecord" },
+      "description": "Multiple moneylenders linked to a parent victim case."
+    },
+    "/cases/{caseId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/LoanTransaction" },
+      "description": "Financial loan disbursement and repayment ledger entries."
+    },
+    "/cases/{caseId}/collaterals/{colId}": {
+      "schema": { "$ref": "#/entities/CollateralRecord" },
+      "description": "Land and property collateral records under a case."
+    },
+    "/cases/{caseId}/documents/{docId}": {
+      "schema": { "$ref": "#/entities/CaseDocument" },
+      "description": "Case document metadata (PDF/images)."
+    },
+    "/cases/{caseId}/investigations/{invId}": {
+      "schema": { "$ref": "#/entities/InvestigationNote" },
+      "description": "Investigation progress milestones and hearing dates."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLogEntry" },
+      "description": "Append-only security audit trail."
+    },
+    "/systemConfig/{docId}": {
+      "schema": { "$ref": "#/entities/AdminBootstrap" },
+      "description": "Immutable first-admin bootstrap configuration locking trusted bootstrap administrator UID."
+    }
+  }
+}

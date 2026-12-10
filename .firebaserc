@@ -1,0 +1,15 @@
+{
+  "projects": {
+    "default": "gen-lang-client-0378289332"
+  },
+  "targets": {
+    "gen-lang-client-0378289332": {
+      "hosting": {
+        "uprfnepal": [
+          "uprfnepal"
+        ]
+      }
+    }
+  },
+  "etags": {}
+}

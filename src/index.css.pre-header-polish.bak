@@ -1,0 +1,1501 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
+    --font-sans: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f8fafc;
+    color: #0f172a;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================
+   UPRF NEPAL — PREMIUM INTERACTION SYSTEM
+   ========================================== */
+
+:root {
+  --uprf-primary: #991b1b;
+  --uprf-primary-dark: #7f1d1d;
+  --uprf-accent: #d4a017;
+  --uprf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Smooth interaction defaults */
+button,
+a,
+[role="button"],
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    color 240ms var(--uprf-ease),
+    background-color 240ms var(--uprf-ease),
+    border-color 240ms var(--uprf-ease),
+    box-shadow 300ms var(--uprf-ease),
+    transform 220ms var(--uprf-ease),
+    opacity 220ms ease;
+}
+
+/* Premium button interaction */
+button,
+[role="button"] {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active {
+  transform: scale(0.965);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+/* Hover feedback */
+@media (hover: hover) and (pointer: fine) {
+  button:not(:disabled):hover,
+  [role="button"]:not([aria-disabled="true"]):hover {
+    filter: brightness(1.045);
+  }
+}
+
+/* Touch ripple-style feedback */
+button::after,
+[role="button"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.28) 0%,
+    transparent 72%
+  );
+  opacity: 0;
+  transform: scale(0.35);
+  pointer-events: none;
+}
+
+button:not(:disabled):active::after,
+[role="button"]:not([aria-disabled="true"]):active::after {
+  opacity: 1;
+  transform: scale(1.5);
+  transition: transform 400ms ease, opacity 400ms ease;
+}
+
+/* Keyboard accessibility */
+:focus-visible {
+  outline: 3px solid rgba(153, 27, 27, 0.45);
+  outline-offset: 3px;
+}
+
+/* Card interactions */
+.interactive-card,
+[class*="cursor-pointer"][class*="rounded"] {
+  transition:
+    transform 320ms var(--uprf-ease),
+    box-shadow 320ms var(--uprf-ease),
+    border-color 260ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .interactive-card:hover,
+  [class*="cursor-pointer"][class*="rounded"]:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.10);
+  }
+}
+
+/* Link underline animation */
+a:not([class*="button"]):not([class*="btn"]) {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+/* Form focus animation */
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--uprf-primary) !important;
+  box-shadow: 0 0 0 4px rgba(153, 27, 27, 0.10);
+}
+
+/* Modal and dialog entrance */
+[role="dialog"],
+.modal-panel {
+  animation: uprf-modal-in 380ms var(--uprf-ease) both;
+}
+
+@keyframes uprf-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.975);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Page entrance */
+.uprf-page-enter {
+  animation: uprf-page-in 550ms var(--uprf-ease) both;
+}
+
+@keyframes uprf-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Image hover interaction */
+img {
+  transition: transform 500ms var(--uprf-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  a:hover img,
+  .image-hover:hover img {
+    transform: scale(1.035);
+  }
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transform: none !important;
+  }
+}
+
+/* Animate each newly opened Admin Portal view */
+.uprf-animated-view > * {
+  animation: uprf-page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: center top;
+}
+
+
+/* Premium navigation interaction */
+.uprf-nav-item,
+.uprf-mobile-nav-item {
+  transition: all 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uprf-nav-item:active,
+.uprf-mobile-nav-item:active {
+  transform: scale(0.94);
+}
+
+.uprf-nav-item svg,
+.uprf-mobile-nav-item svg {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uprf-nav-item:hover svg,
+.uprf-mobile-nav-item:hover svg {
+  transform: scale(1.13);
+}
+
+.uprf-nav-item:active svg,
+.uprf-mobile-nav-item:active svg {
+  transform: scale(0.82);
+}
+
+.uprf-nav-item.bg-\[\#1e3a5f\] {
+  box-shadow: 0 5px 16px rgba(30, 58, 95, 0.22);
+}
+
+.uprf-mobile-nav-item {
+  position: relative;
+}
+
+.uprf-mobile-nav-item:focus-visible {
+  outline-offset: -3px;
+}
+
+
+/* ==========================================
+   UPRF HOMEPAGE — PREMIUM MOTION
+   ========================================== */
+
+/* Hero entrance */
+#top > section:first-of-type > div > div:first-child {
+  animation: uprf-hero-text 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#top > section:first-of-type > div > div:last-child {
+  animation: uprf-hero-image 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes uprf-hero-text {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes uprf-hero-image {
+  from { opacity: 0; transform: translateX(28px) scale(0.98); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+/* Organization cards */
+#organizations article {
+  animation: uprf-card-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 350ms ease,
+              border-color 300ms ease;
+}
+
+#organizations article:nth-child(2) { animation-delay: 90ms; }
+#organizations article:nth-child(3) { animation-delay: 180ms; }
+#organizations article:nth-child(4) { animation-delay: 270ms; }
+
+@keyframes uprf-card-enter {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #organizations article:hover,
+  #public-updates article:hover {
+    transform: translateY(-7px);
+    border-color: rgba(185, 28, 28, 0.35);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12);
+  }
+
+  #organizations article img,
+  #public-updates article img {
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #organizations article:hover img,
+  #public-updates article:hover img {
+    transform: scale(1.045);
+  }
+}
+
+/* News cards */
+#public-updates article {
+  animation: uprf-card-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+#public-updates article:nth-child(2) { animation-delay: 100ms; }
+#public-updates article:nth-child(3) { animation-delay: 200ms; }
+
+/* Expandable news details */
+#public-updates details summary {
+  cursor: pointer;
+  transition: color 220ms ease, transform 220ms ease;
+}
+
+#public-updates details summary:active {
+  transform: scale(0.98);
+}
+
+#public-updates details[open] > p {
+  animation: uprf-card-enter 300ms ease both;
+}
+
+/* Organization and news touch feedback */
+#organizations article:active,
+#public-updates article:active {
+  transition-duration: 120ms;
+}
+
+/* Respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #top > section:first-of-type > div > div,
+  #organizations article,
+  #public-updates article {
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   UPRF NEPAL — PREMIUM HEADER & FOOTER
+   ========================================== */
+
+/* Sticky glass navigation */
+header.sticky {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom-color: rgba(153, 27, 27, 0.12);
+  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045);
+  transition: box-shadow 300ms ease, background 300ms ease;
+}
+
+/* Header logo interaction */
+header button img {
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 300ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  header button:hover img {
+    transform: rotate(-5deg) scale(1.08);
+    box-shadow: 0 5px 15px rgba(153, 27, 27, 0.2);
+  }
+}
+
+/* Desktop navigation dropdown entrance */
+header [role="menu"] {
+  transform-origin: top left;
+  animation: uprf-dropdown-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
+}
+
+@keyframes uprf-dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-9px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Dropdown menu items */
+header [role="menuitem"] {
+  transition: background 220ms ease, transform 220ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  header [role="menuitem"]:hover {
+    transform: translateX(4px);
+  }
+}
+
+/* Mobile navigation entrance */
+header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] {
+  animation: uprf-mobile-menu-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: top;
+}
+
+@keyframes uprf-mobile-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile menu buttons */
+header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] button {
+  transition: background 220ms ease, color 220ms ease,
+              transform 220ms ease;
+}
+
+header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] button:active {
+  transform: scale(0.975);
+}
+
+/* Premium footer */
+footer {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(153, 27, 27, 0.19), transparent 48%),
+    linear-gradient(135deg, #0b0c0f 0%, #171114 55%, #0b0c0f 100%) !important;
+  border-top: 1px solid rgba(212, 160, 23, 0.35) !important;
+}
+
+footer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 8%;
+  width: 84%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(212, 160, 23, 0.65),
+    rgba(185, 28, 28, 0.65),
+    transparent
+  );
+  pointer-events: none;
+}
+
+footer img {
+  box-shadow: 0 0 0 1px rgba(212, 160, 23, 0.3),
+              0 8px 22px rgba(0, 0, 0, 0.25);
+}
+
+footer button {
+  position: relative;
+  transition: color 240ms ease, transform 240ms ease;
+}
+
+footer button::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 100%;
+  bottom: -5px;
+  height: 1px;
+  background: #d4a017;
+  transition: right 260ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  footer button:hover {
+    color: #fbbf24 !important;
+    transform: translateY(-2px);
+  }
+
+  footer button:hover::after {
+    right: 0;
+  }
+}
+
+/* Footer entrance */
+footer > div {
+  animation: uprf-footer-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes uprf-footer-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  header [role="menu"],
+  header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"],
+  footer > div {
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   UPRF — PREMIUM HERO VISUAL EXPERIENCE
+   ========================================== */
+
+#top > section:first-of-type {
+  position: relative;
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 85% 20%, rgba(185, 28, 28, 0.075), transparent 42%),
+    radial-gradient(ellipse at 8% 90%, rgba(212, 160, 23, 0.07), transparent 38%),
+    linear-gradient(135deg, #ffffff 0%, #fffdfb 55%, #fff8f5 100%);
+}
+
+#top > section:first-of-type::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: 420px;
+  height: 420px;
+  top: -210px;
+  right: -130px;
+  border: 1px solid rgba(185, 28, 28, 0.10);
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 35px rgba(185, 28, 28, 0.025),
+    0 0 0 75px rgba(212, 160, 23, 0.025);
+  animation: uprf-hero-orbit 18s linear infinite;
+  pointer-events: none;
+}
+
+#top > section:first-of-type::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #991b1b 25%,
+    #d4a017 50%,
+    #991b1b 75%,
+    transparent
+  );
+  opacity: 0.65;
+}
+
+@keyframes uprf-hero-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+/* Hero brand mark */
+#top > section:first-of-type img {
+  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 400ms ease;
+}
+
+#top > section:first-of-type h1 {
+  text-shadow: 0 2px 18px rgba(15, 23, 42, 0.045);
+}
+
+/* Hero CTA buttons */
+#top > section:first-of-type a[href="#about"],
+#top > section:first-of-type a[href="#contact"] {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 280ms ease,
+    background-color 280ms ease,
+    color 280ms ease;
+}
+
+#top > section:first-of-type a[href="#about"] {
+  background-image: linear-gradient(115deg, #991b1b, #b91c1c 55%, #7f1d1d);
+  box-shadow: 0 7px 18px rgba(153, 27, 27, 0.18);
+}
+
+#top > section:first-of-type a[href="#about"] svg {
+  transition: transform 280ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #top > section:first-of-type a[href="#about"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 26px rgba(153, 27, 27, 0.27);
+  }
+
+  #top > section:first-of-type a[href="#about"]:hover svg {
+    transform: translateX(4px);
+  }
+
+  #top > section:first-of-type a[href="#contact"]:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+  }
+}
+
+#top > section:first-of-type a:active {
+  transform: scale(0.96);
+}
+
+/* Hero image frame */
+#top > section:first-of-type > div > div:last-child {
+  border-radius: 18px;
+}
+
+#top > section:first-of-type > div > div:last-child img {
+  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #top > section:first-of-type > div > div:last-child:hover img {
+    transform: scale(1.035);
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  #top > section:first-of-type::before {
+    animation: none !important;
+  }
+}
+
+/* ==========================================
+   UPRF — ABOUT & OBJECTIVES PREMIUM MOTION
+   ========================================== */
+
+/* About section */
+#about {
+  background:
+    radial-gradient(ellipse at 0% 50%, rgba(185, 28, 28, 0.035), transparent 45%),
+    #fafafa;
+}
+
+#about h2,
+#objectives h2 {
+  text-wrap: balance;
+}
+
+#about .grid > div:first-child {
+  border-radius: 18px;
+  overflow: hidden;
+}
+
+#about .grid > div:first-child img {
+  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #about .grid > div:first-child:hover img {
+    transform: scale(1.04);
+  }
+}
+
+/* About pillars */
+#about .divide-y > div {
+  transition: padding 260ms ease, background 260ms ease;
+  border-radius: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #about .divide-y > div:hover {
+    padding-left: 12px;
+    padding-right: 12px;
+    background: rgba(185, 28, 28, 0.035);
+  }
+}
+
+/* Objectives dark premium background */
+#objectives {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 90% 15%, rgba(185, 28, 28, 0.18), transparent 42%),
+    linear-gradient(135deg, #101114, #191519 55%, #101114) !important;
+}
+
+#objectives::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.10) 0.7px, transparent 0.7px);
+  background-size: 24px 24px;
+  opacity: 0.16;
+  pointer-events: none;
+}
+
+/* Objective cards */
+#objectives article {
+  position: relative;
+  overflow: hidden;
+  border-color: rgba(255,255,255,0.10);
+  background: linear-gradient(115deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025));
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 320ms ease,
+    box-shadow 320ms ease,
+    background 320ms ease;
+}
+
+#objectives article::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(#ef4444, #d4a017);
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 320ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #objectives article:hover {
+    transform: translateX(5px);
+    border-color: rgba(248, 113, 113, 0.38);
+    background: linear-gradient(115deg, rgba(185,28,28,0.13), rgba(255,255,255,0.035));
+    box-shadow: 0 12px 30px rgba(0,0,0,0.20);
+  }
+
+  #objectives article:hover::before {
+    transform: scaleY(1);
+  }
+}
+
+#objectives article:active {
+  transform: scale(0.985);
+}
+
+#objectives article span {
+  transition: color 250ms ease, transform 250ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #objectives article:hover span {
+    color: #fbbf24;
+    transform: scale(1.06);
+  }
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #about *,
+  #objectives * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ==========================================
+   UPRF — ORGANIZATION & NEWS CARD EXPERIENCE
+   ========================================== */
+
+#organizations article,
+#public-updates article {
+  position: relative;
+  border-radius: 16px;
+  transition:
+    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 350ms ease,
+    border-color 300ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #organizations article:hover,
+  #public-updates article:hover {
+    transform: translateY(-7px);
+    border-color: rgba(185, 28, 28, 0.35);
+    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+  }
+
+  #organizations article img,
+  #public-updates article img {
+    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  #organizations article:hover img,
+  #public-updates article:hover img {
+    transform: scale(1.045);
+  }
+}
+
+#organizations article:active,
+#public-updates article:active {
+  transform: scale(0.985);
+  transition-duration: 120ms;
+}
+
+/* Organization card buttons */
+#organizations article a {
+  transition:
+    color 220ms ease,
+    background 220ms ease,
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+#organizations article a:active {
+  transform: scale(0.96);
+}
+
+/* News details */
+#public-updates details {
+  transition: background 250ms ease;
+}
+
+#public-updates details summary {
+  cursor: pointer;
+  transition: color 220ms ease;
+}
+
+#public-updates details summary:active {
+  transform: scale(0.985);
+}
+
+/* Card animation accessibility */
+@media (prefers-reduced-motion: reduce) {
+  #organizations article,
+  #public-updates article,
+  #organizations article img,
+  #public-updates article img {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================
+   UPRF — MOBILE RESPONSIVE OPTIMIZATION
+   ========================================== */
+
+@media (max-width: 767px) {
+  html {
+    scroll-padding-top: 76px;
+  }
+
+  body {
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  #top,
+  #about,
+  #objectives,
+  #organizations,
+  #public-updates,
+  #public-pages,
+  #contact {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  #top > section:first-of-type > div {
+    gap: 2rem;
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  #top > section:first-of-type h1 {
+    font-size: clamp(1.8rem, 7vw, 2.35rem);
+    line-height: 1.3;
+  }
+
+  #top > section:first-of-type a {
+    min-height: 48px;
+    padding-left: 1.1rem;
+    padding-right: 1.1rem;
+  }
+
+  #about,
+  #objectives,
+  #organizations,
+  #public-updates,
+  #public-pages,
+  #contact {
+    scroll-margin-top: 76px;
+  }
+
+  #about,
+  #objectives,
+  #organizations,
+  #public-updates,
+  #public-pages,
+  #contact {
+    padding-top: 3rem;
+    padding-bottom: 3rem;
+  }
+
+  #organizations article,
+  #public-updates article,
+  #objectives article {
+    border-radius: 13px;
+  }
+
+  #objectives article {
+    padding: 1.15rem;
+  }
+
+  footer > div {
+    padding-top: 2.5rem;
+    padding-bottom: 2.5rem;
+  }
+
+  footer img {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+}
+
+/* Tablet refinements */
+@media (min-width: 768px) and (max-width: 1023px) {
+  #top > section:first-of-type > div {
+    gap: 2.5rem;
+  }
+
+  #organizations article,
+  #public-updates article {
+    min-width: 0;
+  }
+}
+
+/* Prevent long Nepali/English content from breaking layouts */
+#top *,
+#about *,
+#objectives *,
+#organizations *,
+#public-updates *,
+#public-pages *,
+#contact *,
+footer * {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* Comfortable touch targets */
+@media (hover: none) and (pointer: coarse) {
+  button,
+  a,
+  summary {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a {
+    touch-action: manipulation;
+  }
+}
+
+/* UPRF Nepal animated brand identity */
+.uprf-brand {
+  perspective: 700px;
+}
+
+.uprf-brand-logo {
+  transform-origin: center;
+  animation: uprf-logo-morph 5s ease-in-out infinite;
+  transition: transform 450ms cubic-bezier(.2, .8, .2, 1), box-shadow 450ms ease, border-radius 450ms ease;
+  box-shadow: 0 2px 8px rgba(30, 58, 95, .12);
+}
+
+.uprf-brand:hover .uprf-brand-logo {
+  transform: rotateY(180deg) rotateZ(5deg) scale(1.12);
+  border-radius: 50%;
+  box-shadow: 0 5px 20px rgba(185, 28, 28, .28);
+}
+
+.uprf-brand-name {
+  transform-origin: left center;
+  transition: letter-spacing 450ms ease, transform 450ms ease, color 450ms ease;
+}
+
+.uprf-brand:hover .uprf-brand-name {
+  letter-spacing: .045em;
+  transform: translateX(3px);
+  color: #991b1b;
+}
+
+@keyframes uprf-logo-morph {
+  0%, 80%, 100% { border-radius: 8px; transform: rotateY(0) scale(1); }
+  88% { border-radius: 50%; transform: rotateY(12deg) scale(1.06); }
+  94% { border-radius: 35%; transform: rotateY(-8deg) scale(1.02); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uprf-brand-logo { animation: none; transition: none; }
+  .uprf-brand-name { transition: none; }
+}
+
+/* ==========================================
+   UPRF NEPAL — PREMIUM ANIMATED FOOTER
+========================================== */
+
+footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-image:
+    radial-gradient(ellipse at 15% 100%, rgba(185, 28, 28, .20), transparent 45%),
+    radial-gradient(ellipse at 85% 0%, rgba(59, 130, 246, .16), transparent 42%);
+}
+
+/* Animated premium light beam */
+footer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -50%;
+  pointer-events: none;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    rgba(220, 38, 38, .10) 70deg,
+    transparent 130deg,
+    rgba(59, 130, 246, .10) 210deg,
+    transparent 280deg
+  );
+  animation: uprf-footer-light 18s linear infinite;
+}
+
+/* Glowing top border */
+footer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    #dc2626,
+    #f8fafc,
+    #3b82f6,
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: uprf-footer-border 5s linear infinite;
+}
+
+/* Footer entrance when scrolling into view */
+@supports (animation-timeline: view()) {
+  footer {
+    animation: uprf-footer-arrive linear both;
+    animation-timeline: view(block);
+    animation-range: entry 0% entry 65%;
+  }
+}
+
+footer > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Staggered content reveal */
+footer h2,
+footer h3,
+footer h4 {
+  animation: uprf-footer-heading 800ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+footer a,
+footer button {
+  transition:
+    color 300ms ease,
+    transform 350ms cubic-bezier(.2,.8,.2,1),
+    text-shadow 350ms ease;
+}
+
+footer a:hover,
+footer button:hover {
+  transform: translateX(5px);
+  color: #fca5a5;
+  text-shadow: 0 0 16px rgba(248, 113, 113, .35);
+}
+
+/* Social icon interaction */
+footer a svg,
+footer button svg {
+  transition: transform 400ms cubic-bezier(.2,.8,.2,1);
+}
+
+footer a:hover svg,
+footer button:hover svg {
+  transform: rotate(12deg) scale(1.2);
+}
+
+/* Subtle animated separator */
+footer hr {
+  border: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255,255,255,.5),
+    rgba(248,113,113,.8),
+    transparent
+  );
+  background-size: 200% 100%;
+  animation: uprf-footer-border 7s linear infinite;
+}
+
+@keyframes uprf-footer-light {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes uprf-footer-border {
+  to { background-position: 200% 0; }
+}
+
+@keyframes uprf-footer-arrive {
+  from {
+    opacity: .35;
+    transform: translateY(65px);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@keyframes uprf-footer-heading {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  footer,
+  footer::before,
+  footer::after,
+  footer *,
+  footer hr {
+    animation: none !important;
+    transition: none !important;
+    transform: none !important;
+  }
+}
+
+/* ==========================================
+   UPRF NEPAL — PREMIUM SCROLL MICRO-ANIMATIONS
+========================================== */
+
+/* Scroll reveal for homepage sections */
+@supports (animation-timeline: view()) {
+  main section {
+    animation: uprf-scroll-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 32%;
+  }
+
+  main section > .mx-auto {
+    animation: uprf-content-reveal linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 38%;
+  }
+}
+
+@keyframes uprf-scroll-reveal {
+  from {
+    opacity: .45;
+    transform: translateY(35px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes uprf-content-reveal {
+  from {
+    opacity: .55;
+    transform: translateY(22px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Premium card micro-interactions */
+main section article,
+main section [class*="rounded-xl"],
+main section [class*="rounded-2xl"] {
+  transition:
+    transform 450ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 450ms ease,
+    border-color 350ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  main section article:hover,
+  main section [class*="rounded-xl"]:hover,
+  main section [class*="rounded-2xl"]:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 18px 38px rgba(15, 23, 42, .10);
+  }
+}
+
+/* Image subtle zoom */
+main section img {
+  transition:
+    transform 700ms cubic-bezier(.2,.8,.2,1),
+    filter 500ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  main section article:hover img,
+  main section [class*="rounded-xl"]:hover img,
+  main section [class*="rounded-2xl"]:hover img {
+    transform: scale(1.035);
+  }
+}
+
+/* Buttons: press, lift and glow */
+button,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 250ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 300ms ease,
+    background-color 300ms ease;
+}
+
+button:active,
+[role="button"]:active {
+  transform: scale(.965);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  main button:hover,
+  header button:hover {
+    box-shadow: 0 7px 20px rgba(15, 23, 42, .10);
+  }
+}
+
+/* Links animate smoothly */
+main a {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition:
+    color 250ms ease,
+    text-decoration-color 250ms ease,
+    opacity 250ms ease;
+}
+
+/* Navigation micro interaction */
+header nav button,
+.uprf-nav-item,
+.uprf-mobile-nav-item {
+  transition:
+    color 250ms ease,
+    background-color 250ms ease,
+    transform 250ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  header nav button:hover,
+  .uprf-nav-item:hover {
+    transform: translateY(-2px);
+  }
+}
+
+/* Section headings */
+main section h2 {
+  text-wrap: balance;
+  transition: letter-spacing 350ms ease;
+}
+
+/* Form focus interaction */
+input,
+textarea,
+select {
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    background-color 250ms ease;
+}
+
+input:focus,
+textarea:focus,
+select:focus {
+  outline: none;
+  box-shadow: 0 0 0 4px rgba(185, 28, 28, .09);
+}
+
+/* Smooth anchor movement */
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 90px;
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  main section,
+  main section > .mx-auto {
+    animation: none !important;
+  }
+
+  main section *,
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    transition-duration: .01ms !important;
+    animation-duration: .01ms !important;
+  }
+}
+
+/* UPRF — Scroll Scale-Up Card Animation */
+@supports (animation-timeline: view()) {
+  main section article,
+  main section [class*="shadow-sm"],
+  main section [class*="shadow-md"],
+  main section [class*="shadow-lg"] {
+    transform-origin: center center;
+    animation: uprf-card-scroll-scale linear both;
+    animation-timeline: view(block);
+    animation-range: entry 0% entry 85%;
+    will-change: scale, opacity;
+  }
+}
+
+@keyframes uprf-card-scroll-scale {
+  from {
+    scale: .86;
+    opacity: .55;
+  }
+  to {
+    scale: 1.04;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main section article,
+  main section [class*="shadow-sm"],
+  main section [class*="shadow-md"],
+  main section [class*="shadow-lg"] {
+    animation: none !important;
+    scale: 1 !important;
+    will-change: auto;
+  }
+}
+
+
+/* ===== UPRF ORGANIZATION CARDS — FINAL ===== */
+
+#organizations .uprf-org-card {
+  position: relative;
+  isolation: isolate;
+  border-color: rgba(148, 163, 184, .22);
+  box-shadow: 0 12px 34px rgba(15, 23, 42, .09);
+  transition: transform .42s cubic-bezier(.2,.8,.2,1),
+              box-shadow .42s ease,
+              border-color .42s ease;
+  animation: uprfOrgCardEnter .7s ease both;
+}
+
+#organizations .uprf-org-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--org-gradient);
+}
+
+#organizations .uprf-org-card--meter-byaj-andolan {
+  --org-gradient: linear-gradient(90deg, #b91c1c, #f97316, #fbbf24);
+  --org-tint: #fff7ed;
+}
+
+#organizations .uprf-org-card--bittiya-shoshan-andolan {
+  --org-gradient: linear-gradient(90deg, #1d4ed8, #06b6d4, #67e8f9);
+  --org-tint: #eff6ff;
+}
+
+#organizations .uprf-org-card--bhumi-adhikar-andolan {
+  --org-gradient: linear-gradient(90deg, #15803d, #84cc16, #bef264);
+  --org-tint: #f0fdf4;
+}
+
+#organizations .uprf-org-card--peoples-force-nepal {
+  --org-gradient: linear-gradient(90deg, #6d28d9, #db2777, #f472b6);
+  --org-tint: #faf5ff;
+}
+
+#organizations .uprf-org-card-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--org-tint, #f8fafc);
+}
+
+#organizations .uprf-org-card-image {
+  transition: transform .6s cubic-bezier(.2,.8,.2,1),
+              filter .4s ease;
+}
+
+#organizations .uprf-org-card:hover {
+  transform: translateY(-9px) scale(1.015);
+  border-color: rgba(100, 116, 139, .45);
+  box-shadow: 0 24px 55px rgba(15, 23, 42, .17);
+}
+
+#organizations .uprf-org-card:hover .uprf-org-card-image {
+  transform: scale(1.075);
+  filter: saturate(1.12);
+}
+
+#organizations .uprf-org-card-title {
+  text-wrap: balance;
+}
+
+#organizations .uprf-org-card-content {
+  background: linear-gradient(180deg, #fff 0%, var(--org-tint, #f8fafc) 100%);
+}
+
+@keyframes uprfOrgCardEnter {
+  from { opacity: 0; transform: translateY(22px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #organizations .uprf-org-card,
+  #organizations .uprf-org-card-image {
+    animation: none !important;
+    transition: none !important;
+  }
+  #organizations .uprf-org-card:hover {
+    transform: none;
+  }
+}
+
+
+/* ===== UPRF SMART AUTO-HIDE HEADER ===== */
+header.uprf-smart-header {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  transform: translateY(0);
+  opacity: 1;
+  transition:
+    transform .48s cubic-bezier(.22, 1, .36, 1),
+    opacity .32s ease,
+    box-shadow .35s ease;
+  will-change: transform;
+  box-shadow: 0 5px 24px rgba(15, 23, 42, .08);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+}
+
+header.uprf-smart-header.uprf-header-hidden {
+  transform: translateY(-110%);
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  header.uprf-smart-header {
+    transition: none;
+  }
+}

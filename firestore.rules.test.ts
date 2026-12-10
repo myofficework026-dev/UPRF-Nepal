@@ -1,0 +1,121 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const rulesText = fs.readFileSync(
+  path.resolve(process.cwd(), 'firestore.rules'),
+  'utf8'
+);
+
+const blueprint = JSON.parse(
+  fs.readFileSync(path.resolve(process.cwd(), 'firebase-blueprint.json'), 'utf8')
+);
+
+test('firestore.rules enforces default-deny safety net and Eight Pillars invariants', () => {
+  assert.ok(rulesText.includes("rules_version = '2';"));
+  assert.ok(
+    rulesText.includes(
+      'match /{document=**} {\n      allow read, write: if false;\n    }'
+    )
+  );
+  assert.ok(rulesText.includes('request.auth.token.email_verified == true'));
+  assert.ok(
+    rulesText.includes(
+      "request.auth.token.email.lower() == 'myofficework026@gmail.com'"
+    )
+  );
+  assert.ok(rulesText.includes('function isBootstrapAdminUid()'));
+  assert.ok(
+    rulesText.includes(
+      'get(/databases/$(database)/documents/systemConfig/adminBootstrap).data.bootstrapAdminUid == request.auth.uid'
+    )
+  );
+
+  // Check every collection in blueprint has a matching block in firestore.rules
+  const expectedCollections = [
+    'match /systemConfig/{docId}',
+    'match /staffUsers/{userId}',
+    'match /private/{docId}',
+    'match /staffInvites/{inviteId}',
+    'match /cases/{caseId}',
+    'match /lenders/{lenderId}',
+    'match /transactions/{txId}',
+    'match /collaterals/{colId}',
+    'match /documents/{docId}',
+    'match /investigations/{invId}',
+    'match /auditLogs/{logId}',
+  ];
+  for (const block of expectedCollections) {
+    assert.ok(rulesText.includes(block), `Missing match block: ${block}`);
+  }
+
+  // Ensure adminBootstrap cannot be modified or deleted once anchored
+  assert.ok(
+    rulesText.includes(
+      '!exists(/databases/$(database)/documents/systemConfig/adminBootstrap)'
+    )
+  );
+  // Ensure auditLogs and adminBootstrap are immutable
+  assert.ok(rulesText.includes('allow update, delete: if false;'));
+
+  // Ensure no blanket allow read/list: if isSignedIn();
+  assert.equal(
+    /allow\s+(read|list)\s*:\s*if\s*isSignedIn\(\)\s*;/.test(rulesText),
+    false
+  );
+});
+
+test('firestore.rules enforces 4 canonical roles, 12 permissions, and anti-escalation guards', () => {
+  const expectedRoles = [
+    'super_admin',
+    'data_entry_officer',
+    'investigation_officer',
+    'viewer',
+  ];
+  for (const role of expectedRoles) {
+    assert.ok(rulesText.includes(`'${role}'`), `Missing role: ${role}`);
+  }
+
+  const expectedPermissions = [
+    'canRegisterVictim',
+    'canViewVictims',
+    'canEditCases',
+    'canManageLenders',
+    'canRecordTransactions',
+    'canVerifyFinancialDocs',
+    'canManageCollateral',
+    'canUploadDocuments',
+    'canUpdateInvestigation',
+    'canExportReports',
+    'canViewAuditLogs',
+    'canManageUsers',
+  ];
+  for (const perm of expectedPermissions) {
+    assert.ok(rulesText.includes(`'${perm}'`), `Missing permission: ${perm}`);
+  }
+
+  // Non-managers cannot modify RBAC fields on their own profile
+  assert.ok(
+    rulesText.includes(
+      "isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameNe', 'updatedAt'])"
+    )
+  );
+  // Prevent self-assigned roles without trusted admin invite
+  assert.ok(rulesText.includes('matchesTrustedInvite(incoming())'));
+  // Prevent managers from deactivating themselves
+  assert.ok(rulesText.includes('!(isOwner(userId) && incoming().active == false)'));
+  // District and selected-case access enforcement
+  assert.ok(rulesText.includes('staffCanAccessDistrict(incoming().district)'));
+  assert.ok(rulesText.includes('staffCanAccessCase(caseId, existing().district)'));
+  assert.ok(rulesText.includes("staffHasPermission('canVerifyFinancialDocs')"));
+  // Legacy schema cleanup allows staff manager to remove deprecated districtScope
+  assert.ok(rulesText.includes("'districtScope'"));
+
+  // Blueprint alignment
+  assert.ok(blueprint.entities.AdminBootstrap);
+  assert.ok(blueprint.entities.StaffUser);
+  assert.ok(blueprint.entities.StaffInvite);
+  assert.ok(blueprint.entities.VictimCase);
+  assert.ok(blueprint.entities.AuditLogEntry);
+});

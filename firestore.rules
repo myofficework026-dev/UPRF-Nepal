@@ -1,0 +1,872 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Startup Connectivity Check Sentinel (non-sensitive single doc read only)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // 3. Global Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    // Pure token-based admin check (safe in allow list queries; no get()/exists())
+    function isTrustedAdminEmail() {
+      return isVerifiedUser()
+        && ('email' in request.auth.token)
+        && request.auth.token.email.lower() == 'myofficework026@gmail.com';
+    }
+
+    // Persistent UID-anchored first-admin bootstrap check (single-doc get/create/update/delete)
+    function isBootstrapAdminUid() {
+      return isVerifiedUser()
+        && exists(/databases/$(database)/documents/systemConfig/adminBootstrap)
+        && get(/databases/$(database)/documents/systemConfig/adminBootstrap).data.bootstrapAdminUid == request.auth.uid
+        && get(/databases/$(database)/documents/systemConfig/adminBootstrap).data.active == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isTrustedAdminEmail() || isBootstrapAdminUid();
+    }
+
+    function staffExists() {
+      return isVerifiedUser() && exists(/databases/$(database)/documents/staffUsers/$(request.auth.uid));
+    }
+
+    function staffDoc() {
+      return get(/databases/$(database)/documents/staffUsers/$(request.auth.uid)).data;
+    }
+
+    function isSuperAdmin() {
+      return isBootstrappedAdmin() || (
+        staffExists() &&
+        staffDoc().active == true &&
+        staffDoc().role == 'super_admin'
+      );
+    }
+
+    function isStaffManager() {
+      return isSuperAdmin() || (
+        staffExists() &&
+        staffDoc().active == true &&
+        staffDoc().permissions.canManageUsers == true
+      );
+    }
+
+    function staffHasPermission(permKey) {
+      return isBootstrappedAdmin() || (
+        staffExists() &&
+        staffDoc().active == true &&
+        staffDoc().permissions[permKey] == true
+      );
+    }
+
+    function staffCanAccessDistrict(district) {
+      return isSuperAdmin() || (
+        staffExists() &&
+        staffDoc().active == true &&
+        staffDoc().permissions.canViewVictims == true && (
+          staffDoc().districtAccessMode == 'all' ||
+          (staffDoc().districtAccessMode == 'selected_districts' && district in staffDoc().allowedDistricts)
+        )
+      );
+    }
+
+    function staffCanAccessCase(caseId, district) {
+      return isSuperAdmin() || (
+        staffExists() &&
+        staffDoc().active == true &&
+        staffDoc().permissions.canViewVictims == true && (
+          staffDoc().districtAccessMode == 'all' ||
+          (staffDoc().districtAccessMode == 'selected_districts' && district in staffDoc().allowedDistricts) ||
+          (staffDoc().districtAccessMode == 'selected_cases' && caseId in staffDoc().allowedCaseIds)
+        )
+      );
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidAuthorizedList(uids) {
+      return uids is list && uids.size() >= 1 && uids.size() <= 20 && uids[0] is string && uids[0].size() <= 128;
+    }
+
+    function isValidDistrictList(districts) {
+      return districts is list && districts.size() <= 30 && (
+        districts.size() == 0 || (districts[0] is string && districts[0].size() >= 2 && districts[0].size() <= 64)
+      );
+    }
+
+    function isValidCaseIdList(caseIds) {
+      return caseIds is list && caseIds.size() <= 50 && (
+        caseIds.size() == 0 || isValidId(caseIds[0])
+      );
+    }
+
+    function isValidPermissionsMap(perms) {
+      return perms is map
+        && perms.keys().hasAll([
+          'canRegisterVictim', 'canViewVictims', 'canEditCases', 'canManageLenders',
+          'canRecordTransactions', 'canVerifyFinancialDocs', 'canManageCollateral',
+          'canUploadDocuments', 'canUpdateInvestigation', 'canExportReports',
+          'canViewAuditLogs', 'canManageUsers'
+        ])
+        && perms.keys().hasOnly([
+          'canRegisterVictim', 'canViewVictims', 'canEditCases', 'canManageLenders',
+          'canRecordTransactions', 'canVerifyFinancialDocs', 'canManageCollateral',
+          'canUploadDocuments', 'canUpdateInvestigation', 'canExportReports',
+          'canViewAuditLogs', 'canManageUsers'
+        ])
+        && perms.canRegisterVictim is bool
+        && perms.canViewVictims is bool
+        && perms.canEditCases is bool
+        && perms.canManageLenders is bool
+        && perms.canRecordTransactions is bool
+        && perms.canVerifyFinancialDocs is bool
+        && perms.canManageCollateral is bool
+        && perms.canUploadDocuments is bool
+        && perms.canUpdateInvestigation is bool
+        && perms.canExportReports is bool
+        && perms.canViewAuditLogs is bool
+        && perms.canManageUsers is bool;
+    }
+
+    function isCaseMemberData(data) {
+      return isVerifiedUser() && (
+        request.auth.uid in data.authorizedUids
+      );
+    }
+
+    function hasCaseAccess(caseId) {
+      return isSuperAdmin() || (
+        exists(/databases/$(database)/documents/cases/$(caseId)) &&
+        isCaseMemberData(get(/databases/$(database)/documents/cases/$(caseId)).data) &&
+        staffCanAccessCase(caseId, get(/databases/$(database)/documents/cases/$(caseId)).data.district)
+      );
+    }
+
+    // 4. Entity Validation Blueprints (Anti-Update-Gap)
+    function isValidAdminBootstrap(data) {
+      return data.keys().hasAll(['bootstrapAdminUid', 'email', 'active', 'createdAt'])
+        && data.keys().hasOnly(['bootstrapAdminUid', 'email', 'active', 'createdAt'])
+        && isValidId(data.bootstrapAdminUid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.active is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidStaffUser(data) {
+      return data.keys().hasAll([
+        'uid', 'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
+        'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
+        'inviteId', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'uid', 'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
+          'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
+          'inviteId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && isValidId(data.staffCode) && data.staffCode.size() >= 3 && data.staffCode.size() <= 40
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nameNe is string && data.nameNe.size() >= 1 && data.nameNe.size() <= 120
+        && data.role in ['super_admin', 'data_entry_officer', 'investigation_officer', 'viewer']
+        && data.districtAccessMode in ['all', 'selected_districts', 'selected_cases']
+        && isValidDistrictList(data.allowedDistricts)
+        && isValidCaseIdList(data.allowedCaseIds)
+        && isValidPermissionsMap(data.permissions)
+        && data.active is bool
+        && data.inviteId is string && data.inviteId.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffPrivateInfo(data) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInvite(data) {
+      return data.keys().hasAll([
+        'id', 'staffCode', 'email', 'name', 'nameNe', 'role',
+        'districtAccessMode', 'allowedDistricts', 'allowedCaseIds',
+        'permissions', 'active', 'linkedUid', 'visibleToUids',
+        'createdBy', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'staffCode', 'email', 'name', 'nameNe', 'role',
+          'districtAccessMode', 'allowedDistricts', 'allowedCaseIds',
+          'permissions', 'active', 'linkedUid', 'visibleToUids',
+          'createdBy', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.staffCode) && data.staffCode.size() >= 3 && data.staffCode.size() <= 40
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 180
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && data.nameNe is string && data.nameNe.size() >= 1 && data.nameNe.size() <= 120
+        && data.role in ['super_admin', 'data_entry_officer', 'investigation_officer', 'viewer']
+        && data.districtAccessMode in ['all', 'selected_districts', 'selected_cases']
+        && isValidDistrictList(data.allowedDistricts)
+        && isValidCaseIdList(data.allowedCaseIds)
+        && isValidPermissionsMap(data.permissions)
+        && data.active is bool
+        && data.linkedUid is string && data.linkedUid.size() <= 128
+        && isValidAuthorizedList(data.visibleToUids)
+        && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function matchesTrustedInvite(data) {
+      return isValidId(data.inviteId)
+        && ('email' in request.auth.token)
+        && exists(/databases/$(database)/documents/staffInvites/$(data.inviteId))
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.email == request.auth.token.email.lower()
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.staffCode == data.staffCode
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.role == data.role
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.districtAccessMode == data.districtAccessMode
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.allowedDistricts == data.allowedDistricts
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.allowedCaseIds == data.allowedCaseIds
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.permissions == data.permissions
+        && get(/databases/$(database)/documents/staffInvites/$(data.inviteId)).data.active == data.active;
+    }
+
+    function isValidVictimCase(data) {
+      return data.keys().hasAll([
+        'id', 'ownerId', 'authorizedUids', 'caseNumber', 'pseudonymCode',
+        'fullName', 'fullNameNe', 'citizenshipRefMasked', 'phoneMasked',
+        'district', 'municipality', 'wardNo', 'age', 'gender',
+        'registeredDateAd', 'stage', 'riskLevel', 'primaryIssueSummary',
+        'primaryIssueSummaryNe', 'assignedOfficerId', 'assignedOfficerName',
+        'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'ownerId', 'authorizedUids', 'caseNumber', 'pseudonymCode',
+          'fullName', 'fullNameNe', 'citizenshipRefMasked', 'phoneMasked',
+          'district', 'municipality', 'wardNo', 'age', 'gender',
+          'registeredDateAd', 'stage', 'riskLevel', 'primaryIssueSummary',
+          'primaryIssueSummaryNe', 'assignedOfficerId', 'assignedOfficerName',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.caseNumber is string && data.caseNumber.size() >= 3 && data.caseNumber.size() <= 40
+        && data.pseudonymCode is string && data.pseudonymCode.size() >= 2 && data.pseudonymCode.size() <= 40
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 140
+        && data.fullNameNe is string && data.fullNameNe.size() >= 1 && data.fullNameNe.size() <= 140
+        && data.citizenshipRefMasked is string && data.citizenshipRefMasked.size() >= 2 && data.citizenshipRefMasked.size() <= 64
+        && data.phoneMasked is string && data.phoneMasked.size() >= 4 && data.phoneMasked.size() <= 32
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 64
+        && data.municipality is string && data.municipality.size() >= 2 && data.municipality.size() <= 100
+        && data.wardNo is string && data.wardNo.size() >= 1 && data.wardNo.size() <= 12
+        && data.age is int && data.age >= 18 && data.age <= 120
+        && data.gender in ['female', 'male', 'other']
+        && isValidDateStr(data.registeredDateAd)
+        && data.stage in ['intake', 'investigation', 'mediation', 'legal_action', 'resolved']
+        && data.riskLevel in ['critical', 'high', 'moderate', 'low']
+        && data.primaryIssueSummary is string && data.primaryIssueSummary.size() >= 3 && data.primaryIssueSummary.size() <= 1000
+        && data.primaryIssueSummaryNe is string && data.primaryIssueSummaryNe.size() >= 3 && data.primaryIssueSummaryNe.size() <= 1000
+        && isValidId(data.assignedOfficerId)
+        && data.assignedOfficerName is string && data.assignedOfficerName.size() >= 1 && data.assignedOfficerName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLender(data) {
+      return data.keys().hasAll([
+        'id', 'caseId', 'ownerId', 'authorizedUids', 'lenderName', 'lenderNameNe',
+        'lenderType', 'district', 'contactMasked', 'coercedInstrument', 'notes', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'ownerId', 'authorizedUids', 'lenderName', 'lenderNameNe',
+          'lenderType', 'district', 'contactMasked', 'coercedInstrument', 'notes', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.lenderName is string && data.lenderName.size() >= 1 && data.lenderName.size() <= 140
+        && data.lenderNameNe is string && data.lenderNameNe.size() >= 1 && data.lenderNameNe.size() <= 140
+        && data.lenderType in ['individual', 'informal_group', 'shopkeeper', 'broker']
+        && data.district is string && data.district.size() >= 2 && data.district.size() <= 64
+        && data.contactMasked is string && data.contactMasked.size() >= 3 && data.contactMasked.size() <= 40
+        && data.coercedInstrument in ['tamasuk', 'blank_cheque', 'land_deed', 'verbal', 'other']
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id', 'caseId', 'lenderId', 'ownerId', 'authorizedUids', 'transactionType',
+        'principalNpr', 'claimedAmountNpr', 'claimedAnnualRatePct', 'statutoryAnnualRatePct',
+        'paidAmountNpr', 'transactionDateAd', 'receiptRef', 'notes', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'lenderId', 'ownerId', 'authorizedUids', 'transactionType',
+          'principalNpr', 'claimedAmountNpr', 'claimedAnnualRatePct', 'statutoryAnnualRatePct',
+          'paidAmountNpr', 'transactionDateAd', 'receiptRef', 'notes', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.lenderId)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.transactionType in ['loan_disbursement', 'repayment', 'interest_demand', 'penalty_charge', 'settlement_payment']
+        && data.principalNpr is number && data.principalNpr >= 0
+        && data.claimedAmountNpr is number && data.claimedAmountNpr >= 0
+        && data.claimedAnnualRatePct is number && data.claimedAnnualRatePct >= 0 && data.claimedAnnualRatePct <= 500
+        && data.statutoryAnnualRatePct is number && data.statutoryAnnualRatePct >= 0 && data.statutoryAnnualRatePct <= 25
+        && data.paidAmountNpr is number && data.paidAmountNpr >= 0
+        && isValidDateStr(data.transactionDateAd)
+        && data.receiptRef is string && data.receiptRef.size() >= 1 && data.receiptRef.size() <= 64
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCollateral(data) {
+      return data.keys().hasAll([
+        'id', 'caseId', 'lenderId', 'ownerId', 'authorizedUids', 'assetType',
+        'provinceDistrict', 'parcelKittaNo', 'areaDisplay', 'areaUnit',
+        'estimatedValueNpr', 'encumbranceStatus', 'deedTransferred', 'notes',
+        'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'lenderId', 'ownerId', 'authorizedUids', 'assetType',
+          'provinceDistrict', 'parcelKittaNo', 'areaDisplay', 'areaUnit',
+          'estimatedValueNpr', 'encumbranceStatus', 'deedTransferred', 'notes',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.lenderId)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.assetType in ['agricultural_land', 'residential_plot', 'house_building', 'livestock_gold', 'other']
+        && data.provinceDistrict is string && data.provinceDistrict.size() >= 2 && data.provinceDistrict.size() <= 100
+        && data.parcelKittaNo is string && data.parcelKittaNo.size() >= 1 && data.parcelKittaNo.size() <= 64
+        && data.areaDisplay is string && data.areaDisplay.size() >= 1 && data.areaDisplay.size() <= 40
+        && data.areaUnit in ['bigha_kattha_dhur', 'ropani_aana_paisa', 'sq_m']
+        && data.estimatedValueNpr is number && data.estimatedValueNpr >= 0
+        && data.encumbranceStatus in ['seized_by_lender', 'rokkha_hold', 'under_dispute', 'released']
+        && data.deedTransferred is bool
+        && data.notes is string && data.notes.size() <= 600
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data) {
+      return data.keys().hasAll([
+        'id', 'caseId', 'ownerId', 'authorizedUids', 'title', 'category',
+        'fileName', 'mimeType', 'sizeBytes', 'uploadedDateAd', 'uploadedBy',
+        'verified', 'createdAt', 'updatedAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'ownerId', 'authorizedUids', 'title', 'category',
+          'fileName', 'mimeType', 'sizeBytes', 'uploadedDateAd', 'uploadedBy',
+          'verified', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category in ['tamasuk_deed', 'citizenship_copy', 'land_lalpurja', 'bank_receipt', 'police_complaint', 'court_order', 'other']
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 180
+        && data.mimeType in ['application/pdf', 'image/jpeg', 'image/png']
+        && data.sizeBytes is int && data.sizeBytes >= 0 && data.sizeBytes <= 10485760
+        && isValidDateStr(data.uploadedDateAd)
+        && data.uploadedBy is string && data.uploadedBy.size() >= 1 && data.uploadedBy.size() <= 120
+        && data.verified is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidInvestigation(data) {
+      return data.keys().hasAll([
+        'id', 'caseId', 'ownerId', 'authorizedUids', 'milestoneStage',
+        'actionTitle', 'actionTitleNe', 'details', 'officerName', 'entryDateAd', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'caseId', 'ownerId', 'authorizedUids', 'milestoneStage',
+          'actionTitle', 'actionTitleNe', 'details', 'officerName', 'entryDateAd',
+          'nextHearingDateAd', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.caseId)
+        && isValidId(data.ownerId)
+        && isValidAuthorizedList(data.authorizedUids)
+        && data.milestoneStage in ['intake', 'investigation', 'mediation', 'legal_action', 'resolved']
+        && data.actionTitle is string && data.actionTitle.size() >= 1 && data.actionTitle.size() <= 160
+        && data.actionTitleNe is string && data.actionTitleNe.size() >= 1 && data.actionTitleNe.size() <= 160
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 1000
+        && data.officerName is string && data.officerName.size() >= 1 && data.officerName.size() <= 120
+        && isValidDateStr(data.entryDateAd)
+        && (!('nextHearingDateAd' in data) || isValidDateStr(data.nextHearingDateAd))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+        'id', 'timestamp', 'actorId', 'actorName', 'actorRole',
+        'action', 'entityType', 'entityId', 'summary', 'offlineOrigin', 'visibleToUids'
+      ])
+        && data.keys().hasOnly([
+          'id', 'timestamp', 'actorId', 'actorName', 'actorRole',
+          'action', 'entityType', 'entityId', 'summary', 'offlineOrigin', 'visibleToUids'
+        ])
+        && isValidId(data.id)
+        && data.timestamp is timestamp
+        && isValidId(data.actorId)
+        && data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120
+        && data.actorRole in ['super_admin', 'data_entry_officer', 'investigation_officer', 'viewer']
+        && data.action is string && data.action.size() >= 2 && data.action.size() <= 64
+        && data.entityType in ['victim_case', 'lender', 'transaction', 'collateral', 'document', 'investigation', 'rbac_policy', 'staff_user', 'sync']
+        && data.entityId is string && data.entityId.size() >= 1 && data.entityId.size() <= 128
+        && data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 240
+        && data.offlineOrigin is bool
+        && isValidAuthorizedList(data.visibleToUids);
+    }
+
+    // 5. Collection Match Blocks
+    // Immutable first-admin bootstrap anchor binding the trusted admin Firebase UID
+    match /systemConfig/{docId} {
+      allow get: if docId == 'adminBootstrap' && isVerifiedUser() && (
+        isTrustedAdminEmail() ||
+        existing().bootstrapAdminUid == request.auth.uid
+      );
+      allow list: if false;
+      allow create: if docId == 'adminBootstrap'
+        && isVerifiedUser()
+        && isTrustedAdminEmail()
+        && !exists(/databases/$(database)/documents/systemConfig/adminBootstrap)
+        && isValidAdminBootstrap(incoming())
+        && incoming().bootstrapAdminUid == request.auth.uid
+        && incoming().email == request.auth.token.email.lower()
+        && incoming().active == true
+        && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    match /staffUsers/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser() && (isOwner(userId) || isStaffManager());
+      allow list: if isVerifiedUser() && (isTrustedAdminEmail() || existing().uid == request.auth.uid);
+
+      allow create: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidStaffUser(incoming())
+        && incoming().uid == userId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isStaffManager() ||
+          (isBootstrappedAdmin() && isOwner(userId) && incoming().role == 'super_admin' && incoming().active == true) ||
+          (isOwner(userId) && matchesTrustedInvite(incoming()))
+        );
+
+      allow update: if isValidId(userId)
+        && isVerifiedUser()
+        && isValidStaffUser(incoming())
+        && incoming().uid == existing().uid
+        && ((!('createdAt' in existing()) && incoming().createdAt == request.time) || ('createdAt' in existing() && incoming().createdAt == existing().createdAt))
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isStaffManager()
+            && !(isOwner(userId) && incoming().active == false)
+            && ((incoming().role != 'super_admin' && existing().role != 'super_admin') || isSuperAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
+              'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
+              'inviteId', 'createdAt', 'updatedAt', 'districtScope'
+            ])
+          ) ||
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameNe', 'updatedAt']))
+        );
+
+      allow delete: if false;
+
+      // Isolated PII subcollection (email)
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isVerifiedUser() && (isOwner(userId) || isStaffManager());
+        allow list: if false;
+        allow create: if isValidId(userId) && isValidId(docId)
+          && isVerifiedUser()
+          && isValidStaffPrivateInfo(incoming())
+          && incoming().uid == userId
+          && incoming().updatedAt == request.time
+          && (isOwner(userId) || isStaffManager());
+        allow update: if isValidId(userId) && isValidId(docId)
+          && isVerifiedUser()
+          && isValidStaffPrivateInfo(incoming())
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt'])
+          && (isOwner(userId) || isStaffManager());
+        allow delete: if false;
+      }
+    }
+
+    match /staffInvites/{inviteId} {
+      allow get: if isValidId(inviteId) && isVerifiedUser() && (
+        isStaffManager() ||
+        (('email' in request.auth.token) && existing().email == request.auth.token.email.lower())
+      );
+      allow list: if isVerifiedUser() && (
+        isTrustedAdminEmail() || request.auth.uid in existing().visibleToUids
+      );
+
+      allow create: if isValidId(inviteId)
+        && isVerifiedUser()
+        && isStaffManager()
+        && isValidStaffInvite(incoming())
+        && (incoming().role != 'super_admin' || isSuperAdmin())
+        && incoming().id == inviteId
+        && incoming().createdBy == request.auth.uid
+        && request.auth.uid in incoming().visibleToUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(inviteId)
+        && isVerifiedUser()
+        && isValidStaffInvite(incoming())
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isStaffManager()
+            && ((incoming().role != 'super_admin' && existing().role != 'super_admin') || isSuperAdmin())
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'staffCode', 'email', 'name', 'nameNe', 'role',
+              'districtAccessMode', 'allowedDistricts', 'allowedCaseIds',
+              'permissions', 'active', 'linkedUid', 'visibleToUids', 'updatedAt'
+            ])
+          ) ||
+          (
+            ('email' in request.auth.token) &&
+            existing().email == request.auth.token.email.lower() &&
+            existing().linkedUid == '' &&
+            incoming().linkedUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['linkedUid', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isValidId(inviteId) && isStaffManager();
+    }
+
+    match /cases/{caseId} {
+      allow get: if isValidId(caseId) && isVerifiedUser() && (
+        isSuperAdmin() || (
+          isCaseMemberData(existing()) &&
+          staffCanAccessCase(caseId, existing().district)
+        )
+      );
+      allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+      allow create: if isValidId(caseId)
+        && isVerifiedUser()
+        && isValidVictimCase(incoming())
+        && incoming().id == caseId
+        && incoming().ownerId == request.auth.uid
+        && request.auth.uid in incoming().authorizedUids
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (staffHasPermission('canRegisterVictim') && staffCanAccessDistrict(incoming().district))
+        );
+
+      allow update: if isValidId(caseId)
+        && isVerifiedUser()
+        && isValidVictimCase(incoming())
+        && incoming().id == existing().id
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isSuperAdmin() ||
+          (
+            isStaffManager() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['authorizedUids', 'updatedAt'])
+          ) ||
+          (
+            isCaseMemberData(existing()) &&
+            existing().stage != 'resolved' &&
+            staffHasPermission('canEditCases') &&
+            staffCanAccessCase(caseId, existing().district) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'stage', 'riskLevel', 'primaryIssueSummary', 'primaryIssueSummaryNe',
+              'assignedOfficerId', 'assignedOfficerName', 'authorizedUids', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(caseId) && isSuperAdmin();
+
+      match /lenders/{lenderId} {
+        allow get: if isValidId(caseId) && isValidId(lenderId) && isVerifiedUser() && hasCaseAccess(caseId);
+        allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+        allow create: if isValidId(caseId) && isValidId(lenderId)
+          && isVerifiedUser()
+          && isValidLender(incoming())
+          && incoming().id == lenderId
+          && incoming().caseId == caseId
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid in incoming().authorizedUids
+          && incoming().createdAt == request.time
+          && hasCaseAccess(caseId)
+          && (isSuperAdmin() || staffHasPermission('canManageLenders'));
+
+        allow update: if isValidId(caseId) && isValidId(lenderId)
+          && isVerifiedUser()
+          && isValidLender(incoming())
+          && incoming().id == existing().id
+          && incoming().caseId == existing().caseId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && hasCaseAccess(caseId)
+          && (
+            isSuperAdmin() ||
+            (staffHasPermission('canManageLenders') && incoming().diff(existing()).affectedKeys().hasOnly([
+              'lenderName', 'lenderNameNe', 'lenderType', 'contactMasked', 'coercedInstrument', 'notes'
+            ]))
+          );
+
+        allow delete: if isValidId(caseId) && isValidId(lenderId) && isSuperAdmin();
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(caseId) && isValidId(txId) && isVerifiedUser() && hasCaseAccess(caseId);
+        allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+        allow create: if isValidId(caseId) && isValidId(txId)
+          && isVerifiedUser()
+          && isValidTransaction(incoming())
+          && incoming().id == txId
+          && incoming().caseId == caseId
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid in incoming().authorizedUids
+          && incoming().createdAt == request.time
+          && hasCaseAccess(caseId)
+          && (isSuperAdmin() || staffHasPermission('canRecordTransactions'));
+
+        allow update: if isValidId(caseId) && isValidId(txId)
+          && isSuperAdmin()
+          && isValidTransaction(incoming())
+          && incoming().id == existing().id
+          && incoming().caseId == existing().caseId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+
+        allow delete: if isValidId(caseId) && isValidId(txId) && isSuperAdmin();
+      }
+
+      match /collaterals/{colId} {
+        allow get: if isValidId(caseId) && isValidId(colId) && isVerifiedUser() && hasCaseAccess(caseId);
+        allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+        allow create: if isValidId(caseId) && isValidId(colId)
+          && isVerifiedUser()
+          && isValidCollateral(incoming())
+          && incoming().id == colId
+          && incoming().caseId == caseId
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid in incoming().authorizedUids
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasCaseAccess(caseId)
+          && (isSuperAdmin() || staffHasPermission('canManageCollateral'));
+
+        allow update: if isValidId(caseId) && isValidId(colId)
+          && isVerifiedUser()
+          && isValidCollateral(incoming())
+          && incoming().id == existing().id
+          && incoming().caseId == existing().caseId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasCaseAccess(caseId)
+          && (
+            isSuperAdmin() ||
+            (staffHasPermission('canManageCollateral') && incoming().diff(existing()).affectedKeys().hasOnly([
+              'encumbranceStatus', 'deedTransferred', 'notes', 'updatedAt'
+            ]))
+          );
+
+        allow delete: if isValidId(caseId) && isValidId(colId) && isSuperAdmin();
+      }
+
+      match /documents/{docId} {
+        allow get: if isValidId(caseId) && isValidId(docId) && isVerifiedUser() && hasCaseAccess(caseId);
+        allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+        allow create: if isValidId(caseId) && isValidId(docId)
+          && isVerifiedUser()
+          && isValidDocument(incoming())
+          && incoming().id == docId
+          && incoming().caseId == caseId
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid in incoming().authorizedUids
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasCaseAccess(caseId)
+          && (isSuperAdmin() || staffHasPermission('canUploadDocuments'));
+
+        allow update: if isValidId(caseId) && isValidId(docId)
+          && isVerifiedUser()
+          && isValidDocument(incoming())
+          && incoming().id == existing().id
+          && incoming().caseId == existing().caseId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && hasCaseAccess(caseId)
+          && (
+            isSuperAdmin() ||
+            (staffHasPermission('canVerifyFinancialDocs') && incoming().diff(existing()).affectedKeys().hasOnly(['verified', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(caseId) && isValidId(docId) && isSuperAdmin();
+      }
+
+      match /investigations/{invId} {
+        allow get: if isValidId(caseId) && isValidId(invId) && isVerifiedUser() && hasCaseAccess(caseId);
+        allow list: if isVerifiedUser() && (isTrustedAdminEmail() || isCaseMemberData(existing()));
+
+        allow create: if isValidId(caseId) && isValidId(invId)
+          && isVerifiedUser()
+          && isValidInvestigation(incoming())
+          && incoming().id == invId
+          && incoming().caseId == caseId
+          && incoming().ownerId == request.auth.uid
+          && request.auth.uid in incoming().authorizedUids
+          && incoming().createdAt == request.time
+          && hasCaseAccess(caseId)
+          && (isSuperAdmin() || staffHasPermission('canUpdateInvestigation'));
+
+        allow update: if isValidId(caseId) && isValidId(invId) && isSuperAdmin()
+          && isValidInvestigation(incoming())
+          && incoming().id == existing().id
+          && incoming().caseId == existing().caseId
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt;
+
+        allow delete: if isValidId(caseId) && isValidId(invId) && isSuperAdmin();
+      }
+    }
+
+    // Public website CMS: published content is public; drafts are admin-only.
+    match /publicSiteContent/{docId} {
+      allow get: if isSuperAdmin() ||
+        (docId == 'published' && resource.data.status == 'published');
+
+      allow list: if false;
+
+      allow create, update: if isSuperAdmin()
+        && docId in ['draft', 'published']
+        && request.resource.data.status == (docId == 'published' ? 'published' : 'draft')
+        && request.resource.data.content is map;
+
+      allow delete: if isSuperAdmin()
+        && docId in ['draft', 'published'];
+    }
+
+    // 19. Public membership / solidarity registrations.
+    //     Anonymous visitors may CREATE only (validated shape, status locked
+    //     to 'new', server timestamp). These records are standalone and are
+    //     never linked to victim cases. Triage updates are limited to
+    //     admins/staff; delete is super-admin only.
+    function isValidMembershipRequest(data) {
+      return data.keys().hasOnly(['refId', 'name', 'contact', 'district',
+        'province', 'interest', 'message', 'status', 'source', 'createdAt'])
+        && data.refId is string && data.refId.size() >= 4 && data.refId.size() <= 64
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.contact is string && data.contact.size() >= 7 && data.contact.size() <= 160
+        && data.district is string && data.district.size() <= 80
+        && data.province is string && data.province.size() <= 40
+        && data.interest is string && data.interest.size() <= 60
+        && data.message is string && data.message.size() <= 2000
+        && data.status == 'new'
+        && data.source == 'public-website'
+        && data.createdAt == request.time;
+    }
+
+    match /membershipRequests/{requestId} {
+      allow get, list: if isVerifiedUser() && (
+        isSuperAdmin() ||
+        isTrustedAdminEmail() ||
+        staffHasPermission('canViewVictims') ||
+        staffHasPermission('canEditCases')
+      );
+
+      allow create: if isValidMembershipRequest(incoming())
+        && request.resource.data.refId == requestId;
+
+      allow update: if isVerifiedUser() && (
+        isSuperAdmin() ||
+        isTrustedAdminEmail() ||
+        staffHasPermission('canEditCases')
+      ) && request.resource.data.status in ['new', 'contacted', 'archived'];
+
+      allow delete: if isSuperAdmin();
+    }
+
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isVerifiedUser() && (
+        isSuperAdmin() || (
+          staffHasPermission('canViewAuditLogs') &&
+          (existing().actorId == request.auth.uid || request.auth.uid in existing().visibleToUids)
+        )
+      );
+      allow list: if isVerifiedUser() && (
+        isTrustedAdminEmail() ||
+        request.auth.uid in existing().visibleToUids
+      );
+
+      allow create: if isValidId(logId)
+        && isVerifiedUser()
+        && isValidAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().actorId == request.auth.uid
+        && incoming().timestamp == request.time;
+
+      allow update, delete: if false;
+    }
+  }
+}
