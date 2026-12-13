@@ -19,6 +19,7 @@ interface PublicSiteShellProps {
   onNavigateHomeSection: (sectionId?: string) => void;
   onSelectOrganization: (slug: OrganizationSlug) => void;
   onOpenStaffAccess: () => void;
+  onQuickSearch?: (query: string) => void;
   children: React.ReactNode;
 }
 
@@ -90,6 +91,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   onNavigateHomeSection,
   onSelectOrganization,
   onOpenStaffAccess,
+  onQuickSearch,
   children,
 }) => {
   const { lang, toggleLang, tr } = usePublicLang();
@@ -124,6 +126,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   const [searchBarOpen, setSearchBarOpen] = useState(false);
   const [headerSearchQuery, setHeaderSearchQuery] = useState("");
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
 
   const { organization, footer } = HOMEPAGE_CONTENT;
 
@@ -156,6 +159,12 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
     };
   }, [mobileMenuOpen]);
 
+  useEffect(() => {
+    if (searchBarOpen) {
+      searchInputRef.current?.focus();
+    }
+  }, [searchBarOpen]);
+
   const handleNavSection = (sectionId?: string) => {
     setDesktopDropdownOpen(false);
     setMobileMenuOpen(false);
@@ -180,11 +189,15 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
     e.preventDefault();
     setSearchBarOpen(false);
     setMobileMenuOpen(false);
-    onNavigateHomeSection("public-updates");
+    if (onQuickSearch) {
+      onQuickSearch(headerSearchQuery.trim());
+    } else {
+      onNavigateHomeSection("public-updates");
+    }
   };
 
   return (
-    <div className="min-h-screen bg-white text-zinc-900">
+    <div className="uprf-public-site min-h-screen bg-white text-zinc-900">
       {/* Fixed scroll widgets — portalled to <body> inside the components */}
       <ScrollProgressBar />
       <BackToTopButton />
@@ -281,7 +294,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                               key={org.slug}
                               type="button"
                               onClick={() => handleChooseOrg(org.slug)}
-                              className="uprf-org-item flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200"
+                              className={`uprf-org-item uprf-org-item-${org.slug} flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200`}
                               style={{
                                 color: color.color,
                                 backgroundColor: color.background,
@@ -342,12 +355,12 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
             <div className="border-t border-white/15 bg-[#8f0000] px-4 py-2.5">
               <form onSubmit={handleQuickSearchSubmit} className="mx-auto flex max-w-2xl items-center gap-2">
                 <input
+                  ref={searchInputRef}
                   type="search"
                   value={headerSearchQuery}
                   onChange={(e) => setHeaderSearchQuery(e.target.value)}
                   placeholder={tr("searchPlaceholder")}
                   className="uprf-header-search-input h-9 w-full rounded bg-white px-3 text-sm text-zinc-900"
-                  autoFocus
                 />
                 <button type="submit" className="h-9 shrink-0 rounded bg-zinc-950 px-4 text-xs font-semibold text-white">
                   {tr("searchButton")}

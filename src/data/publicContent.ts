@@ -15,6 +15,14 @@
  * supplies verified per-district details.
  */
 
+import heroNepalSolidarityImg from '../assets/images/hero_nepal_solidarity_1794927851887.jpg';
+import aboutDialogueAssemblyImg from '../assets/images/about_dialogue_assembly_1794927853001.jpg';
+import activitiesFieldOutreachImg from '../assets/images/activities_field_outreach_1794927853187.jpg';
+import orgMeterByajMovementImg from '../assets/images/org_meter_byaj_movement_1794928743867.jpg';
+import orgLandRightsMovementImg from '../assets/images/org_land_rights_movement_1794928744715.jpg';
+import orgFinancialJusticeMovementImg from '../assets/images/org_financial_justice_movement_1794928743805.jpg';
+import orgPeoplesForceNepalImg from '../assets/images/org_peoples_force_nepal_1794928745688.jpg';
+
 export type PublicationType = 'manifesto' | 'report' | 'pamphlet' | 'statement';
 
 export interface PublicationItem {
@@ -218,7 +226,7 @@ export const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: 'gal-hero',
     kind: 'photo',
-    src: '/src/assets/images/hero_nepal_solidarity_1794927851887.jpg',
+    src: heroNepalSolidarityImg,
     title: 'ऐक्यबद्धताको दृश्य',
     caption:
       'नेपालका आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी जनताको अधिकार, न्याय र मुक्तिको यात्रा।',
@@ -226,42 +234,42 @@ export const GALLERY_ITEMS: GalleryItem[] = [
   {
     id: 'gal-dialogue',
     kind: 'photo',
-    src: '/src/assets/images/about_dialogue_assembly_1794927853001.jpg',
+    src: aboutDialogueAssemblyImg,
     title: 'जनसंवाद भेला',
     caption: 'सार्वजनिक संवाद, अधिकार सचेतना र स्थानीय तहमा न्यायिक सहजीकरण कार्यक्रम।',
   },
   {
     id: 'gal-outreach',
     kind: 'photo',
-    src: '/src/assets/images/activities_field_outreach_1794927853187.jpg',
+    src: activitiesFieldOutreachImg,
     title: 'फिल्ड आउटरिच',
     caption: 'ग्रामीण क्षेत्रका पीडित तथा जोखिममा रहेका परिवारसँग प्रत्यक्ष समन्वय।',
   },
   {
     id: 'gal-meterbyaj',
     kind: 'photo',
-    src: '/src/assets/images/org_meter_byaj_movement_1794928743867.jpg',
+    src: orgMeterByajMovementImg,
     title: 'मिटरब्याज विरुद्ध आन्दोलन',
     caption: 'अनुचित लेनदेन र चक्रवृद्धि ब्याजविरुद्ध किसान–मजदुरको संगठित आवाज।',
   },
   {
     id: 'gal-landrights',
     kind: 'photo',
-    src: '/src/assets/images/org_land_rights_movement_1794928744715.jpg',
+    src: orgLandRightsMovementImg,
     title: 'भूमि अधिकार आन्दोलन',
     caption: 'भूमिहीन र कृषि जमिन हडपिएका परिवारको अधिकारका लागि संघर्ष।',
   },
   {
     id: 'gal-financial',
     kind: 'photo',
-    src: '/src/assets/images/org_financial_justice_movement_1794928743805.jpg',
+    src: orgFinancialJusticeMovementImg,
     title: 'वित्तीय न्याय अभियान',
     caption: 'वित्तीय शोषण र दोहनविरुद्ध जनचेतना तथा नीतिगत हस्तक्षेप।',
   },
   {
     id: 'gal-peoplesforce',
     kind: 'photo',
-    src: '/src/assets/images/org_peoples_force_nepal_1794928745688.jpg',
+    src: orgPeoplesForceNepalImg,
     title: 'जनवादी शक्ति निर्माण',
     caption: 'स्थानीय तहमा संगठित जनवादी शक्तिको निर्माण र सक्रियता।',
   },

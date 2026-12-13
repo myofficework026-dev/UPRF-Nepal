@@ -45,7 +45,9 @@ export const VictimRegisterModal: React.FC<VictimRegisterModalProps> = ({
   const [wardNo, setWardNo] = useState('1');
   const [age, setAge] = useState('35');
   const [gender, setGender] = useState<'female' | 'male' | 'other'>('female');
-  const [registeredDateAd, setRegisteredDateAd] = useState('2026-11-17');
+  const [registeredDateAd, setRegisteredDateAd] = useState(() =>
+    new Date().toISOString().slice(0, 10)
+  );
   const [stage, setStage] = useState<CaseStage>('intake');
   const [riskLevel, setRiskLevel] = useState<RiskLevel>('high');
   const [primaryIssueSummary, setPrimaryIssueSummary] = useState('');
@@ -53,6 +55,10 @@ export const VictimRegisterModal: React.FC<VictimRegisterModalProps> = ({
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen) return null;
+
+  const activeDistrict = selectableDistricts.includes(district)
+    ? district
+    : selectableDistricts[0] || 'Sarlahi';
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -74,12 +80,12 @@ export const VictimRegisterModal: React.FC<VictimRegisterModalProps> = ({
     onSubmit({
       pseudonymCode:
         pseudonymCode.trim() ||
-        `CASE-${district.slice(0, 3).toUpperCase()}-${Math.floor(10 + Math.random() * 89)}`,
+        `CASE-${activeDistrict.slice(0, 3).toUpperCase()}-${Math.floor(10 + Math.random() * 89)}`,
       fullName: fullName.trim(),
       fullNameNe: fullNameNe.trim() || fullName.trim(),
       citizenshipRefMasked: citizenshipRefMasked.trim(),
       phoneMasked: phoneMasked.trim() || '+977-98000-*****',
-      district,
+      district: activeDistrict,
       municipality: municipality.trim(),
       wardNo: wardNo.trim() || '1',
       age: parsedAge,

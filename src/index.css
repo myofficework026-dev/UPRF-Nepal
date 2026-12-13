@@ -5,16 +5,22 @@
     --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
     --font-sans: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
+    --uprf-primary: #991b1b;
+    --uprf-primary-dark: #7f1d1d;
+    --uprf-accent: #d4a017;
+    --uprf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: #f8fafc;
     color: #0f172a;
+    overflow-x: clip;
   }
 
   h1, h2, h3, h4, .font-display {
@@ -26,140 +32,22 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* ==========================================
-   UPRF NEPAL — PREMIUM INTERACTION SYSTEM
-   ========================================== */
-
-:root {
-  --uprf-primary: #991b1b;
-  --uprf-primary-dark: #7f1d1d;
-  --uprf-accent: #d4a017;
-  --uprf-ease: cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-/* Smooth interaction defaults */
-button,
-a,
-[role="button"],
-input,
-select,
-textarea {
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    color 240ms var(--uprf-ease),
-    background-color 240ms var(--uprf-ease),
-    border-color 240ms var(--uprf-ease),
-    box-shadow 300ms var(--uprf-ease),
-    transform 220ms var(--uprf-ease),
-    opacity 220ms ease;
-}
-
-/* Premium button interaction */
-button,
-[role="button"] {
-  position: relative;
-  overflow: hidden;
-  isolation: isolate;
-}
-
-button:not(:disabled):active,
-[role="button"]:not([aria-disabled="true"]):active {
-  transform: scale(0.965);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-/* Hover feedback */
-@media (hover: hover) and (pointer: fine) {
-  button:not(:disabled):hover,
-  [role="button"]:not([aria-disabled="true"]):hover {
-    filter: brightness(1.045);
-  }
-}
-
-/* Touch ripple-style feedback */
-button::after,
-[role="button"]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle,
-    rgba(255, 255, 255, 0.28) 0%,
-    transparent 72%
-  );
-  opacity: 0;
-  transform: scale(0.35);
-  pointer-events: none;
-}
-
-button:not(:disabled):active::after,
-[role="button"]:not([aria-disabled="true"]):active::after {
-  opacity: 1;
-  transform: scale(1.5);
-  transition: transform 400ms ease, opacity 400ms ease;
-}
-
 /* Keyboard accessibility */
 :focus-visible {
-  outline: 3px solid rgba(153, 27, 27, 0.45);
-  outline-offset: 3px;
+  outline: 2px solid rgba(185, 28, 28, 0.65);
+  outline-offset: 2px;
 }
 
-/* Card interactions */
-.interactive-card,
-[class*="cursor-pointer"][class*="rounded"] {
-  transition:
-    transform 320ms var(--uprf-ease),
-    box-shadow 320ms var(--uprf-ease),
-    border-color 260ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .interactive-card:hover,
-  [class*="cursor-pointer"][class*="rounded"]:hover {
-    transform: translateY(-4px);
-    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.10);
-  }
-}
-
-/* Link underline animation */
-a:not([class*="button"]):not([class*="btn"]) {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-/* Form focus animation */
-input:focus,
-select:focus,
-textarea:focus {
-  outline: none;
-  border-color: var(--uprf-primary) !important;
-  box-shadow: 0 0 0 4px rgba(153, 27, 27, 0.10);
-}
-
-/* Modal and dialog entrance */
+/* Modal entrance */
 [role="dialog"],
 .modal-panel {
-  animation: uprf-modal-in 380ms var(--uprf-ease) both;
+  animation: uprf-modal-in 320ms var(--uprf-ease) both;
 }
 
 @keyframes uprf-modal-in {
   from {
     opacity: 0;
-    transform: translateY(16px) scale(0.975);
+    transform: translateY(14px) scale(0.98);
   }
   to {
     opacity: 1;
@@ -167,9 +55,9 @@ textarea:focus {
   }
 }
 
-/* Page entrance */
+/* Page & Staff Portal transitions */
 .uprf-page-enter {
-  animation: uprf-page-in 550ms var(--uprf-ease) both;
+  animation: uprf-page-in 480ms var(--uprf-ease) both;
 }
 
 @keyframes uprf-page-in {
@@ -179,73 +67,38 @@ textarea:focus {
   }
   to {
     opacity: 1;
-    /* `none` (not translateY(0)) so the wrapper keeps no transform after the
-       animation and never becomes the containing block for position:fixed
-       children such as the mobile drawer layer. */
+    /* Keep `none` so portalled/fixed children are never clipped */
     transform: none;
   }
 }
 
-/* Image hover interaction */
-img {
-  transition: transform 500ms var(--uprf-ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  a:hover img,
-  .image-hover:hover img {
-    transform: scale(1.035);
-  }
-}
-
-/* Reduced motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    transform: none !important;
-  }
-}
-
-/* Animate each newly opened Admin Portal view */
 .uprf-animated-view > * {
-  animation: uprf-page-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: uprf-page-in 360ms var(--uprf-ease) both;
   transform-origin: center top;
 }
 
-
-/* Premium navigation interaction */
 .uprf-nav-item,
 .uprf-mobile-nav-item {
-  transition: all 280ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: background-color 200ms var(--uprf-ease), color 200ms var(--uprf-ease), transform 180ms var(--uprf-ease);
 }
 
 .uprf-nav-item:active,
 .uprf-mobile-nav-item:active {
-  transform: scale(0.94);
+  transform: scale(0.96);
 }
 
 .uprf-nav-item svg,
 .uprf-mobile-nav-item svg {
-  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 240ms var(--uprf-ease);
 }
 
 .uprf-nav-item:hover svg,
 .uprf-mobile-nav-item:hover svg {
-  transform: scale(1.13);
-}
-
-.uprf-nav-item:active svg,
-.uprf-mobile-nav-item:active svg {
-  transform: scale(0.82);
+  transform: scale(1.1);
 }
 
 .uprf-nav-item.bg-\[\#1e3a5f\] {
-  box-shadow: 0 5px 16px rgba(30, 58, 95, 0.22);
+  box-shadow: 0 4px 14px rgba(30, 58, 95, 0.22);
 }
 
 .uprf-mobile-nav-item {
@@ -256,3924 +109,83 @@ img {
   outline-offset: -3px;
 }
 
-
-/* ==========================================
-   UPRF HOMEPAGE — PREMIUM MOTION
-   ========================================== */
-
-/* Hero entrance */
-#top > section:first-of-type > div > div:first-child {
-  animation: uprf-hero-text 800ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-#top > section:first-of-type > div > div:last-child {
-  animation: uprf-hero-image 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes uprf-hero-text {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes uprf-hero-image {
-  from { opacity: 0; transform: translateX(28px) scale(0.98); }
-  to { opacity: 1; transform: translateX(0) scale(1); }
-}
-
-/* Organization cards */
-#organizations article {
-  animation: uprf-card-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 350ms ease,
-              border-color 300ms ease;
-}
-
-#organizations article:nth-child(2) { animation-delay: 90ms; }
-#organizations article:nth-child(3) { animation-delay: 180ms; }
-#organizations article:nth-child(4) { animation-delay: 270ms; }
-
-@keyframes uprf-card-enter {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #organizations article:hover,
-  #public-updates article:hover {
-    transform: translateY(-7px);
-    border-color: rgba(185, 28, 28, 0.35);
-    box-shadow: 0 18px 38px rgba(15, 23, 42, 0.12);
-  }
-
-  #organizations article img,
-  #public-updates article img {
-    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  #organizations article:hover img,
-  #public-updates article:hover img {
-    transform: scale(1.045);
-  }
-}
-
-/* News cards */
-#public-updates article {
-  animation: uprf-card-enter 650ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-#public-updates article:nth-child(2) { animation-delay: 100ms; }
-#public-updates article:nth-child(3) { animation-delay: 200ms; }
-
-/* Expandable news details */
-#public-updates details summary {
-  cursor: pointer;
-  transition: color 220ms ease, transform 220ms ease;
-}
-
-#public-updates details summary:active {
-  transform: scale(0.98);
-}
-
-#public-updates details[open] > p {
-  animation: uprf-card-enter 300ms ease both;
-}
-
-/* Organization and news touch feedback */
-#organizations article:active,
-#public-updates article:active {
-  transition-duration: 120ms;
-}
-
-/* Respect reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  #top > section:first-of-type > div > div,
-  #organizations article,
-  #public-updates article {
-    animation: none !important;
-  }
-}
-
-/* ==========================================
-   UPRF NEPAL — PREMIUM HEADER & FOOTER
-   ========================================== */
-
-/* Sticky glass navigation */
-header.sticky {
-  background: rgba(255, 255, 255, 0.88) !important;
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom-color: rgba(153, 27, 27, 0.12);
-  box-shadow: 0 4px 24px rgba(15, 23, 42, 0.045);
-  transition: box-shadow 300ms ease, background 300ms ease;
-}
-
-/* Header logo interaction */
-header button img {
-  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 300ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  header button:hover img {
-    transform: rotate(-5deg) scale(1.08);
-    box-shadow: 0 5px 15px rgba(153, 27, 27, 0.2);
-  }
-}
-
-/* Desktop navigation dropdown entrance */
-header [role="menu"] {
-  transform-origin: top left;
-  animation: uprf-dropdown-in 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.14);
-}
-
-@keyframes uprf-dropdown-in {
-  from {
-    opacity: 0;
-    transform: translateY(-9px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* Dropdown menu items */
-header [role="menuitem"] {
-  transition: background 220ms ease, transform 220ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  header [role="menuitem"]:hover {
-    transform: translateX(4px);
-  }
-}
-
-/* Mobile navigation entrance */
-header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] {
-  animation: uprf-mobile-menu-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  transform-origin: top;
-}
-
-@keyframes uprf-mobile-menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-12px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Mobile menu buttons */
-header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] button {
-  transition: background 220ms ease, color 220ms ease,
-              transform 220ms ease;
-}
-
-header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"] button:active {
-  transform: scale(0.975);
-}
-
-/* Premium footer */
-footer {
-  position: relative;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 12% 0%, rgba(153, 27, 27, 0.19), transparent 48%),
-    linear-gradient(135deg, #0b0c0f 0%, #171114 55%, #0b0c0f 100%) !important;
-  border-top: 1px solid rgba(212, 160, 23, 0.35) !important;
-}
-
-footer::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 8%;
-  width: 84%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(212, 160, 23, 0.65),
-    rgba(185, 28, 28, 0.65),
-    transparent
-  );
-  pointer-events: none;
-}
-
-footer img {
-  box-shadow: 0 0 0 1px rgba(212, 160, 23, 0.3),
-              0 8px 22px rgba(0, 0, 0, 0.25);
-}
-
-footer button {
-  position: relative;
-  transition: color 240ms ease, transform 240ms ease;
-}
-
-footer button::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 100%;
-  bottom: -5px;
-  height: 1px;
-  background: #d4a017;
-  transition: right 260ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  footer button:hover {
-    color: #fbbf24 !important;
-    transform: translateY(-2px);
-  }
-
-  footer button:hover::after {
-    right: 0;
-  }
-}
-
-/* Footer entrance */
-footer > div {
-  animation: uprf-footer-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes uprf-footer-in {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  header [role="menu"],
-  header nav[aria-label="मोबाइल वेबसाइट नेभिगेसन"],
-  footer > div {
-    animation: none !important;
-  }
-}
-
-/* ==========================================
-   UPRF — PREMIUM HERO VISUAL EXPERIENCE
-   ========================================== */
-
-#top > section:first-of-type {
-  position: relative;
-  isolation: isolate;
-  background:
-    radial-gradient(ellipse at 85% 20%, rgba(185, 28, 28, 0.075), transparent 42%),
-    radial-gradient(ellipse at 8% 90%, rgba(212, 160, 23, 0.07), transparent 38%),
-    linear-gradient(135deg, #ffffff 0%, #fffdfb 55%, #fff8f5 100%);
-}
-
-#top > section:first-of-type::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  width: 420px;
-  height: 420px;
-  top: -210px;
-  right: -130px;
-  border: 1px solid rgba(185, 28, 28, 0.10);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 35px rgba(185, 28, 28, 0.025),
-    0 0 0 75px rgba(212, 160, 23, 0.025);
-  animation: uprf-hero-orbit 18s linear infinite;
-  pointer-events: none;
-}
-
-#top > section:first-of-type::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  left: 0;
-  bottom: 0;
-  width: 100%;
-  height: 3px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #991b1b 25%,
-    #d4a017 50%,
-    #991b1b 75%,
-    transparent
-  );
-  opacity: 0.65;
-}
-
-@keyframes uprf-hero-orbit {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-/* Hero brand mark */
-#top > section:first-of-type img {
-  transition: transform 400ms cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 400ms ease;
-}
-
-#top > section:first-of-type h1 {
-  text-shadow: 0 2px 18px rgba(15, 23, 42, 0.045);
-}
-
-/* Hero CTA buttons */
-#top > section:first-of-type a[href="#about"],
-#top > section:first-of-type a[href="#contact"] {
-  position: relative;
-  overflow: hidden;
-  transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms ease,
-    background-color 280ms ease,
-    color 280ms ease;
-}
-
-#top > section:first-of-type a[href="#about"] {
-  background-image: linear-gradient(115deg, #991b1b, #b91c1c 55%, #7f1d1d);
-  box-shadow: 0 7px 18px rgba(153, 27, 27, 0.18);
-}
-
-#top > section:first-of-type a[href="#about"] svg {
-  transition: transform 280ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #top > section:first-of-type a[href="#about"]:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 26px rgba(153, 27, 27, 0.27);
-  }
-
-  #top > section:first-of-type a[href="#about"]:hover svg {
-    transform: translateX(4px);
-  }
-
-  #top > section:first-of-type a[href="#contact"]:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-  }
-}
-
-#top > section:first-of-type a:active {
-  transform: scale(0.96);
-}
-
-/* Hero image frame */
-#top > section:first-of-type > div > div:last-child {
-  border-radius: 18px;
-}
-
-#top > section:first-of-type > div > div:last-child img {
-  transition: transform 800ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #top > section:first-of-type > div > div:last-child:hover img {
-    transform: scale(1.035);
-  }
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  #top > section:first-of-type::before {
-    animation: none !important;
-  }
-}
-
-/* ==========================================
-   UPRF — ABOUT & OBJECTIVES PREMIUM MOTION
-   ========================================== */
-
-/* About section */
-#about {
-  background:
-    radial-gradient(ellipse at 0% 50%, rgba(185, 28, 28, 0.035), transparent 45%),
-    #fafafa;
-}
-
-#about h2,
-#objectives h2 {
-  text-wrap: balance;
-}
-
-#about .grid > div:first-child {
-  border-radius: 18px;
-  overflow: hidden;
-}
-
-#about .grid > div:first-child img {
-  transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #about .grid > div:first-child:hover img {
-    transform: scale(1.04);
-  }
-}
-
-/* About pillars */
-#about .divide-y > div {
-  transition: padding 260ms ease, background 260ms ease;
-  border-radius: 8px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #about .divide-y > div:hover {
-    padding-left: 12px;
-    padding-right: 12px;
-    background: rgba(185, 28, 28, 0.035);
-  }
-}
-
-/* Objectives dark premium background */
-#objectives {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse at 90% 15%, rgba(185, 28, 28, 0.18), transparent 42%),
-    linear-gradient(135deg, #101114, #191519 55%, #101114) !important;
-}
-
-#objectives::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background-image: radial-gradient(rgba(255,255,255,0.10) 0.7px, transparent 0.7px);
-  background-size: 24px 24px;
-  opacity: 0.16;
-  pointer-events: none;
-}
-
-/* Objective cards */
-#objectives article {
-  position: relative;
-  overflow: hidden;
-  border-color: rgba(255,255,255,0.10);
-  background: linear-gradient(115deg, rgba(255,255,255,0.055), rgba(255,255,255,0.025));
-  transition:
-    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 320ms ease,
-    box-shadow 320ms ease,
-    background 320ms ease;
-}
-
-#objectives article::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background: linear-gradient(#ef4444, #d4a017);
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 320ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #objectives article:hover {
-    transform: translateX(5px);
-    border-color: rgba(248, 113, 113, 0.38);
-    background: linear-gradient(115deg, rgba(185,28,28,0.13), rgba(255,255,255,0.035));
-    box-shadow: 0 12px 30px rgba(0,0,0,0.20);
-  }
-
-  #objectives article:hover::before {
-    transform: scaleY(1);
-  }
-}
-
-#objectives article:active {
-  transform: scale(0.985);
-}
-
-#objectives article span {
-  transition: color 250ms ease, transform 250ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #objectives article:hover span {
-    color: #fbbf24;
-    transform: scale(1.06);
-  }
-}
-
-/* Reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  #about *,
-  #objectives * {
-    transition-duration: 0.01ms !important;
-  }
-}
-
-/* ==========================================
-   UPRF — ORGANIZATION & NEWS CARD EXPERIENCE
-   ========================================== */
-
-#organizations article,
-#public-updates article {
-  position: relative;
-  border-radius: 16px;
-  transition:
-    transform 350ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 350ms ease,
-    border-color 300ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  #organizations article:hover,
-  #public-updates article:hover {
-    transform: translateY(-7px);
-    border-color: rgba(185, 28, 28, 0.35);
-    box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
-  }
-
-  #organizations article img,
-  #public-updates article img {
-    transition: transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  #organizations article:hover img,
-  #public-updates article:hover img {
-    transform: scale(1.045);
-  }
-}
-
-#organizations article:active,
-#public-updates article:active {
-  transform: scale(0.985);
-  transition-duration: 120ms;
-}
-
-/* Organization card buttons */
-#organizations article a {
-  transition:
-    color 220ms ease,
-    background 220ms ease,
-    transform 220ms ease,
-    box-shadow 220ms ease;
-}
-
-#organizations article a:active {
-  transform: scale(0.96);
-}
-
-/* News details */
-#public-updates details {
-  transition: background 250ms ease;
-}
-
-#public-updates details summary {
-  cursor: pointer;
-  transition: color 220ms ease;
-}
-
-#public-updates details summary:active {
-  transform: scale(0.985);
-}
-
-/* Card animation accessibility */
-@media (prefers-reduced-motion: reduce) {
-  #organizations article,
-  #public-updates article,
-  #organizations article img,
-  #public-updates article img {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
-/* ==========================================
-   UPRF — MOBILE RESPONSIVE OPTIMIZATION
-   ========================================== */
-
-@media (max-width: 767px) {
-  html {
-    scroll-padding-top: 76px;
-  }
-
-  body {
-    overflow-x: hidden;
-    -webkit-text-size-adjust: 100%;
-  }
-
-  #top,
-  #about,
-  #objectives,
-  #organizations,
-  #public-updates,
-  #public-pages,
-  #contact {
-    max-width: 100%;
-    overflow-x: clip;
-  }
-
-  #top > section:first-of-type > div {
-    gap: 2rem;
-    padding-top: 2.5rem;
-    padding-bottom: 2.5rem;
-  }
-
-  #top > section:first-of-type h1 {
-    font-size: clamp(1.8rem, 7vw, 2.35rem);
-    line-height: 1.3;
-  }
-
-  #top > section:first-of-type a {
-    min-height: 48px;
-    padding-left: 1.1rem;
-    padding-right: 1.1rem;
-  }
-
-  #about,
-  #objectives,
-  #organizations,
-  #public-updates,
-  #public-pages,
-  #contact {
-    scroll-margin-top: 76px;
-  }
-
-  #about,
-  #objectives,
-  #organizations,
-  #public-updates,
-  #public-pages,
-  #contact {
-    padding-top: 3rem;
-    padding-bottom: 3rem;
-  }
-
-  #organizations article,
-  #public-updates article,
-  #objectives article {
-    border-radius: 13px;
-  }
-
-  #objectives article {
-    padding: 1.15rem;
-  }
-
-  footer > div {
-    padding-top: 2.5rem;
-    padding-bottom: 2.5rem;
-  }
-
-  footer img {
-    width: 2.5rem;
-    height: 2.5rem;
-  }
-}
-
-/* Tablet refinements */
-@media (min-width: 768px) and (max-width: 1023px) {
-  #top > section:first-of-type > div {
-    gap: 2.5rem;
-  }
-
-  #organizations article,
-  #public-updates article {
-    min-width: 0;
-  }
-}
-
-/* Prevent long Nepali/English content from breaking layouts */
-#top *,
-#about *,
-#objectives *,
-#organizations *,
-#public-updates *,
-#public-pages *,
-#contact *,
-footer * {
-  min-width: 0;
-  overflow-wrap: break-word;
-}
-
-/* Comfortable touch targets */
-@media (hover: none) and (pointer: coarse) {
-  button,
-  a,
-  summary {
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  button,
-  a {
-    touch-action: manipulation;
-  }
-}
-
-/* UPRF Nepal animated brand identity */
-.uprf-brand {
-  perspective: 700px;
-}
-
-.uprf-brand-logo {
-  transform-origin: center;
-  animation: uprf-logo-morph 5s ease-in-out infinite;
-  transition: transform 450ms cubic-bezier(.2, .8, .2, 1), box-shadow 450ms ease, border-radius 450ms ease;
-  box-shadow: 0 2px 8px rgba(30, 58, 95, .12);
-}
-
-.uprf-brand:hover .uprf-brand-logo {
-  transform: rotateY(180deg) rotateZ(5deg) scale(1.12);
-  border-radius: 50%;
-  box-shadow: 0 5px 20px rgba(185, 28, 28, .28);
-}
-
-.uprf-brand-name {
-  transform-origin: left center;
-  transition: letter-spacing 450ms ease, transform 450ms ease, color 450ms ease;
-}
-
-.uprf-brand:hover .uprf-brand-name {
-  letter-spacing: .045em;
-  transform: translateX(3px);
-  color: #991b1b;
-}
-
-@keyframes uprf-logo-morph {
-  0%, 80%, 100% { border-radius: 8px; transform: rotateY(0) scale(1); }
-  88% { border-radius: 50%; transform: rotateY(12deg) scale(1.06); }
-  94% { border-radius: 35%; transform: rotateY(-8deg) scale(1.02); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-brand-logo { animation: none; transition: none; }
-  .uprf-brand-name { transition: none; }
-}
-
-/* ==========================================
-   UPRF NEPAL — PREMIUM ANIMATED FOOTER
-========================================== */
-
-footer {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background-image:
-    radial-gradient(ellipse at 15% 100%, rgba(185, 28, 28, .20), transparent 45%),
-    radial-gradient(ellipse at 85% 0%, rgba(59, 130, 246, .16), transparent 42%);
-}
-
-/* Animated premium light beam */
-footer::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -50%;
-  pointer-events: none;
-  background: conic-gradient(
-    from 0deg,
-    transparent 0deg,
-    rgba(220, 38, 38, .10) 70deg,
-    transparent 130deg,
-    rgba(59, 130, 246, .10) 210deg,
-    transparent 280deg
-  );
-  animation: uprf-footer-light 18s linear infinite;
-}
-
-/* Glowing top border */
-footer::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    #dc2626,
-    #f8fafc,
-    #3b82f6,
-    transparent
-  );
-  background-size: 200% 100%;
-  animation: uprf-footer-border 5s linear infinite;
-}
-
-/* Footer entrance when scrolling into view */
-@supports (animation-timeline: view()) {
-  footer {
-    animation: uprf-footer-arrive linear both;
-    animation-timeline: view(block);
-    animation-range: entry 0% entry 65%;
-  }
-}
-
-footer > * {
-  position: relative;
-  z-index: 1;
-}
-
-/* Staggered content reveal */
-footer h2,
-footer h3,
-footer h4 {
-  animation: uprf-footer-heading 800ms cubic-bezier(.2,.8,.2,1) both;
-}
-
-footer a,
-footer button {
-  transition:
-    color 300ms ease,
-    transform 350ms cubic-bezier(.2,.8,.2,1),
-    text-shadow 350ms ease;
-}
-
-footer a:hover,
-footer button:hover {
-  transform: translateX(5px);
-  color: #fca5a5;
-  text-shadow: 0 0 16px rgba(248, 113, 113, .35);
-}
-
-/* Social icon interaction */
-footer a svg,
-footer button svg {
-  transition: transform 400ms cubic-bezier(.2,.8,.2,1);
-}
-
-footer a:hover svg,
-footer button:hover svg {
-  transform: rotate(12deg) scale(1.2);
-}
-
-/* Subtle animated separator */
-footer hr {
-  border: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    rgba(255,255,255,.5),
-    rgba(248,113,113,.8),
-    transparent
-  );
-  background-size: 200% 100%;
-  animation: uprf-footer-border 7s linear infinite;
-}
-
-@keyframes uprf-footer-light {
-  to { transform: rotate(360deg); }
-}
-
-@keyframes uprf-footer-border {
-  to { background-position: 200% 0; }
-}
-
-@keyframes uprf-footer-arrive {
-  from {
-    opacity: .35;
-    transform: translateY(65px);
-    filter: blur(5px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-    filter: blur(0);
-  }
-}
-
-@keyframes uprf-footer-heading {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  footer,
-  footer::before,
-  footer::after,
-  footer *,
-  footer hr {
-    animation: none !important;
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
-/* ==========================================
-   UPRF NEPAL — PREMIUM SCROLL MICRO-ANIMATIONS
-========================================== */
-
-/* Scroll reveal for homepage sections */
-@supports (animation-timeline: view()) {
-  main section {
-    animation: uprf-scroll-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 32%;
-  }
-
-  main section > .mx-auto {
-    animation: uprf-content-reveal linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 38%;
-  }
-}
-
-@keyframes uprf-scroll-reveal {
-  from {
-    opacity: .45;
-    transform: translateY(35px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes uprf-content-reveal {
-  from {
-    opacity: .55;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* Premium card micro-interactions */
-main section article,
-main section [class*="rounded-xl"],
-main section [class*="rounded-2xl"] {
-  transition:
-    transform 450ms cubic-bezier(.2,.8,.2,1),
-    box-shadow 450ms ease,
-    border-color 350ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  main section article:hover,
-  main section [class*="rounded-xl"]:hover,
-  main section [class*="rounded-2xl"]:hover {
-    transform: translateY(-5px);
-    box-shadow: 0 18px 38px rgba(15, 23, 42, .10);
-  }
-}
-
-/* Image subtle zoom */
-main section img {
-  transition:
-    transform 700ms cubic-bezier(.2,.8,.2,1),
-    filter 500ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  main section article:hover img,
-  main section [class*="rounded-xl"]:hover img,
-  main section [class*="rounded-2xl"]:hover img {
-    transform: scale(1.035);
-  }
-}
-
-/* Buttons: press, lift and glow */
-button,
-[role="button"] {
+/* =====================================================================
+   PUBLIC INSTITUTIONAL WEBSITE (scoped to .uprf-public-site & portals)
+   ===================================================================== */
+
+.uprf-public-site button,
+.uprf-public-site a,
+.uprf-public-site input,
+.uprf-public-site select,
+.uprf-public-site textarea {
   -webkit-tap-highlight-color: transparent;
   transition:
-    transform 250ms cubic-bezier(.2,.8,.2,1),
-    box-shadow 300ms ease,
-    background-color 300ms ease;
+    color 220ms var(--uprf-ease),
+    background-color 220ms var(--uprf-ease),
+    border-color 220ms var(--uprf-ease),
+    box-shadow 260ms var(--uprf-ease),
+    transform 200ms var(--uprf-ease),
+    opacity 200ms ease;
 }
 
-button:active,
-[role="button"]:active {
-  transform: scale(.965);
+.uprf-public-site button:disabled {
+  cursor: not-allowed;
+  opacity: 0.52;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  main button:hover,
-  header button:hover {
-    box-shadow: 0 7px 20px rgba(15, 23, 42, .10);
-  }
-}
-
-/* Links animate smoothly */
-main a {
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  transition:
-    color 250ms ease,
-    text-decoration-color 250ms ease,
-    opacity 250ms ease;
-}
-
-/* Navigation micro interaction */
-header nav button,
-.uprf-nav-item,
-.uprf-mobile-nav-item {
-  transition:
-    color 250ms ease,
-    background-color 250ms ease,
-    transform 250ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  header nav button:hover,
-  .uprf-nav-item:hover {
-    transform: translateY(-2px);
-  }
-}
-
-/* Section headings */
-main section h2 {
-  text-wrap: balance;
-  transition: letter-spacing 350ms ease;
-}
-
-/* Form focus interaction */
-input,
-textarea,
-select {
-  transition:
-    border-color 250ms ease,
-    box-shadow 250ms ease,
-    background-color 250ms ease;
-}
-
-input:focus,
-textarea:focus,
-select:focus {
+.uprf-public-site input:focus,
+.uprf-public-site select:focus,
+.uprf-public-site textarea:focus {
   outline: none;
-  box-shadow: 0 0 0 4px rgba(185, 28, 28, .09);
+  border-color: var(--uprf-primary);
+  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.12);
 }
 
-/* Smooth anchor movement */
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 90px;
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  main section,
-  main section > .mx-auto {
-    animation: none !important;
-  }
-
-  main section *,
-  button,
-  a,
-  input,
-  textarea,
-  select {
-    transition-duration: .01ms !important;
-    animation-duration: .01ms !important;
-  }
-}
-
-/* UPRF — Scroll Scale-Up Card Animation */
-@supports (animation-timeline: view()) {
-  main section article,
-  main section [class*="shadow-sm"],
-  main section [class*="shadow-md"],
-  main section [class*="shadow-lg"] {
-    transform-origin: center center;
-    animation: uprf-card-scroll-scale linear both;
-    animation-timeline: view(block);
-    animation-range: entry 0% entry 85%;
-    will-change: scale, opacity;
-  }
-}
-
-@keyframes uprf-card-scroll-scale {
-  from {
-    scale: .86;
-    opacity: .55;
-  }
-  to {
-    scale: 1.04;
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  main section article,
-  main section [class*="shadow-sm"],
-  main section [class*="shadow-md"],
-  main section [class*="shadow-lg"] {
-    animation: none !important;
-    scale: 1 !important;
-    will-change: auto;
-  }
-}
-
-
-/* ===== UPRF ORGANIZATION CARDS — FINAL ===== */
-
-#organizations .uprf-org-card {
-  position: relative;
-  isolation: isolate;
-  border-color: rgba(148, 163, 184, .22);
-  box-shadow: 0 12px 34px rgba(15, 23, 42, .09);
-  transition: transform .42s cubic-bezier(.2,.8,.2,1),
-              box-shadow .42s ease,
-              border-color .42s ease;
-  animation: uprfOrgCardEnter .7s ease both;
-}
-
-#organizations .uprf-org-card::before {
-  content: "";
-  position: absolute;
-  z-index: 3;
-  inset: 0 0 auto;
-  height: 6px;
-  background: var(--org-gradient);
-}
-
-#organizations .uprf-org-card--meter-byaj-andolan {
-  --org-gradient: linear-gradient(90deg, #b91c1c, #f97316, #fbbf24);
-  --org-tint: #fff7ed;
-}
-
-#organizations .uprf-org-card--bittiya-shoshan-andolan {
-  --org-gradient: linear-gradient(90deg, #1d4ed8, #06b6d4, #67e8f9);
-  --org-tint: #eff6ff;
-}
-
-#organizations .uprf-org-card--bhumi-adhikar-andolan {
-  --org-gradient: linear-gradient(90deg, #15803d, #84cc16, #bef264);
-  --org-tint: #f0fdf4;
-}
-
-#organizations .uprf-org-card--peoples-force-nepal {
-  --org-gradient: linear-gradient(90deg, #6d28d9, #db2777, #f472b6);
-  --org-tint: #faf5ff;
-}
-
-#organizations .uprf-org-card-media {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--org-tint, #f8fafc);
-}
-
-#organizations .uprf-org-card-image {
-  transition: transform .6s cubic-bezier(.2,.8,.2,1),
-              filter .4s ease;
-}
-
-#organizations .uprf-org-card:hover {
-  transform: translateY(-9px) scale(1.015);
-  border-color: rgba(100, 116, 139, .45);
-  box-shadow: 0 24px 55px rgba(15, 23, 42, .17);
-}
-
-#organizations .uprf-org-card:hover .uprf-org-card-image {
-  transform: scale(1.075);
-  filter: saturate(1.12);
-}
-
-#organizations .uprf-org-card-title {
-  text-wrap: balance;
-}
-
-#organizations .uprf-org-card-content {
-  background: linear-gradient(180deg, #fff 0%, var(--org-tint, #f8fafc) 100%);
-}
-
-@keyframes uprfOrgCardEnter {
-  from { opacity: 0; transform: translateY(22px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #organizations .uprf-org-card,
-  #organizations .uprf-org-card-image {
-    animation: none !important;
-    transition: none !important;
-  }
-  #organizations .uprf-org-card:hover {
-    transform: none;
-  }
-}
-
-
-/* ===== UPRF SMART AUTO-HIDE HEADER ===== */
-header.uprf-smart-header {
+/* ---- 3-Tier Crimson Portal Header ----------------------------------- */
+.uprf-public-site header.uprf-smart-header {
   position: sticky;
   top: 0;
   z-index: 60;
+  width: 100%;
+  background: #c20000;
+  color: #ffffff;
+  border: 0;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
   transform: translateY(0);
   opacity: 1;
   transition:
-    transform .48s cubic-bezier(.22, 1, .36, 1),
-    opacity .32s ease,
-    box-shadow .35s ease;
+    transform 0.42s var(--uprf-ease),
+    opacity 0.28s ease,
+    box-shadow 0.3s ease;
   will-change: transform;
-  box-shadow: 0 5px 24px rgba(15, 23, 42, .08);
-  backdrop-filter: saturate(160%) blur(14px);
-  -webkit-backdrop-filter: saturate(160%) blur(14px);
 }
 
-header.uprf-smart-header.uprf-header-hidden {
+.uprf-public-site header.uprf-smart-header.uprf-header-hidden {
   transform: translateY(-110%);
   opacity: 0;
   pointer-events: none;
   box-shadow: none;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  header.uprf-smart-header {
-    transition: none;
-  }
+.uprf-public-site .uprf-tier-slogan {
+  background: #a50000;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 0.78rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
 }
 
-/* ==========================================
-   UPRF NEPAL — OFFICIAL INSTITUTIONAL DESIGN
-========================================== */
-
-:root {
-  --uprf-navy: #142b45;
-  --uprf-navy-deep: #0b1b2d;
-  --uprf-red: #a51d2d;
-  --uprf-gold: #b18a45;
-  --uprf-text: #253448;
-  --uprf-muted: #64748b;
-  --uprf-border: #e2e8f0;
-  --uprf-surface: #f7f9fc;
-}
-
-/* Formal typography and rendering */
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 80px;
-}
-
-body {
-  color: var(--uprf-text);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Institutional section hierarchy */
-#objectives,
-#organizations,
-#public-updates,
-#public-pages,
-#contact {
-  position: relative;
-  padding-top: clamp(3.5rem, 6vw, 5.5rem);
-  padding-bottom: clamp(3.5rem, 6vw, 5.5rem);
-}
-
-/* Consistent section headings */
-#objectives h2,
-#organizations h2,
-#public-updates h2,
-#public-pages h2,
-#contact h2 {
-  color: var(--uprf-navy);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
-}
-
-/* Professional paragraph appearance */
-#objectives p,
-#organizations p,
-#public-updates p,
-#public-pages p,
-#contact p {
-  line-height: 1.8;
-}
-
-/* Institutional card styling */
-#objectives [class*="rounded"],
-#organizations [class*="rounded"],
-#public-updates [class*="rounded"],
-#public-pages [class*="rounded"] {
-  transition:
-    box-shadow .25s ease,
-    border-color .25s ease,
-    transform .25s ease;
-}
-
-#objectives [class*="rounded"]:hover,
-#organizations [class*="rounded"]:hover,
-#public-updates [class*="rounded"]:hover,
-#public-pages [class*="rounded"]:hover {
-  box-shadow: 0 12px 30px rgba(20, 43, 69, .08);
-}
-
-/* Official navigation appearance */
-header.uprf-smart-header {
-  border-bottom: 1px solid rgba(20, 43, 69, .12);
-}
-
-/* Consistent institutional buttons */
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--uprf-red);
-  outline-offset: 3px;
-}
-
-/* Refined footer */
-footer {
-  border-top: 3px solid var(--uprf-red);
-}
-
-/* Mobile refinement */
-@media (max-width: 640px) {
-  #objectives,
-  #organizations,
-  #public-updates,
-  #public-pages,
-  #contact {
-    padding-top: 3rem;
-    padding-bottom: 3rem;
-  }
-}
-
-/* Respect accessibility preferences */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  #objectives *,
-  #organizations *,
-  #public-updates *,
-  #public-pages *,
-  #contact * {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-
-/* ==========================================
-   UPRF NEPAL — OFFICIAL INSTITUTIONAL DESIGN
-========================================== */
-
-:root {
-  --uprf-navy: #142b45;
-  --uprf-navy-deep: #0b1b2d;
-  --uprf-red: #a51d2d;
-  --uprf-gold: #b18a45;
-  --uprf-text: #253448;
-  --uprf-muted: #64748b;
-  --uprf-border: #e2e8f0;
-  --uprf-surface: #f7f9fc;
-}
-
-/* Formal typography and rendering */
-html {
-  scroll-behavior: smooth;
-  scroll-padding-top: 80px;
-}
-
-body {
-  color: var(--uprf-text);
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-/* Institutional section hierarchy */
-#objectives,
-#organizations,
-#public-updates,
-#public-pages,
-#contact {
-  position: relative;
-  padding-top: clamp(3.5rem, 6vw, 5.5rem);
-  padding-bottom: clamp(3.5rem, 6vw, 5.5rem);
-}
-
-/* Consistent section headings */
-#objectives h2,
-#organizations h2,
-#public-updates h2,
-#public-pages h2,
-#contact h2 {
-  color: var(--uprf-navy);
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.3;
-}
-
-/* Professional paragraph appearance */
-#objectives p,
-#organizations p,
-#public-updates p,
-#public-pages p,
-#contact p {
-  line-height: 1.8;
-}
-
-/* Institutional card styling */
-#objectives [class*="rounded"],
-#organizations [class*="rounded"],
-#public-updates [class*="rounded"],
-#public-pages [class*="rounded"] {
-  transition:
-    box-shadow .25s ease,
-    border-color .25s ease,
-    transform .25s ease;
-}
-
-#objectives [class*="rounded"]:hover,
-#organizations [class*="rounded"]:hover,
-#public-updates [class*="rounded"]:hover,
-#public-pages [class*="rounded"]:hover {
-  box-shadow: 0 12px 30px rgba(20, 43, 69, .08);
-}
-
-/* Official navigation appearance */
-header.uprf-smart-header {
-  border-bottom: 1px solid rgba(20, 43, 69, .12);
-}
-
-/* Consistent institutional buttons */
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--uprf-red);
-  outline-offset: 3px;
-}
-
-/* Refined footer */
-footer {
-  border-top: 3px solid var(--uprf-red);
-}
-
-/* Mobile refinement */
-@media (max-width: 640px) {
-  #objectives,
-  #organizations,
-  #public-updates,
-  #public-pages,
-  #contact {
-    padding-top: 3rem;
-    padding-bottom: 3rem;
-  }
-}
-
-/* Respect accessibility preferences */
-@media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
-
-  #objectives *,
-  #organizations *,
-  #public-updates *,
-  #public-pages *,
-  #contact * {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-
-/* ==========================================
-   UPRF NEPAL — REVOLUTIONARY MOVEMENT IDENTITY
-   Leftist | People's Rights | Working Class
-========================================== */
-
-:root {
-  --uprf-red: #a6192e;
-  --uprf-red-dark: #760f20;
-  --uprf-black: #171717;
-  --uprf-charcoal: #242424;
-  --uprf-cream: #faf8f4;
-  --uprf-white: #ffffff;
-  --uprf-gold: #b99a59;
-  --uprf-text: #282828;
-  --uprf-muted: #686868;
-  --uprf-border: #e8e2dc;
-}
-
-/* Editorial revolutionary identity */
-body {
-  background: var(--uprf-cream);
-  color: var(--uprf-text);
-}
-
-/* Header */
-header.uprf-smart-header {
-  background: rgba(255,255,255,.97);
-  border-top: 3px solid var(--uprf-red);
-  border-bottom: 1px solid #e7e1dc;
-  box-shadow: 0 4px 18px rgba(0,0,0,.07);
-}
-
-.uprf-brand-name {
-  color: var(--uprf-black);
-  font-weight: 850;
-}
-
-.uprf-brand:hover .uprf-brand-name {
-  color: var(--uprf-red);
-}
-
-/* Main section backgrounds */
-#objectives,
-#organizations,
-#public-updates,
-#public-pages,
-#contact {
-  position: relative;
-  scroll-margin-top: 85px;
-}
-
-/* Strong editorial headings */
-#objectives h2,
-#organizations h2,
-#public-updates h2,
-#public-pages h2,
-#contact h2 {
-  color: var(--uprf-black);
-  font-weight: 850;
-  letter-spacing: -.035em;
-  line-height: 1.3;
-  text-wrap: balance;
-}
-
-/* Red revolutionary accent under headings */
-#objectives h2::after,
-#organizations h2::after,
-#public-updates h2::after,
-#public-pages h2::after,
-#contact h2::after {
-  content: "";
-  display: block;
-  width: 54px;
-  height: 4px;
-  margin-top: 14px;
-  background: var(--uprf-red);
-  border-radius: 2px;
-}
-
-/* Organization cards */
-#organizations [class*="rounded"] {
-  border-color: var(--uprf-border);
-}
-
-#organizations [class*="rounded"]:hover {
-  border-color: rgba(166,25,46,.45);
-  box-shadow: 0 14px 35px rgba(70,15,25,.10);
-}
-
-/* Links and interactive elements */
-a {
-  transition: color .2s ease;
-}
-
-a:hover {
-  color: var(--uprf-red);
-}
-
-/* Institutional action buttons */
-button {
-  transition: background-color .2s ease,
-              border-color .2s ease,
-              color .2s ease,
-              box-shadow .2s ease;
-}
-
-/* Movement-oriented visual separation */
-#public-updates {
-  border-top: 1px solid var(--uprf-border);
-  border-bottom: 1px solid var(--uprf-border);
-}
-
-/* Footer — dark movement identity */
-footer {
-  background-color: var(--uprf-black);
-  background-image:
-    linear-gradient(135deg, rgba(166,25,46,.16), transparent 55%),
-    radial-gradient(ellipse at 90% 100%, rgba(166,25,46,.13), transparent 50%);
-  border-top: 4px solid var(--uprf-red);
-}
-
-footer p {
-  color: #d4d4d4;
-}
-
-/* Selection */
-::selection {
-  color: white;
-  background: var(--uprf-red);
-}
-
-/* Mobile */
-@media (max-width: 640px) {
-  #objectives h2,
-  #organizations h2,
-  #public-updates h2,
-  #public-pages h2,
-  #contact h2 {
-    letter-spacing: -.02em;
-  }
-
-  .uprf-brand-logo {
-    width: 36px;
-    height: 36px;
-  }
-}
-
-/* Accessibility */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-
-/* ============================================
-   UPRF NEPAL — REVOLUTIONARY EDITORIAL PORTAL
-   Marxist.com inspired, original UPRF identity
-============================================ */
-
-:root {
-  --editorial-red: #991b2b;
-  --editorial-dark: #171717;
-  --editorial-ink: #242424;
-  --editorial-paper: #ffffff;
-  --editorial-muted: #737373;
-  --editorial-line: #dedede;
-  --editorial-soft: #f5f5f4;
-}
-
-/* Global editorial foundation */
-body {
-  background: var(--editorial-paper);
-  color: var(--editorial-ink);
-  font-family: inherit;
-}
-
-main {
-  background: #fff;
-}
-
-main > section {
-  border-bottom: 1px solid var(--editorial-line);
-}
-
-/* Editorial header */
-header.uprf-smart-header {
-  background: #fff;
-  border-top: 4px solid var(--editorial-red);
-  border-bottom: 1px solid #d6d6d6;
-  box-shadow: 0 2px 8px rgba(0,0,0,.06);
-}
-
-/* Editorial section headings */
-#objectives h2,
-#organizations h2,
-#public-updates h2,
-#public-pages h2,
-#contact h2 {
-  font-family: inherit;
-  font-size: clamp(1.45rem, 2.5vw, 2rem);
-  font-weight: 850;
-  letter-spacing: -.035em;
-  color: #171717;
-  padding-bottom: 12px;
-  border-bottom: 2px solid var(--editorial-red);
-}
-
-/* Editorial content */
-#objectives p,
-#organizations p,
-#public-updates p,
-#public-pages p {
-  line-height: 1.85;
-}
-
-/* News and publication sections */
-#public-updates,
-#public-pages {
-  background: #fff;
-}
-
-#public-updates [class*="grid"],
-#public-pages [class*="grid"] {
-  align-items: stretch;
-  gap: 1.25rem;
-}
-
-/* Editorial cards */
-#public-updates [class*="rounded"],
-#public-pages [class*="rounded"] {
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 3px;
-  box-shadow: none;
-  overflow: hidden;
-  transition: border-color .2s ease,
-              box-shadow .2s ease;
-}
-
-#public-updates [class*="rounded"]:hover,
-#public-pages [class*="rounded"]:hover {
-  border-color: var(--editorial-red);
-  box-shadow: 0 5px 18px rgba(0,0,0,.07);
-}
-
-/* Organization presentation */
-#organizations {
-  background: #f7f7f6;
-}
-
-#organizations [class*="rounded"] {
-  border-radius: 4px;
-  box-shadow: 0 2px 7px rgba(0,0,0,.04);
-}
-
-/* Links */
-a {
-  color: inherit;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 3px;
-}
-
-a:hover {
-  color: var(--editorial-red);
-}
-
-/* Action buttons */
-main button {
-  border-radius: 3px;
-}
-
-main button:focus-visible,
-header button:focus-visible {
-  outline: 2px solid var(--editorial-red);
-  outline-offset: 3px;
-}
-
-/* Editorial footer */
-footer {
-  background-color: #171717;
-  border-top: 4px solid var(--editorial-red);
-}
-
-/* Mobile editorial layout */
-@media (max-width: 768px) {
-  #public-updates,
-  #public-pages,
-  #organizations {
-    padding-left: 0;
-    padding-right: 0;
-  }
-
-  #objectives h2,
-  #organizations h2,
-  #public-updates h2,
-  #public-pages h2,
-  #contact h2 {
-    font-size: 1.4rem;
-  }
-}
-
-/* Motion accessibility */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: .01ms !important;
-    transition-duration: .01ms !important;
-  }
-}
-
-
-/* UPRF EDITORIAL CATEGORY NAVIGATION */
-.uprf-editorial-nav {
-  position: relative;
-  z-index: 30;
-  width: 100%;
-  background: #202020;
-  border-bottom: 3px solid #991b2b;
-}
-
-.uprf-editorial-nav-inner {
-  max-width: 1280px;
-  min-height: 43px;
-  margin: 0 auto;
-  padding: 0 24px;
-  display: flex;
-  align-items: center;
-  gap: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.uprf-editorial-nav-inner::-webkit-scrollbar {
-  display: none;
-}
-
-.uprf-editorial-label {
-  flex-shrink: 0;
-  color: #d6b66f;
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .08em;
-  padding-right: 18px;
-  text-transform: uppercase;
-}
-
-.uprf-editorial-nav-inner button {
-  flex-shrink: 0;
-  min-height: 43px;
-  padding: 0 15px;
-  color: #ededed;
-  font-size: 12px;
-  font-weight: 650;
-  border-left: 1px solid rgba(255,255,255,.12);
-  border-radius: 0;
-  transition: background .2s ease, color .2s ease;
-}
-
-.uprf-editorial-nav-inner button:hover {
-  color: white;
-  background: #991b2b;
-}
-
-@media (max-width: 640px) {
-  .uprf-editorial-nav-inner {
-    padding: 0 12px;
-  }
-
-  .uprf-editorial-label {
-    padding-right: 8px;
-  }
-
-  .uprf-editorial-nav-inner button {
-    padding: 0 12px;
-    font-size: 11px;
-  }
-}
-
-/* ==========================================
-   PEOPLE'S MOVEMENT IDENTITY STRIP
-========================================== */
-
-.uprf-movement-strip {
-  width: 100%;
-  background: #f4f1ec;
-  border-bottom: 1px solid #e5ded4;
-}
-
-.uprf-movement-strip-inner {
-  max-width: 1280px;
-  min-height: 36px;
-  margin: 0 auto;
-  padding: 7px 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  color: #39312e;
-  font-size: 11px;
-  font-weight: 650;
-}
-
-.uprf-movement-tag {
-  color: #991b2b;
-  font-size: 10px;
-  font-weight: 850;
-  letter-spacing: .04em;
-  text-transform: uppercase;
-}
-
-.uprf-strip-dot {
-  color: #a6192e;
-  font-size: 8px;
-}
-
-@media (max-width: 640px) {
-  .uprf-movement-strip-inner {
-    justify-content: flex-start;
-    gap: 7px;
-    padding: 9px 12px;
-    font-size: 10px;
-  }
-
-  .uprf-movement-tag {
-    width: 100%;
-  }
-}
-
-
-/* ==========================================
-   UPRF — FEATURED EDITORIAL NEWS LAYOUT
-========================================== */
-
-/* News section editorial layout */
-#public-updates {
-  background: #fff;
-  padding-top: 55px;
-  padding-bottom: 60px;
-}
-
-/* Editorial news cards */
-#public-updates [class*="grid"] > * {
-  min-width: 0;
-  border: 1px solid #e5e5e5;
-  border-radius: 3px;
-  background: #fff;
-  overflow: hidden;
-  transition: border-color .25s ease,
-              box-shadow .25s ease;
-}
-
-#public-updates [class*="grid"] > *:hover {
-  border-color: #991b2b;
-  box-shadow: 0 8px 22px rgba(0,0,0,.07);
-}
-
-/* First story becomes the lead story */
-#public-updates [class*="grid"] > :first-child {
-  border-top: 3px solid #991b2b;
-}
-
-/* Editorial image treatment */
-#public-updates img {
-  transition: transform .4s ease;
-}
-
-#public-updates [class*="grid"] > *:hover img {
-  transform: scale(1.025);
-}
-
-/* News titles */
-#public-updates h3,
-#public-updates h4 {
-  color: #202020;
-  font-weight: 800;
-  line-height: 1.45;
-}
-
-#public-updates h3:hover,
-#public-updates h4:hover {
-  color: #991b2b;
-}
-
-/* Editorial reading text */
-#public-updates p {
-  color: #555;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-/* Publication section */
-#public-pages {
-  background: #f7f6f4;
-  padding-top: 55px;
-  padding-bottom: 55px;
-}
-
-#public-pages [class*="grid"] > * {
-  background: #fff;
-  border: 1px solid #e5e5e5;
-  border-radius: 3px;
-  transition: border-color .2s ease,
-              box-shadow .2s ease;
-}
-
-#public-pages [class*="grid"] > *:hover {
-  border-color: #991b2b;
-  box-shadow: 0 6px 18px rgba(0,0,0,.06);
-}
-
-/* Responsive layout */
-@media (min-width: 768px) {
-  #public-updates [class*="grid"] > :first-child {
-    border-top-width: 4px;
-  }
-}
-
-@media (max-width: 640px) {
-  #public-updates,
-  #public-pages {
-    padding-top: 36px;
-    padding-bottom: 36px;
-  }
-
-  #public-updates [class*="grid"] > * {
-    width: 100%;
-  }
-}
-
-
-
-/* UPRF EDITORIAL TWO-COLUMN NEWS LAYOUT */
-.uprf-editorial-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(250px, 0.82fr);
-  gap: 2rem;
-  align-items: start;
-}
-.uprf-editorial-post-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-.uprf-editorial-post-card {
-  border-radius: 0 !important;
-  border-top: 3px solid #b91c1c !important;
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.045);
-}
-.uprf-editorial-post-card:first-child {
-  grid-column: 1 / -1;
-}
-.uprf-editorial-post-card:first-child img {
-  height: 320px;
-}
-.uprf-editorial-sidebar {
-  position: sticky;
-  top: 6rem;
-  display: grid;
-  gap: 1.5rem;
-}
-.uprf-editorial-sidebar-block {
-  border-top: 4px solid #b91c1c;
-  background: #f5f5f4;
-  padding: 1.25rem;
-}
-.uprf-editorial-sidebar-block h3 {
-  margin: 0 0 1rem;
-  color: #171717;
-  font-size: 1.1rem;
-  font-weight: 800;
-}
-.uprf-editorial-sidebar-block ul {
-  display: grid;
-  gap: 0.9rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.uprf-editorial-sidebar-block li {
-  border-bottom: 1px solid #d6d3d1;
-  padding-bottom: 0.8rem;
-}
-.uprf-editorial-sidebar-block li:last-child {
-  border-bottom: 0;
-  padding-bottom: 0;
-}
-.uprf-editorial-sidebar-block a {
-  color: #262626;
-  font-size: 0.92rem;
-  font-weight: 700;
-  line-height: 1.55;
-  text-decoration: none;
-}
-.uprf-editorial-sidebar-block a:hover {
-  color: #b91c1c;
-}
-.uprf-editorial-sidebar-block li span {
-  display: block;
-  margin-top: 0.25rem;
-  color: #78716c;
-  font-size: 0.7rem;
-  text-transform: uppercase;
-}
-.uprf-editorial-sidebar-block p {
-  color: #78716c;
-  font-size: 0.85rem;
-}
-@media (max-width: 800px) {
-  .uprf-editorial-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .uprf-editorial-sidebar {
-    position: static;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-@media (max-width: 560px) {
-  .uprf-editorial-post-grid,
-  .uprf-editorial-sidebar {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .uprf-editorial-post-card:first-child img {
-    height: 210px;
-  }
-}
-
-/* UPRF — FEATURED EDITORIAL STORY */
-#public-updates > div > div:first-child {
-  border-bottom: 1px solid #d6d3d1;
-  padding-bottom: 1.5rem;
-}
-
-#public-updates > div > div:first-child > p {
-  display: inline-block;
-  background: #b91c1c;
-  color: #fff;
-  padding: 5px 12px;
-  letter-spacing: .06em;
-  font-size: .72rem;
-  font-weight: 800;
-}
-
-#public-updates > div > div:first-child > h2 {
-  max-width: 850px;
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  font-size: clamp(1.8rem, 4vw, 2.7rem);
-  line-height: 1.3;
-  font-weight: 900;
-  letter-spacing: -.025em;
-  color: #171717;
-}
-
-.uprf-editorial-post-card {
-  transition: transform .22s ease, box-shadow .22s ease;
-}
-
-.uprf-editorial-post-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 28px rgba(0,0,0,.10);
-}
-
-.uprf-editorial-post-card h3 {
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  line-height: 1.5;
-  letter-spacing: -.01em;
-}
-
-.uprf-editorial-post-card:first-child {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr);
-  align-items: stretch;
-  border-top: 5px solid #b91c1c !important;
-}
-
-.uprf-editorial-post-card:first-child img {
-  height: 100%;
-  min-height: 300px;
-  max-height: 430px;
-  object-fit: cover;
-}
-
-.uprf-editorial-post-card:first-child > div {
-  padding: clamp(1.25rem, 3vw, 2.25rem);
-  align-self: center;
-}
-
-.uprf-editorial-post-card:first-child h3 {
-  font-size: clamp(1.45rem, 2.5vw, 2rem);
-  line-height: 1.4;
-}
-
-.uprf-editorial-post-card details summary {
-  display: inline-block;
-  border-bottom: 1px solid #b91c1c;
-  padding-bottom: 3px;
-}
-
-.uprf-editorial-post-card details p {
-  line-height: 1.9;
-}
-
-.uprf-editorial-sidebar-block {
-  border-top-width: 4px;
-}
-
-.uprf-editorial-sidebar-block li {
-  padding-bottom: 1rem;
-}
-
-.uprf-editorial-sidebar-block a {
-  line-height: 1.7;
-}
-
-@media (max-width: 800px) {
-  .uprf-editorial-post-card:first-child {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .uprf-editorial-post-card:first-child img {
-    height: 260px;
-    min-height: 0;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-editorial-post-card {
-    transition: none;
-  }
-
-  .uprf-editorial-post-card:hover {
-    transform: none;
-  }
-}
-
-/* UPRF NEWS SEARCH AND CATEGORY FILTERS */
-.uprf-news-controls {
-  margin: 1.5rem 0 2rem;
-  padding: 1.25rem;
-  background: #f5f5f4;
-  border-top: 3px solid #b91c1c;
-}
-.uprf-news-search input {
-  width: 100%;
-  min-height: 48px;
-  padding: .75rem 1rem;
-  border: 1px solid #d6d3d1;
-  background: #fff;
-  color: #171717;
-  outline: none;
-}
-.uprf-news-search input:focus {
-  border-color: #b91c1c;
-  box-shadow: 0 0 0 3px rgba(185,28,28,.12);
-}
-.uprf-news-categories {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  margin-top: 1rem;
-}
-.uprf-news-categories button,
-.uprf-news-pagination button {
-  padding: .55rem .9rem;
-  border: 1px solid #d6d3d1;
-  background: #fff;
-  color: #292524;
-  font-size: .85rem;
-  font-weight: 700;
-  transition: .2s ease;
-}
-.uprf-news-categories button:hover,
-.uprf-news-categories button.active {
-  border-color: #b91c1c;
-  background: #b91c1c;
-  color: #fff;
-}
-.uprf-news-result-count {
-  margin: .9rem 0 0;
-  color: #78716c;
-  font-size: .8rem;
-}
-.uprf-news-pagination {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 2rem;
-  padding: 1.25rem 0;
-  border-top: 1px solid #d6d3d1;
-}
-.uprf-news-pagination span {
-  color: #57534e;
-  font-size: .9rem;
-  font-weight: 700;
-}
-.uprf-news-pagination button:not(:disabled):hover {
-  border-color: #b91c1c;
-  background: #b91c1c;
-  color: #fff;
-}
-.uprf-news-pagination button:disabled {
-  cursor: not-allowed;
-  opacity: .4;
-}
-@media (max-width: 560px) {
-  .uprf-news-controls {
-    padding: 1rem;
-  }
-  .uprf-news-categories button {
-    flex: 1 1 auto;
-  }
-}
-
-/* UPRF ARTICLE READING EXPERIENCE */
-.uprf-article-details {
-  border-top: 1px solid #e7e5e4;
-  padding-top: .85rem;
-}
-.uprf-article-details summary {
-  cursor: pointer;
-  color: #991b1b;
-  font-weight: 800;
-  list-style: none;
-}
-.uprf-article-details summary::-webkit-details-marker {
-  display: none;
-}
-.uprf-article-details summary::after {
-  content: "＋";
-  float: right;
-  font-size: 1rem;
-}
-.uprf-article-details[open] summary::after {
-  content: "−";
-}
-.uprf-article-body {
-  color: #292524;
-  font-size: .96rem;
-  line-height: 2;
-  overflow-wrap: anywhere;
-}
-.uprf-article-body p {
-  white-space: pre-wrap;
-}
-.uprf-article-actions {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: .75rem;
-}
-.uprf-article-actions button {
-  border: 1px solid #d6d3d1;
-  padding: .5rem .8rem;
-  color: #44403c;
-  font-size: .78rem;
-  font-weight: 700;
-  transition: .2s ease;
-}
-.uprf-article-actions button:hover {
-  border-color: #b91c1c;
-  color: #b91c1c;
-  background: #fef2f2;
-}
-
-/* ==========================================
-   UPRF HEADER REDESIGN
-   Inspired by nepalicommunist.org
-========================================== */
-
-header.uprf-smart-header {
-  background: #ffffff !important;
-  color: #202020;
-  border-bottom: 1px solid #dedbd5;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.045);
-  z-index: 100;
-}
-
-/* Organization identity */
-header.uprf-smart-header .uprf-brand-name {
-  color: #252525 !important;
-  font-family: "Noto Serif Devanagari", "Mangal", serif;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  line-height: 1.45;
-  transition: color .2s ease;
-}
-
-header.uprf-smart-header .uprf-brand-logo {
-  object-fit: contain;
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  border-radius: 3px;
-  padding: 3px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, .08);
-}
-
-/* Main navigation */
-header.uprf-smart-header nav a,
-header.uprf-smart-header nav button {
-  color: #292524 !important;
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-  font-size: .9rem;
-  font-weight: 700;
-  letter-spacing: 0;
-  transition: color .2s ease, background .2s ease;
-}
-
-header.uprf-smart-header nav a:hover,
-header.uprf-smart-header nav button:hover {
-  color: #a51d24 !important;
-  background: #f8f3f1;
-}
-
-/* Editorial category navigation */
-.uprf-editorial-nav {
-  background: #f4f1eb !important;
-  border-top: 1px solid #e8e2d9;
-  border-bottom: 3px solid #a51d24 !important;
-}
-
-.uprf-editorial-nav-inner {
-  min-height: 48px;
-  gap: 0 !important;
-}
-
-.uprf-editorial-nav-inner button {
-  color: #292524 !important;
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-  font-size: .85rem;
-  font-weight: 700;
-  padding: .85rem 1rem;
-  border-right: 1px solid #e2ddd5;
-  transition: color .2s ease, background .2s ease;
-}
-
-.uprf-editorial-nav-inner button:hover {
-  color: #a51d24 !important;
-  background: #eae4dc;
-}
-
-.uprf-editorial-label {
-  color: #a51d24 !important;
-  font-weight: 900;
-  padding: .75rem 1rem;
-  white-space: nowrap;
-}
-
-/* Movement identity strip */
-.uprf-movement-strip {
-  background: #a51d24 !important;
-  color: #fff !important;
-}
-
-.uprf-movement-strip-inner {
-  min-height: 38px;
-  color: #fff !important;
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-  font-size: .8rem;
-  font-weight: 700;
-}
-
-.uprf-movement-tag {
-  color: #fff !important;
-  font-weight: 900;
-}
-
-.uprf-strip-dot {
-  color: #f1d5a8 !important;
-}
-
-/* Typography */
-header.uprf-smart-header,
-.uprf-editorial-nav,
-.uprf-movement-strip {
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-}
-
-/* Mobile header */
-@media (max-width: 640px) {
-  header.uprf-smart-header .uprf-brand-name {
-    font-size: 1rem;
-  }
-
-  .uprf-editorial-nav-inner button {
-    padding: .75rem .8rem;
-    font-size: .8rem;
-  }
-
-  .uprf-movement-strip-inner {
-    font-size: .72rem;
-  }
-}
-
-/* UPRF THREE-TIER INSTITUTIONAL HEADER */
-.uprf-header-topline {
-  background: #a51d24;
-  color: #fff;
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-  font-size: .76rem;
-  font-weight: 700;
-  letter-spacing: .01em;
-  padding: .48rem 0;
-}
-
-.uprf-header-main {
-  background: #fff;
-  row-gap: .75rem;
-}
-
-.uprf-header-search {
-  display: none;
-  align-items: center;
-  width: 210px;
-  height: 38px;
-  border: 1px solid #dedbd5;
-  background: #faf9f6;
-}
-
-.uprf-header-search input {
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  padding: 0 .7rem;
-  border: 0;
-  outline: none;
-  background: transparent;
-  color: #292524;
-  font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-  font-size: .8rem;
-}
-
-.uprf-header-search button {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 100%;
-  flex-shrink: 0;
-  background: #a51d24;
-  color: #fff;
-}
-
-.uprf-header-search button:hover {
-  background: #7f171c;
-}
-
-/* Put existing desktop navigation on its own third row */
-@media (min-width: 1024px) {
-  .uprf-header-main {
-    flex-wrap: wrap;
-    justify-content: space-between;
-  }
-
-  .uprf-header-search {
-    display: flex;
-    order: 2;
-    margin-left: auto;
-  }
-
-  .uprf-header-main > nav {
-    display: flex !important;
-    order: 3;
-    flex: 0 0 100%;
-    justify-content: center;
-    gap: 0 !important;
-    border-top: 1px solid #e8e2d9;
-    margin-top: .25rem;
-    padding-top: .2rem;
-    color: #292524;
-  }
-
-  .uprf-header-main > nav > button,
-  .uprf-header-main > nav > div > button {
-    padding: .75rem 1.15rem !important;
-    border-bottom: 2px solid transparent !important;
-    font-family: "Noto Sans Devanagari", "Mangal", sans-serif;
-    font-size: .86rem;
-  }
-
-  .uprf-header-main > nav > button:hover,
-  .uprf-header-main > nav > div > button:hover {
-    background: #f4f1eb;
-    border-bottom-color: #a51d24 !important;
-    color: #a51d24 !important;
-  }
-
-  .uprf-header-main > nav > span[aria-hidden="true"] {
-    align-self: center;
-  }
-}
-
-/* Avoid duplicate old category and slogan bars outside the new header */
-.uprf-editorial-nav,
-.uprf-movement-strip {
-  display: none !important;
-}
-
-@media (max-width: 1023px) {
-  .uprf-header-main {
-    flex-wrap: nowrap;
-  }
-
-  .uprf-header-topline {
-    font-size: .68rem;
-  }
-}
-
-@media (max-width: 480px) {
-  .uprf-header-topline {
-    font-size: .64rem;
-  }
-
-  .uprf-header-main {
-    gap: .5rem;
-  }
-}
-
-/* 3-TIER CRIMSON PORTAL HEADER */
-header.uprf-smart-header { position: sticky; top: 0; z-index: 50; background: #c20000 !important; color: #fff !important; border: 0 !important; box-shadow: 0 3px 12px rgba(0,0,0,.18); transition: transform .28s ease; }
-header.uprf-smart-header.uprf-header-hidden { transform: translateY(-100%); }
-.uprf-tier-slogan { background: #b50000; color: rgba(255,255,255,.94); font-size: .78rem; border-bottom: 1px solid rgba(255,255,255,.08); }
-.uprf-tier-slogan-inner { max-width: 1240px; margin: 0 auto; padding: .36rem 1.25rem; display: flex; align-items: center; justify-content: space-between; }
-.uprf-tier-brand { background: #c20000; padding: .95rem 1.25rem 1.05rem; }
-.uprf-tier-brand-inner { max-width: 1240px; margin: 0 auto; display: flex; align-items: center; justify-content: center; }
-.uprf-center-brand-btn { display: inline-flex; align-items: center; gap: 1rem; background: transparent; border: 0; cursor: pointer; text-align: left; color: #fff !important; }
-.uprf-center-logo-wrap {
-  width: 76px;
-  height: 76px;
-  background: transparent !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-.uprf-center-logo-wrap img { width: 100%; height: 100%; object-fit: contain; border-radius: 9999px; animation: uprf-logo-morph 6s ease-in-out infinite; }
-.uprf-center-titles { display: flex; flex-direction: column; line-height: 1.18; }
-.uprf-center-title-ne { font-size: clamp(1.32rem, 2.5vw, 1.92rem); font-weight: 700; color: #fff !important; }
-.uprf-center-title-en { margin-top: .2rem; font-size: clamp(.95rem, 1.5vw, 1.22rem); font-weight: 400; color: rgba(255,255,255,.95) !important; }
-.uprf-tier-nav { background: #a30000; border-top: 1px solid rgba(255,255,255,.14); }
-.uprf-tier-nav-inner { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem; min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
-.uprf-nav-mini-logo { width: 26px; height: 26px; border-radius: 9999px; background: #fff; padding: 2px; object-fit: contain; }
-.uprf-nav-links { display: flex; align-items: center; gap: .15rem; }
-.uprf-nav-link { display: inline-flex; align-items: center; gap: .28rem; padding: .68rem .82rem; font-size: .88rem; font-weight: 500; color: #fff !important; background: transparent; border: 0; border-bottom: 2px solid transparent; white-space: nowrap; cursor: pointer; }
-.uprf-nav-link:hover, .uprf-nav-link.is-active { background: rgba(0,0,0,.18); border-bottom-color: #fff; }
-.uprf-nav-actions { display: flex; align-items: center; gap: .55rem; }
-.uprf-nav-outline-btn { display: inline-flex; align-items: center; padding: .34rem .78rem; font-size: .8rem; color: #fff !important; border: 1px solid rgba(255,255,255,.78); border-radius: 3px; white-space: nowrap; }
-.uprf-nav-outline-btn:hover { background: #fff; color: #a30000 !important; }
-.uprf-nav-search-btn { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; color: #fff !important; }
-.uprf-editorial-nav, .uprf-movement-strip { display: none !important; }
-@media (max-width: 1023px) { .uprf-center-logo-wrap { width: 54px; height: 54px; } }
-@media (max-width: 480px) { .uprf-center-logo-wrap { width: 46px; height: 46px; } .uprf-center-title-ne { font-size: 1.06rem; } .uprf-center-title-en { font-size: .82rem; } }
-
-/* Completely Clean Transparent Tier 2 Brand Header */
-.uprf-tier-brand {
-  background: #c20000 !important;
-  padding: 0.95rem 1.25rem 1.05rem !important;
-  box-shadow: none !important;
-}
-.uprf-tier-brand-inner {
+.uprf-public-site .uprf-tier-slogan-inner {
   max-width: 1240px;
   margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-.uprf-center-brand-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 1rem;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  cursor: pointer;
-  text-align: left;
-  color: #fff !important;
-}
-.uprf-center-logo-wrap {
-  width: 72px;
-  height: 72px;
-  background: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-  padding: 0 !important;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-.uprf-center-logo-wrap img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  background: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-}
-.uprf-center-titles {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.18;
-  background: transparent !important;
-  box-shadow: none !important;
-}
-
-/* Golden Title & White Nav Overrides */
-.uprf-center-title-ne {
-  color: #f6d860 !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.3);
-}
-.uprf-center-title-en {
-  color: #fceea7 !important;
-}
-.uprf-nav-link {
-  color: #ffffff !important;
-}
-.uprf-nav-link:hover, .uprf-nav-link.is-active {
-  color: #ffffff !important;
-  background: rgba(0, 0, 0, 0.22);
-}
-
-/* Force Pure White Navigation and Golden Title */
-.uprf-center-title-ne { color: #f6d860 !important; }
-.uprf-center-title-en { color: #fceea7 !important; }
-
-header.uprf-smart-header nav a,
-header.uprf-smart-header nav button,
-.uprf-tier-nav button,
-.uprf-tier-nav span,
-.uprf-nav-link {
-  color: #ffffff !important;
-}
-.uprf-nav-link:hover, .uprf-nav-link.is-active {
-  color: #ffffff !important;
-  background: rgba(0, 0, 0, 0.25) !important;
-}
-
-/* OFFICIAL UPRF LOGO — TRANSPARENT PNG */
-.uprf-center-logo-wrap {
-  width: 76px !important;
-  height: 100px !important;
-  display: flex !important;
-  align-items: center;
-  justify-content: center;
-  flex: 0 0 auto;
-  overflow: visible;
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-}
-.uprf-center-logo-wrap img {
-  display: block;
-  width: auto !important;
-  height: 94px !important;
-  max-width: 76px;
-  object-fit: contain !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-  animation: none !important;
-  transform: none !important;
-}
-.uprf-nav-mini-logo {
-  display: block;
-  width: auto !important;
-  height: 38px !important;
-  max-width: 30px;
-  object-fit: contain !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-  animation: none !important;
-}
-.uprf-footer-main-logo {
-  display: block;
-  width: auto !important;
-  height: 52px !important;
-  max-width: 40px;
-  object-fit: contain !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  padding: 0 !important;
-  box-shadow: none !important;
-}
-@media (max-width: 1023px) {
-  .uprf-center-logo-wrap {
-    width: 60px !important;
-    height: 82px !important;
-  }
-  .uprf-center-logo-wrap img {
-    height: 78px !important;
-    max-width: 60px;
-  }
-}
-@media (max-width: 480px) {
-  .uprf-center-logo-wrap {
-    width: 48px !important;
-    height: 68px !important;
-  }
-  .uprf-center-logo-wrap img {
-    height: 64px !important;
-    max-width: 48px;
-  }
-}
-
-/* =====================================================
-   UPRF MOBILE RESPONSIVE FIX — NOV 2026
-   ===================================================== */
-@media (max-width: 767px) {
-  html, body, #root {
-    width: 100%;
-    max-width: 100%;
-    overflow-x: clip;
-  }
-
-  .uprf-smart-header {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  /* Slogan strip */
-  .uprf-tier-slogan-inner {
-    justify-content: center;
-    text-align: center;
-    padding: 8px 12px;
-    font-size: 11px;
-    line-height: 1.6;
-  }
-
-  /* Main identity */
-  .uprf-tier-brand {
-    padding: 10px 12px !important;
-  }
-
-  .uprf-tier-brand-inner {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .uprf-center-brand-btn {
-    width: 100%;
-    justify-content: center;
-    gap: 10px;
-    text-align: left;
-  }
-
-  .uprf-center-logo-wrap {
-    width: 48px !important;
-    height: 64px !important;
-  }
-
-  .uprf-center-logo-wrap img {
-    height: 60px !important;
-    max-width: 46px;
-  }
-
-  .uprf-center-titles {
-    min-width: 0;
-    max-width: calc(100% - 60px);
-  }
-
-  .uprf-center-title-ne {
-    font-size: clamp(15px, 4.2vw, 20px) !important;
-    line-height: 1.5;
-    overflow-wrap: anywhere;
-  }
-
-  .uprf-center-title-en {
-    font-size: clamp(11px, 3vw, 14px) !important;
-    line-height: 1.4;
-    overflow-wrap: anywhere;
-  }
-
-  /* Mobile navigation bar */
-  .uprf-tier-nav {
-    width: 100%;
-  }
-
-  .uprf-tier-nav-inner {
-    min-height: 50px;
-    padding: 5px 12px !important;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 8px;
-  }
-
-  .uprf-tier-nav-inner > div:first-child {
-    display: none !important;
-  }
-
-  .uprf-nav-actions {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-
-  .uprf-nav-search-btn {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    justify-content: center;
-    border: 1px solid rgba(255,255,255,.35);
-    border-radius: 5px;
-  }
-
-  .uprf-tier-nav-inner button[aria-label="गृहपृष्ठ"] {
-    display: none;
-  }
-
-  .uprf-tier-nav-inner .inline-flex.lg\:hidden {
-    width: 40px;
-    height: 40px;
-    flex: 0 0 40px;
-    border-radius: 5px;
-  }
-
-  /* Header search panel */
-  .uprf-tier-nav form {
-    width: 100%;
-    display: flex;
-    gap: 7px;
-  }
-
-  .uprf-tier-nav form input {
-    min-width: 0;
-    flex: 1 1 auto;
-    font-size: 14px;
-  }
-
-  .uprf-tier-nav form button {
-    flex: 0 0 auto;
-    padding-left: 12px;
-    padding-right: 12px;
-  }
-
-  /* Mobile menu */
-  .uprf-tier-nav + nav {
-    width: 100%;
-    padding: 10px 14px !important;
-    max-height: 70vh;
-    overflow-y: auto;
-  }
-
-  .uprf-tier-nav + nav button {
-    min-height: 44px;
-    width: 100%;
-    padding: 10px 12px;
-    text-align: right;
-    border-bottom: 1px solid rgba(255,255,255,.12);
-    font-size: 14px;
-  }
-
-  /* News controls: categories first, search below */
-  .uprf-news-controls {
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: stretch !important;
-    gap: 14px !important;
-    width: 100%;
-    margin: 18px 0 24px !important;
-    padding: 14px !important;
-    border-radius: 10px;
-  }
-
-  .uprf-news-categories {
-    order: 1 !important;
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 7px !important;
-    width: 100%;
-  }
-
-  .uprf-news-categories button {
-    flex: 0 1 auto !important;
-    max-width: 100%;
-    min-height: 36px;
-    padding: 8px 12px !important;
-    font-size: 12px !important;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-
-  .uprf-news-search {
-    order: 2 !important;
-    width: 100% !important;
-    min-width: 0;
-  }
-
-  .uprf-news-search input {
-    width: 100% !important;
-    min-width: 0;
-    height: 44px;
-    font-size: 14px;
-  }
-
-  .uprf-news-result-count {
-    order: 3 !important;
-    margin: 0 !important;
-    font-size: 12px;
-  }
-
-  /* News and sidebar */
-  .uprf-editorial-layout {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 24px !important;
-    width: 100%;
-  }
-
-  .uprf-editorial-main,
-  .uprf-editorial-sidebar {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .uprf-editorial-post-grid {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 16px !important;
-  }
-
-  .uprf-editorial-post-card {
-    width: 100%;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .uprf-editorial-post-card img {
-    display: block;
-    width: 100%;
-    max-width: 100%;
-    height: 205px;
-    object-fit: cover;
-  }
-
-  .uprf-editorial-post-card > div {
-    min-width: 0;
-    padding: 16px !important;
-  }
-
-  .uprf-editorial-post-card h3,
-  .uprf-editorial-post-card p {
-    overflow-wrap: anywhere;
-    word-break: normal;
-  }
-
-  .uprf-editorial-sidebar {
-    display: grid !important;
-    grid-template-columns: minmax(0, 1fr) !important;
-    gap: 14px;
-    position: static !important;
-  }
-
-  .uprf-editorial-sidebar-block {
-    min-width: 0;
-    width: 100%;
-  }
-
-  .uprf-article-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  /* General section spacing */
-  #public-updates,
-  #public-pages {
-    padding: 34px 0 !important;
-    scroll-margin-top: 12px;
-  }
-
-  #public-updates h2,
-  #public-pages h2 {
-    font-size: 24px !important;
-    line-height: 1.4;
-  }
-
-  #public-updates .mx-auto,
-  #public-pages .mx-auto {
-    max-width: 100%;
-  }
-
-  /* Prevent long text and media from breaking viewport */
-  main, section, article, aside, footer {
-    min-width: 0;
-    max-width: 100%;
-  }
-
-  img, video, iframe {
-    max-width: 100%;
-  }
-
-  table {
-    display: block;
-    max-width: 100%;
-    overflow-x: auto;
-  }
-}
-
-@media (max-width: 380px) {
-  .uprf-center-brand-btn {
-    gap: 7px;
-  }
-
-  .uprf-center-logo-wrap {
-    width: 42px !important;
-  }
-
-  .uprf-center-logo-wrap img {
-    max-width: 40px;
-  }
-
-  .uprf-center-title-ne {
-    font-size: 14px !important;
-  }
-
-  .uprf-center-title-en {
-    font-size: 10px !important;
-  }
-
-  .uprf-news-controls {
-    padding: 10px !important;
-  }
-
-  .uprf-news-categories button {
-    font-size: 11px !important;
-    padding: 7px 9px !important;
-  }
-}
-
-/* UPRF animated half-width mobile navigation drawer */
-.uprf-mobile-drawer-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  isolation: isolate;
-}
-
-.uprf-mobile-drawer-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: rgba(0, 0, 0, 0.58);
-  cursor: pointer;
-  animation: uprfDrawerOverlayIn 260ms ease both;
-}
-
-.uprf-mobile-drawer {
-  position: absolute;
-  inset: 0 auto 0 0;
-  display: flex;
-  flex-direction: column;
-  width: 50vw;
-  max-width: 360px;
-  min-width: 0;
-  height: 100%;
-  overflow-y: auto;
-  background: linear-gradient(155deg, #a60000 0%, #790000 58%, #520000 100%);
-  border-right: 1px solid rgba(255,255,255,.18);
-  box-shadow: 12px 0 40px rgba(0,0,0,.3);
-  animation: uprfDrawerSlideIn 380ms cubic-bezier(.2,.8,.2,1) both;
-}
-
-.uprf-mobile-drawer-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 22px 14px 18px;
-  border-bottom: 1px solid rgba(255,255,255,.2);
-}
-
-.uprf-mobile-drawer-close {
-  display: inline-flex;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 8px;
-  transition: background .2s ease, transform .2s ease;
-}
-
-.uprf-mobile-drawer-close:active {
-  transform: scale(.9);
-  background: rgba(255,255,255,.16);
-}
-
-.uprf-mobile-drawer-links {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 18px 10px;
-}
-
-.uprf-mobile-drawer-links button {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 9px;
-  color: white;
-  text-align: left;
-  font-size: clamp(11px, 3vw, 14px);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  border-radius: 7px;
-  border-bottom: 1px solid rgba(255,255,255,.13);
-  transition: background .2s ease, padding-left .2s ease;
-}
-
-.uprf-mobile-drawer-links button:hover,
-.uprf-mobile-drawer-links button:focus-visible {
-  background: rgba(255,255,255,.13);
-  padding-left: 14px;
-  outline: none;
-}
-
-.uprf-mobile-drawer-footer {
-  margin-top: auto;
-  padding: 16px 10px;
-  color: rgba(255,255,255,.65);
-  font-size: 10px;
-  text-align: center;
-  border-top: 1px solid rgba(255,255,255,.15);
-}
-
-@keyframes uprfDrawerSlideIn {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes uprfDrawerOverlayIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-mobile-drawer,
-  .uprf-mobile-drawer-overlay {
-    animation: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .uprf-mobile-drawer-layer {
-    display: none !important;
-  }
-}
-
-/* UPRF animated half-width mobile navigation drawer */
-.uprf-mobile-drawer-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  isolation: isolate;
-}
-
-.uprf-mobile-drawer-overlay {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border: 0;
-  background: rgba(0, 0, 0, 0.58);
-  cursor: pointer;
-  animation: uprfDrawerOverlayIn 260ms ease both;
-}
-
-.uprf-mobile-drawer {
-  position: absolute;
-  inset: 0 auto 0 0;
-  display: flex;
-  flex-direction: column;
-  width: 50vw;
-  max-width: 360px;
-  min-width: 0;
-  height: 100%;
-  overflow-y: auto;
-  background: linear-gradient(155deg, #a60000 0%, #790000 58%, #520000 100%);
-  border-right: 1px solid rgba(255,255,255,.18);
-  box-shadow: 12px 0 40px rgba(0,0,0,.3);
-  animation: uprfDrawerSlideIn 380ms cubic-bezier(.2,.8,.2,1) both;
-}
-
-.uprf-mobile-drawer-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 22px 14px 18px;
-  border-bottom: 1px solid rgba(255,255,255,.2);
-}
-
-.uprf-mobile-drawer-close {
-  display: inline-flex;
-  flex: 0 0 34px;
-  width: 34px;
-  height: 34px;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  border: 1px solid rgba(255,255,255,.4);
-  border-radius: 8px;
-  transition: background .2s ease, transform .2s ease;
-}
-
-.uprf-mobile-drawer-close:active {
-  transform: scale(.9);
-  background: rgba(255,255,255,.16);
-}
-
-.uprf-mobile-drawer-links {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 18px 10px;
-}
-
-.uprf-mobile-drawer-links button {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 9px;
-  color: white;
-  text-align: left;
-  font-size: clamp(11px, 3vw, 14px);
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-  border-radius: 7px;
-  border-bottom: 1px solid rgba(255,255,255,.13);
-  transition: background .2s ease, padding-left .2s ease;
-}
-
-.uprf-mobile-drawer-links button:hover,
-.uprf-mobile-drawer-links button:focus-visible {
-  background: rgba(255,255,255,.13);
-  padding-left: 14px;
-  outline: none;
-}
-
-.uprf-mobile-drawer-footer {
-  margin-top: auto;
-  padding: 16px 10px;
-  color: rgba(255,255,255,.65);
-  font-size: 10px;
-  text-align: center;
-  border-top: 1px solid rgba(255,255,255,.15);
-}
-
-@keyframes uprfDrawerSlideIn {
-  from { transform: translateX(-100%); }
-  to { transform: translateX(0); }
-}
-
-@keyframes uprfDrawerOverlayIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-mobile-drawer,
-  .uprf-mobile-drawer-overlay {
-    animation: none;
-  }
-}
-
-@media (min-width: 768px) {
-  .uprf-mobile-drawer-layer {
-    display: none !important;
-  }
-}
-
-
-
-/* FINAL FIX: constituent organization dropdown text contrast */
-header .uprf-org-item {
-  opacity: 1 !important;
-  border: 1px solid transparent !important;
-}
-header .uprf-org-item-meter-byaj-andolan {
-  color: #991b1b !important;
-  background: #fee2e2 !important;
-  border-color: #fecaca !important;
-}
-header .uprf-org-item-bittiya-shoshan-andolan {
-  color: #1e40af !important;
-  background: #dbeafe !important;
-  border-color: #bfdbfe !important;
-}
-header .uprf-org-item-bhumi-adhikar-andolan {
-  color: #166534 !important;
-  background: #dcfce7 !important;
-  border-color: #bbf7d0 !important;
-}
-header .uprf-org-item-peoples-force-nepal {
-  color: #6b21a8 !important;
-  background: #f3e8ff !important;
-  border-color: #e9d5ff !important;
-}
-header .uprf-org-item .uprf-org-name {
-  display: block !important;
-  visibility: visible !important;
-  opacity: 1 !important;
-  font-weight: 800 !important;
-}
-header .uprf-org-item-meter-byaj-andolan .uprf-org-name,
-header .uprf-org-item-meter-byaj-andolan .uprf-org-badge {
-  color: #991b1b !important;
-}
-header .uprf-org-item-bittiya-shoshan-andolan .uprf-org-name,
-header .uprf-org-item-bittiya-shoshan-andolan .uprf-org-badge {
-  color: #1e40af !important;
-}
-header .uprf-org-item-bhumi-adhikar-andolan .uprf-org-name,
-header .uprf-org-item-bhumi-adhikar-andolan .uprf-org-badge {
-  color: #166534 !important;
-}
-header .uprf-org-item-peoples-force-nepal .uprf-org-name,
-header .uprf-org-item-peoples-force-nepal .uprf-org-badge {
-  color: #6b21a8 !important;
-}
-header .uprf-org-item .uprf-org-badge {
-  background: #ffffff !important;
-  border: 1px solid currentColor !important;
-  opacity: 1 !important;
-}
-header .uprf-org-item:hover {
-  filter: brightness(0.97);
-}
-
-/* UPRF three-column animated news layout */
-.uprf-news-controls {
+  padding: 0.42rem 1.25rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
-  margin-bottom: 24px;
-  padding: 14px 16px;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #fafafa;
+  gap: 0.5rem 1rem;
 }
 
-.uprf-news-search {
-  flex: 1 1 240px;
-  min-width: 200px;
-}
-
-.uprf-news-search input {
-  width: 100%;
-  padding: 9px 14px;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #0f172a;
-  font-size: 14px;
-}
-
-.uprf-news-categories {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.uprf-news-categories button {
-  padding: 7px 12px;
-  border: 1px solid #cbd5e1;
-  border-radius: 999px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.uprf-news-categories button.active,
-.uprf-news-categories button:hover {
-  border-color: #991b1b;
-  background: #991b1b;
-  color: #ffffff;
-}
-
-.uprf-news-result-count {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-  color: #475569;
-  white-space: nowrap;
-}
-
-@media (min-width: 801px) {
-  .uprf-editorial-layout {
-    display: grid !important;
-    grid-template-columns: minmax(210px, 0.85fr) minmax(0, 1.85fr) minmax(240px, 1fr) !important;
-    align-items: start;
-    gap: 24px !important;
-  }
-  .uprf-editorial-main {
-    min-width: 0;
-  }
-  .uprf-news-recent,
-  .uprf-news-popular {
-    min-width: 0;
-    position: sticky;
-    top: 105px;
-    align-self: start;
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-    border-radius: 13px;
-    background: #fff;
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-  }
-}
-
-.uprf-news-side-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 15px 14px;
-  color: #fff;
-  background: linear-gradient(110deg, #991b1b, #c21f30);
-}
-
-.uprf-news-side-heading h3 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-}
-
-.uprf-news-live-dot {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 9px;
-  border-radius: 50%;
-  background: #fde047;
-  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.2);
-  animation: uprfNewsPulse 1.5s infinite;
-}
-
-.uprf-news-ticker-window {
-  height: 510px;
-  overflow: hidden;
-  padding: 0 13px;
-}
-
-.uprf-news-ticker-track {
-  display: flex;
-  flex-direction: column;
-  animation: uprfNewsVerticalScroll 34s linear infinite;
-}
-
-.uprf-news-ticker-window:hover .uprf-news-ticker-track {
-  animation-play-state: paused;
-}
-
-.uprf-news-ticker-item {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  padding: 16px 2px;
-  color: #334155;
-  text-decoration: none;
-  border-bottom: 1px solid #e5e7eb;
-}
-
-.uprf-news-ticker-item strong {
-  color: #172033;
-  font-size: 14px;
-  line-height: 1.65;
-}
-
-.uprf-news-ticker-item > span:last-child {
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.uprf-news-ticker-category,
-.uprf-news-popular-category {
-  color: #b91c1c;
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.uprf-news-popular-mark {
-  color: #fde047;
-  font-size: 20px;
-}
-
-.uprf-news-popular-list {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 14px;
-}
-
-.uprf-news-popular-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 13px;
-  overflow: hidden;
-  color: #1e293b;
-  text-decoration: none;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  background: linear-gradient(145deg, #fff, #f8fafc);
-  animation: uprfPopularEnter 0.65s ease both;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.uprf-news-popular-card:nth-child(2) {
-  animation-delay: 0.15s;
-}
-
-.uprf-news-popular-card:nth-child(3) {
-  animation-delay: 0.3s;
-}
-
-.uprf-news-popular-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-}
-
-.uprf-news-popular-card img {
-  width: 100%;
-  height: 140px;
-  object-fit: cover;
-  border-radius: 8px;
-}
-
-.uprf-news-popular-card strong {
-  font-size: 15px;
-  line-height: 1.65;
-  color: #172033;
-}
-
-.uprf-news-popular-card-1 {
-  border-color: #fecaca;
-  background: linear-gradient(145deg, #fff, #fff7f7);
-}
-
-.uprf-news-popular-card-1 strong {
-  font-size: 18px;
-}
-
-.uprf-news-popular-number {
-  position: absolute;
-  top: 10px;
-  left: 10px;
-  padding: 4px 8px;
-  color: #fff;
-  background: #991b1b;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 900;
-}
-
-.uprf-news-popular-summary {
-  color: #64748b;
-  font-size: 12px;
-  line-height: 1.6;
-}
-
-.uprf-news-empty {
-  padding: 15px;
-  color: #64748b;
-  font-size: 13px;
-}
-
-@keyframes uprfNewsVerticalScroll {
-  from {
-    transform: translateY(0);
-  }
-  to {
-    transform: translateY(-50%);
-  }
-}
-
-@keyframes uprfNewsPulse {
-  50% {
-    opacity: 0.45;
-    transform: scale(0.8);
-  }
-}
-
-@keyframes uprfPopularEnter {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (max-width: 800px) {
-  .uprf-news-controls {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    padding: 12px;
-  }
-  .uprf-news-search {
-    flex: none;
-    width: 100%;
-    min-width: 0;
-  }
-  .uprf-news-categories {
-    gap: 6px;
-  }
-  .uprf-news-categories button {
-    font-size: 11px;
-    padding: 6px 10px;
-  }
-  .uprf-editorial-layout {
-    display: flex !important;
-    flex-direction: column !important;
-    gap: 18px !important;
-  }
-  .uprf-news-recent,
-  .uprf-news-popular {
-    width: 100%;
-    overflow: hidden;
-    border: 1px solid #e5e7eb;
-    border-radius: 12px;
-    background: #fff;
-  }
-  .uprf-news-ticker-window {
-    height: 260px;
-  }
-  .uprf-news-popular-list {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: 12px;
-  }
-}
-
-/* Half-screen left mobile navigation drawer */
-.uprf-mobile-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 9990;
-  background: rgba(15, 23, 42, 0.52);
-  backdrop-filter: blur(2px);
-}
-
-.uprf-mobile-drawer-panel {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  z-index: 9995;
-  width: min(56vw, 300px);
-  max-width: 75vw;
-  background: #ffffff;
-  color: #0f172a;
-  border-right: 2px solid #991b1b;
-  box-shadow: 12px 0 32px rgba(15, 23, 42, 0.25);
-  display: flex;
-  flex-direction: column;
-  overflow-y: auto;
-  animation: uprfLeftDrawerSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes uprfLeftDrawerSlide {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-news-ticker-track,
-  .uprf-news-live-dot,
-  .uprf-news-popular-card,
-  .uprf-mobile-drawer-panel {
-    animation: none !important;
-  }
-}
-
-/* =====================================================================
-   UPRF NEPAL — PUBLIC SITE UPGRADE STYLES (institutional political theme)
-   Appended block: sub-nav, language toggle, ideology, publications,
-   campaigns, gallery, events, directory, membership, flags, footer chips.
-   Palette: crimson #B91C1C / deep red #991B1B / gold #FDE047 /
-   obsidian #111317 / slate typography.
-   ===================================================================== */
-
-/* ---- Shared editorial primitives ---------------------------------- */
-.uprf-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  margin: 0;
-  color: #b91c1c;
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.uprf-kicker--ondark {
-  color: #fde047;
-}
-
-.uprf-section-subheading {
-  margin: 0;
-  color: #111317;
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  font-size: 1.35rem;
-  font-weight: 900;
-  line-height: 1.4;
-}
-
-.uprf-section-subheading::after {
-  content: "";
-  display: block;
-  width: 56px;
-  height: 4px;
-  margin-top: 10px;
-  background: linear-gradient(90deg, #b91c1c 0 60%, #fde047 60% 100%);
-}
-
-.uprf-empty-note {
-  padding: 18px 4px;
-  color: #78716c;
-  font-size: 14px;
-}
-
-.uprf-section-enter {
-  animation: uprfSectionEnter 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes uprfSectionEnter {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-section-enter {
-    animation: none;
-  }
-}
-
-/* ---- Sub-navigation strip (all public sections, one row) ---------- */
-.uprf-subnav {
-  border-top: 1px solid rgba(255, 255, 255, 0.14);
-  background: #7f0000;
-}
-
-.uprf-subnav-inner {
-  display: flex;
-  align-items: stretch;
-  gap: 2px;
-  max-width: 100vw;
-  margin: 0 auto;
-  padding: 0 8px;
-  overflow-x: auto;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-
-.uprf-subnav-inner::-webkit-scrollbar {
-  height: 4px;
-}
-
-.uprf-subnav-inner::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.35);
-  border-radius: 999px;
-}
-
-.uprf-subnav-link {
-  flex: 0 0 auto;
-  padding: 9px 13px;
-  color: rgba(255, 255, 255, 0.92);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  border-bottom: 3px solid transparent;
-  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
-}
-
-.uprf-subnav-link:hover,
-.uprf-subnav-link:focus-visible {
-  color: #fde047;
-  border-bottom-color: #fde047;
-  background: rgba(0, 0, 0, 0.18);
-  outline: none;
-}
-
-/* ---- Language toggle + staff access (tier 1) ----------------------- */
-.uprf-tier-slogan-actions {
+.uprf-public-site .uprf-tier-slogan-actions {
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -4185,12 +197,13 @@ header .uprf-org-item:hover {
   align-items: center;
   gap: 5px;
   padding: 3px 10px;
-  color: #fff;
+  color: #ffffff;
   font-size: 11px;
   font-weight: 700;
-  border: 1px solid rgba(255, 255, 255, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.48);
   border-radius: 999px;
-  transition: background 0.2s ease, border-color 0.2s ease;
+  background: transparent;
+  cursor: pointer;
 }
 
 .uprf-lang-toggle:hover,
@@ -4200,37 +213,399 @@ header .uprf-org-item:hover {
   outline: none;
 }
 
-.uprf-staff-access-link {
+.uprf-public-site .uprf-staff-access-link {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.9);
   font-size: 11px;
-  transition: color 0.2s ease;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.uprf-staff-access-link:hover {
-  color: #fff;
+.uprf-public-site .uprf-staff-access-link:hover {
+  color: #fde047;
 }
 
-/* ---- Header quick search: never overflow on mobile ----------------- */
-.uprf-header-search-input {
+.uprf-public-site .uprf-tier-brand {
+  background: #c20000;
+  padding: 0.85rem 1.25rem 0.95rem;
+}
+
+.uprf-public-site .uprf-tier-brand-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.uprf-public-site .uprf-center-brand-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 1rem;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: #ffffff;
+}
+
+.uprf-public-site .uprf-center-logo-wrap {
+  width: 68px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  background: transparent;
+}
+
+.uprf-public-site .uprf-center-logo-wrap img {
+  display: block;
+  width: auto;
+  height: 80px;
+  max-width: 68px;
+  object-fit: contain;
+}
+
+.uprf-public-site .uprf-center-titles {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
   min-width: 0;
 }
 
-/* ---- Org dropdown English subtitle --------------------------------- */
-.uprf-org-subtitle {
-  display: block;
-  margin-top: 2px;
-  color: #6b7280;
-  font-size: 11px;
-  font-weight: 600;
-  opacity: 1;
+.uprf-public-site .uprf-center-title-ne {
+  font-size: clamp(1.2rem, 2.5vw, 1.85rem);
+  font-weight: 800;
+  color: #fde047;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
 }
 
-/* ---- Mobile drawer: ~half width, gold accents ----------------------- */
+.uprf-public-site .uprf-center-title-en {
+  margin-top: 0.18rem;
+  font-size: clamp(0.85rem, 1.45vw, 1.12rem);
+  font-weight: 500;
+  color: #fef08a;
+}
+
+.uprf-public-site .uprf-tier-nav {
+  background: #9f0000;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.uprf-public-site .uprf-tier-nav-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.uprf-public-site .uprf-nav-mini-logo {
+  display: block;
+  width: auto;
+  height: 32px;
+  max-width: 28px;
+  object-fit: contain;
+}
+
+.uprf-public-site .uprf-nav-links {
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.uprf-public-site .uprf-nav-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-nav-link:hover,
+.uprf-public-site .uprf-nav-link.is-active {
+  color: #fde047;
+  background: rgba(0, 0, 0, 0.2);
+  border-bottom-color: #fde047;
+}
+
+.uprf-public-site .uprf-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-left: auto;
+}
+
+.uprf-public-site .uprf-nav-outline-btn {
+  align-items: center;
+  padding: 0.36rem 0.82rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  border-radius: 6px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-nav-outline-btn:hover {
+  background: #ffffff;
+  color: #991b1b;
+}
+
+.uprf-public-site .uprf-nav-search-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-nav-search-btn:hover {
+  background: rgba(0, 0, 0, 0.22);
+  border-color: rgba(255, 255, 255, 0.65);
+}
+
+.uprf-public-site .uprf-header-search-input {
+  min-width: 0;
+}
+
+/* Constituent organization dropdown high-contrast items */
+.uprf-public-site header .uprf-org-item {
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+.uprf-public-site header .uprf-org-item-meter-byaj-andolan {
+  color: #991b1b;
+  background: #fee2e2;
+  border-color: #fecaca;
+}
+
+.uprf-public-site header .uprf-org-item-bittiya-shoshan-andolan {
+  color: #1e40af;
+  background: #dbeafe;
+  border-color: #bfdbfe;
+}
+
+.uprf-public-site header .uprf-org-item-bhumi-adhikar-andolan {
+  color: #166534;
+  background: #dcfce7;
+  border-color: #bbf7d0;
+}
+
+.uprf-public-site header .uprf-org-item-peoples-force-nepal {
+  color: #6b21a8;
+  background: #f3e8ff;
+  border-color: #e9d5ff;
+}
+
+.uprf-public-site header .uprf-org-item .uprf-org-name {
+  display: block;
+  font-weight: 800;
+}
+
+.uprf-public-site header .uprf-org-item .uprf-org-subtitle {
+  display: block;
+  margin-top: 2px;
+  color: #374151;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.uprf-public-site header .uprf-org-item .uprf-org-badge {
+  background: #ffffff;
+  border: 1px solid currentColor;
+}
+
+.uprf-public-site header .uprf-org-item:hover {
+  filter: brightness(0.96);
+}
+
+/* Sub-navigation strip */
+.uprf-public-site .uprf-subnav {
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  background: #7f0000;
+}
+
+.uprf-public-site .uprf-subnav-inner {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 12px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+
+.uprf-public-site .uprf-subnav-inner::-webkit-scrollbar {
+  height: 4px;
+}
+
+.uprf-public-site .uprf-subnav-inner::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+}
+
+.uprf-public-site .uprf-subnav-link {
+  flex: 0 0 auto;
+  padding: 9px 13px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-subnav-link:hover,
+.uprf-public-site .uprf-subnav-link:focus-visible {
+  color: #fde047;
+  border-bottom-color: #fde047;
+  background: rgba(0, 0, 0, 0.2);
+  outline: none;
+}
+
+@media (max-width: 1023px) {
+  .uprf-public-site .uprf-center-logo-wrap {
+    width: 54px;
+    height: 70px;
+  }
+
+  .uprf-public-site .uprf-center-logo-wrap img {
+    height: 66px;
+    max-width: 54px;
+  }
+}
+
+@media (max-width: 639px) {
+  .uprf-public-site .uprf-tier-slogan-inner {
+    justify-content: center;
+    text-align: center;
+    padding: 7px 12px;
+    font-size: 11px;
+  }
+
+  .uprf-public-site .uprf-tier-brand {
+    padding: 10px 12px;
+  }
+
+  .uprf-public-site .uprf-center-brand-btn {
+    gap: 10px;
+  }
+
+  .uprf-public-site .uprf-center-logo-wrap {
+    width: 44px;
+    height: 58px;
+  }
+
+  .uprf-public-site .uprf-center-logo-wrap img {
+    height: 54px;
+    max-width: 44px;
+  }
+
+  .uprf-public-site .uprf-center-title-ne {
+    font-size: clamp(14px, 4.3vw, 18px);
+    overflow-wrap: anywhere;
+  }
+
+  .uprf-public-site .uprf-center-title-en {
+    font-size: clamp(10.5px, 2.9vw, 13px);
+    overflow-wrap: anywhere;
+  }
+
+  .uprf-public-site .uprf-tier-nav-inner {
+    padding: 0 12px;
+  }
+
+  .uprf-public-site .uprf-subnav-inner {
+    padding: 0 6px;
+  }
+
+  .uprf-public-site .uprf-subnav-link {
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+}
+
+/* ---- Portalled Mobile & Tablet Navigation Drawer (< 1024px) ---------- */
+.uprf-mobile-drawer-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  isolation: isolate;
+}
+
+.uprf-mobile-drawer-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.58);
+  cursor: pointer;
+  animation: uprfDrawerOverlayIn 240ms ease both;
+}
+
 .uprf-mobile-drawer {
-  width: clamp(260px, 55vw, 400px);
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: clamp(260px, 72vw, 380px);
+  max-width: 88vw;
+  height: 100%;
+  overflow-y: auto;
+  background: linear-gradient(155deg, #a60000 0%, #790000 58%, #520000 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 12px 0 40px rgba(0, 0, 0, 0.34);
+  animation: uprfDrawerSlideIn 340ms var(--uprf-ease) both;
+}
+
+.uprf-mobile-drawer-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.uprf-mobile-drawer-close {
+  display: inline-flex;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.uprf-mobile-drawer-close:hover {
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .uprf-mobile-drawer-lang {
@@ -4241,6 +616,36 @@ header .uprf-org-item:hover {
   border-color: rgba(255, 255, 255, 0.5);
 }
 
+.uprf-mobile-drawer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 10px;
+}
+
+.uprf-mobile-drawer-links button {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 10px;
+  color: #ffffff;
+  text-align: left;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  border-radius: 7px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background-color 0.2s ease, padding-left 0.2s ease;
+}
+
+.uprf-mobile-drawer-links button:hover,
+.uprf-mobile-drawer-links button:focus-visible {
+  background: rgba(255, 255, 255, 0.14);
+  padding-left: 14px;
+  outline: none;
+}
+
 .uprf-mobile-drawer-links button.uprf-mobile-drawer-staff {
   display: inline-flex;
   align-items: center;
@@ -4248,30 +653,317 @@ header .uprf-org-item:hover {
   margin-top: 10px;
   color: #fde047;
   font-weight: 800;
-  border-bottom: 0;
-  border: 1px dashed rgba(253, 224, 71, 0.6);
+  border: 1px dashed rgba(253, 224, 71, 0.65);
   border-radius: 8px;
   background: rgba(253, 224, 71, 0.08);
 }
 
 .uprf-mobile-drawer-links button.uprf-mobile-drawer-staff:hover {
-  background: rgba(253, 224, 71, 0.16);
+  background: rgba(253, 224, 71, 0.18);
 }
 
-/* ---- Ideology section ---------------------------------------------- */
-.uprf-manifesto {
+.uprf-mobile-drawer-footer {
+  margin-top: auto;
+  padding: 16px 12px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 11px;
+  text-align: center;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+@keyframes uprfDrawerSlideIn {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes uprfDrawerOverlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (min-width: 1024px) {
+  .uprf-mobile-drawer-layer {
+    display: none !important;
+  }
+}
+
+/* ---- Portalled Scroll Progress & Back-to-Top -------------------------- */
+.uprf-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 100001;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.14);
+  pointer-events: none;
+}
+
+.uprf-scroll-progress-bar {
+  height: 100%;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #b91c1c 0%, #dc2626 55%, #fde047 100%);
+  box-shadow: 0 0 8px rgba(185, 28, 28, 0.5);
+}
+
+.uprf-back-top {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 100000;
+  display: inline-flex;
+  width: 46px;
+  height: 46px;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  background: #b91c1c;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.4);
+  cursor: pointer;
+  animation: uprfBackTopIn 0.3s var(--uprf-ease) both;
+  transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.uprf-back-top:hover {
+  background: #991b1b;
+  transform: translateY(-3px);
+}
+
+@keyframes uprfBackTopIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* ---- Shared Editorial Primitives ------------------------------------ */
+.uprf-public-site .uprf-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.uprf-public-site .uprf-kicker--ondark,
+.uprf-public-site .uprf-kicker--gold {
+  color: #fde047;
+}
+
+.uprf-public-site .uprf-section-subheading {
+  margin: 0;
+  color: #111317;
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.4;
+}
+
+.uprf-public-site .uprf-section-subheading::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 4px;
+  margin-top: 10px;
+  background: linear-gradient(90deg, #b91c1c 0 60%, #fde047 60% 100%);
+}
+
+.uprf-public-site .uprf-empty-note {
+  padding: 18px 4px;
+  color: #78716c;
+  font-size: 14px;
+}
+
+.uprf-public-site .uprf-section-enter {
+  animation: uprfSectionEnter 0.42s var(--uprf-ease) both;
+}
+
+@keyframes uprfSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ---- Hero Entrance & Scroll Cue ------------------------------------- */
+.uprf-public-site .uprf-hero-stagger > * {
+  animation: uprfHeroIn 0.65s var(--uprf-ease) both;
+}
+
+.uprf-public-site .uprf-hero-stagger > :nth-child(1) { animation-delay: 0.04s; }
+.uprf-public-site .uprf-hero-stagger > :nth-child(2) { animation-delay: 0.14s; }
+.uprf-public-site .uprf-hero-stagger > :nth-child(3) { animation-delay: 0.24s; }
+.uprf-public-site .uprf-hero-stagger > :nth-child(4) { animation-delay: 0.34s; }
+.uprf-public-site .uprf-hero-stagger > :nth-child(5) { animation-delay: 0.44s; }
+.uprf-public-site .uprf-hero-stagger > :nth-child(n + 6) { animation-delay: 0.54s; }
+
+@keyframes uprfHeroIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.uprf-public-site .uprf-scroll-cue {
+  display: flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  margin: 18px auto 16px;
+  color: #b91c1c;
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 999px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  animation: uprfCueBounce 1.8s ease-in-out infinite;
+}
+
+.uprf-public-site .uprf-scroll-cue:hover {
+  color: #ffffff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+@keyframes uprfCueBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(6px); }
+}
+
+/* ---- Highlights Band (Stats + Values Marquee) ----------------------- */
+.uprf-public-site .uprf-highlights {
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background:
+    radial-gradient(1100px 420px at 85% -10%, rgba(185, 28, 28, 0.55), transparent 60%),
+    linear-gradient(160deg, #16181d 0%, #111317 60%, #231012 100%);
+}
+
+.uprf-public-site .uprf-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.uprf-public-site .uprf-stat-card {
+  position: relative;
+  padding: 1.3rem 1.1rem 1.15rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-top: 3px solid #fde047;
+  border-radius: 12px;
+}
+
+.uprf-public-site .uprf-stat-card:hover {
+  transform: translateY(-4px);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.uprf-public-site .uprf-stat-value {
+  margin: 0;
+  color: #fde047;
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: clamp(1.9rem, 4vw, 2.7rem);
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.uprf-public-site .uprf-stat-label {
+  margin: 0.4rem 0 0;
+  color: #d4d4d8;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.uprf-public-site .uprf-marquee {
+  margin-top: 2.4rem;
+  padding: 13px 0;
+  overflow: hidden;
+  border-top: 1px solid rgba(253, 224, 71, 0.25);
+  border-bottom: 1px solid rgba(253, 224, 71, 0.25);
+  background: rgba(185, 28, 28, 0.16);
+}
+
+.uprf-public-site .uprf-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: uprfMarquee 26s linear infinite;
+}
+
+.uprf-public-site .uprf-marquee:hover .uprf-marquee-track {
+  animation-play-state: paused;
+}
+
+.uprf-public-site .uprf-marquee-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 26px;
+  padding-right: 26px;
+}
+
+.uprf-public-site .uprf-marquee-group em {
+  color: #fde047;
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: 1.05rem;
+  font-style: normal;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.uprf-public-site .uprf-marquee-group i {
+  color: rgba(253, 224, 71, 0.55);
+  font-style: normal;
+  font-size: 0.7rem;
+}
+
+@keyframes uprfMarquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@media (max-width: 760px) {
+  .uprf-public-site .uprf-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* ---- Ideology Section ----------------------------------------------- */
+.uprf-public-site .uprf-manifesto {
   position: relative;
   overflow: hidden;
   padding: clamp(1.5rem, 4vw, 3rem);
   color: #e7e5e4;
-  background:
-    linear-gradient(150deg, #16181d 0%, #111317 55%, #1d1012 100%);
+  background: linear-gradient(150deg, #16181d 0%, #111317 55%, #1d1012 100%);
   border-top: 4px solid #b91c1c;
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
 }
 
-.uprf-manifesto::before {
+.uprf-public-site .uprf-manifesto::before {
   content: "";
   position: absolute;
   top: -70px;
@@ -4283,7 +975,7 @@ header .uprf-org-item:hover {
   pointer-events: none;
 }
 
-.uprf-manifesto-kicker {
+.uprf-public-site .uprf-manifesto-kicker {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -4295,46 +987,45 @@ header .uprf-org-item:hover {
   text-transform: uppercase;
 }
 
-.uprf-manifesto-body {
+.uprf-public-site .uprf-manifesto-body {
   max-width: 62ch;
   font-family: Georgia, "Noto Serif Devanagari", serif;
   font-size: 1.02rem;
   line-height: 2;
 }
 
-.uprf-manifesto-body p + p {
+.uprf-public-site .uprf-manifesto-body p + p {
   margin-top: 1.1rem;
 }
 
-.uprf-manifesto-body p:first-child {
-  color: #fff;
+.uprf-public-site .uprf-manifesto-body p:first-child {
+  color: #ffffff;
   font-weight: 600;
 }
 
-.uprf-principle-card {
+.uprf-public-site .uprf-principle-card {
   position: relative;
   padding: 1.4rem 1.2rem 1.3rem;
   background: #fafaf9;
   border: 1px solid #e7e5e4;
   border-top: 3px solid #b91c1c;
   border-radius: 10px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.uprf-principle-card:hover {
+.uprf-public-site .uprf-principle-card:hover {
   transform: translateY(-4px);
   box-shadow: 0 12px 26px rgba(0, 0, 0, 0.09);
 }
 
-.uprf-principle-number {
+.uprf-public-site .uprf-principle-number {
   display: inline-block;
   color: #b91c1c;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 800;
 }
 
-.uprf-principle-card h4 {
+.uprf-public-site .uprf-principle-card h4 {
   margin: 0.45rem 0 0.5rem;
   color: #171717;
   font-family: Georgia, "Noto Serif Devanagari", serif;
@@ -4342,22 +1033,22 @@ header .uprf-org-item:hover {
   font-weight: 800;
 }
 
-.uprf-principle-card p {
+.uprf-public-site .uprf-principle-card p {
   margin: 0;
   color: #57534e;
   font-size: 0.86rem;
   line-height: 1.75;
 }
 
-.uprf-statement-card {
+.uprf-public-site .uprf-statement-card {
   padding: 1.35rem 1.5rem;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #e7e5e4;
   border-left: 4px solid #b91c1c;
   border-radius: 10px;
 }
 
-.uprf-statement-card h4 {
+.uprf-public-site .uprf-statement-card h4 {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -4368,19 +1059,109 @@ header .uprf-org-item:hover {
   font-weight: 800;
 }
 
-.uprf-statement-card h4 svg {
+.uprf-public-site .uprf-statement-card h4 svg {
   color: #b91c1c;
 }
 
-.uprf-statement-card p {
+.uprf-public-site .uprf-statement-card p {
   margin: 0;
   color: #57534e;
   font-size: 0.94rem;
   line-height: 1.9;
 }
 
-/* ---- Campaigns section (dark) --------------------------------------- */
-.uprf-campaign-org {
+/* ---- Constituent Organizations Cards -------------------------------- */
+.uprf-public-site #organizations .uprf-org-card {
+  position: relative;
+  isolation: isolate;
+  border-color: rgba(148, 163, 184, 0.25);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+  transition: transform 0.36s var(--uprf-ease), box-shadow 0.36s ease, border-color 0.3s ease;
+}
+
+.uprf-public-site #organizations .uprf-org-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  inset: 0 0 auto;
+  height: 6px;
+  background: var(--org-gradient);
+}
+
+.uprf-public-site #organizations .uprf-org-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 55%;
+  height: 100%;
+  background: linear-gradient(
+    105deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.26) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg);
+  transition: left 0.65s var(--uprf-ease);
+  pointer-events: none;
+}
+
+.uprf-public-site #organizations .uprf-org-card:hover::after {
+  left: 130%;
+}
+
+.uprf-public-site #organizations .uprf-org-card--meter-byaj-andolan {
+  --org-gradient: linear-gradient(90deg, #b91c1c, #f97316, #fbbf24);
+  --org-tint: #fff7ed;
+}
+
+.uprf-public-site #organizations .uprf-org-card--bittiya-shoshan-andolan {
+  --org-gradient: linear-gradient(90deg, #1d4ed8, #06b6d4, #67e8f9);
+  --org-tint: #eff6ff;
+}
+
+.uprf-public-site #organizations .uprf-org-card--bhumi-adhikar-andolan {
+  --org-gradient: linear-gradient(90deg, #15803d, #84cc16, #bef264);
+  --org-tint: #f0fdf4;
+}
+
+.uprf-public-site #organizations .uprf-org-card--peoples-force-nepal {
+  --org-gradient: linear-gradient(90deg, #6d28d9, #db2777, #f472b6);
+  --org-tint: #faf5ff;
+}
+
+.uprf-public-site #organizations .uprf-org-card-media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--org-tint, #f8fafc);
+}
+
+.uprf-public-site #organizations .uprf-org-card-image {
+  transition: transform 0.55s var(--uprf-ease), filter 0.35s ease;
+}
+
+.uprf-public-site #organizations .uprf-org-card:hover {
+  transform: translateY(-6px);
+  border-color: rgba(100, 116, 139, 0.45);
+  box-shadow: 0 22px 48px rgba(15, 23, 42, 0.14);
+}
+
+.uprf-public-site #organizations .uprf-org-card:hover .uprf-org-card-image {
+  transform: scale(1.05);
+  filter: saturate(1.1);
+}
+
+.uprf-public-site #organizations .uprf-org-card-title {
+  text-wrap: balance;
+}
+
+.uprf-public-site #organizations .uprf-org-card-content {
+  background: linear-gradient(180deg, #ffffff 0%, var(--org-tint, #f8fafc) 100%);
+}
+
+/* ---- Campaigns Section (Dark) --------------------------------------- */
+.uprf-public-site .uprf-campaign-org {
   padding: clamp(1.25rem, 3vw, 2rem);
   background: #181b20;
   border: 1px solid #2b2f36;
@@ -4388,7 +1169,7 @@ header .uprf-org-item:hover {
   border-radius: 12px;
 }
 
-.uprf-campaign-org-head {
+.uprf-public-site .uprf-campaign-org-head {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
@@ -4396,45 +1177,45 @@ header .uprf-org-item:hover {
   gap: 12px;
 }
 
-.uprf-campaign-org-btn {
+.uprf-public-site .uprf-campaign-org-btn {
   display: inline-flex;
   min-height: 38px;
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  color: #fff;
+  color: #ffffff;
   background: #b91c1c;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
-  transition: background 0.2s ease;
+  cursor: pointer;
 }
 
-.uprf-campaign-org-btn:hover {
+.uprf-public-site .uprf-campaign-org-btn:hover {
   background: #dc2626;
 }
 
-.uprf-campaign-org-btn--ghost {
+.uprf-public-site .uprf-campaign-org-btn--ghost {
   color: #e4e4e7;
   background: transparent;
   border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
-.uprf-campaign-org-btn--ghost:hover {
+.uprf-public-site .uprf-campaign-org-btn--ghost:hover {
   color: #fde047;
   border-color: #fde047;
   background: rgba(253, 224, 71, 0.08);
 }
 
-.uprf-campaign-item {
+.uprf-public-site .uprf-campaign-item {
   padding: 1.05rem 1.15rem;
   background: #111317;
   border: 1px solid #2b2f36;
   border-radius: 10px;
 }
 
-.uprf-campaign-item-label {
+.uprf-public-site .uprf-campaign-item-label {
   margin: 0;
   font-size: 11px;
   font-weight: 800;
@@ -4442,53 +1223,52 @@ header .uprf-org-item:hover {
   text-transform: uppercase;
 }
 
-.uprf-campaign-item h4 {
+.uprf-public-site .uprf-campaign-item h4 {
   margin: 0.4rem 0 0.45rem;
-  color: #fff;
+  color: #ffffff;
   font-size: 1.02rem;
   font-weight: 800;
   line-height: 1.55;
 }
 
-.uprf-campaign-item-summary {
+.uprf-public-site .uprf-campaign-item-summary {
   margin: 0;
-  color: #a1a1aa;
+  color: #d4d4d8;
   font-size: 0.87rem;
   line-height: 1.75;
 }
 
-.uprf-campaign-item-meta {
+.uprf-public-site .uprf-campaign-item-meta {
   margin: 0.7rem 0 0;
   padding-top: 0.6rem;
   border-top: 1px solid #2b2f36;
-  color: #71717a;
+  color: #a1a1aa;
   font-size: 12px;
 }
 
-/* ---- Gallery --------------------------------------------------------- */
-.uprf-gallery-grid {
+/* ---- Gallery & Lightbox --------------------------------------------- */
+.uprf-public-site .uprf-gallery-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
   gap: 1.25rem;
 }
 
-.uprf-gallery-card {
+.uprf-public-site .uprf-gallery-card {
   display: flex;
   flex-direction: column;
   margin: 0;
   overflow: hidden;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #e7e5e4;
   border-radius: 12px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.uprf-gallery-card:hover {
+.uprf-public-site .uprf-gallery-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
 }
 
-.uprf-gallery-media-btn {
+.uprf-public-site .uprf-gallery-media-btn {
   position: relative;
   display: block;
   width: 100%;
@@ -4498,41 +1278,41 @@ header .uprf-org-item:hover {
   cursor: zoom-in;
 }
 
-.uprf-gallery-image {
+.uprf-public-site .uprf-gallery-image {
   display: block;
   width: 100%;
-  height: 185px;
+  height: 190px;
   object-fit: cover;
 }
 
-.uprf-gallery-kind {
+.uprf-public-site .uprf-gallery-kind {
   position: absolute;
   top: 10px;
   right: 10px;
   padding: 3px 9px;
   color: #171717;
-  background: rgba(253, 224, 71, 0.92);
+  background: rgba(253, 224, 71, 0.94);
   border-radius: 999px;
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
 }
 
-.uprf-gallery-caption {
+.uprf-public-site .uprf-gallery-caption {
   display: flex;
   flex-direction: column;
   gap: 4px;
   padding: 12px 14px 14px;
 }
 
-.uprf-gallery-caption strong {
+.uprf-public-site .uprf-gallery-caption strong {
   color: #171717;
   font-size: 0.95rem;
   font-weight: 800;
 }
 
-.uprf-gallery-caption span {
-  color: #78716c;
+.uprf-public-site .uprf-gallery-caption span {
+  color: #57534e;
   font-size: 0.8rem;
   line-height: 1.65;
 }
@@ -4544,7 +1324,7 @@ header .uprf-org-item:hover {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5vw;
+  padding: 4vw;
   background: rgba(5, 6, 8, 0.86);
   animation: uprfDrawerOverlayIn 220ms ease both;
 }
@@ -4557,7 +1337,7 @@ header .uprf-org-item:hover {
   background: #111317;
   border: 1px solid #2b2f36;
   border-radius: 14px;
-  animation: uprfSectionEnter 0.3s ease both;
+  animation: uprfSectionEnter 0.28s ease both;
 }
 
 .uprf-lightbox-close {
@@ -4569,11 +1349,11 @@ header .uprf-org-item:hover {
   height: 38px;
   align-items: center;
   justify-content: center;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.38);
   border-radius: 999px;
-  transition: background 0.2s ease;
+  cursor: pointer;
 }
 
 .uprf-lightbox-close:hover {
@@ -4604,40 +1384,39 @@ header .uprf-org-item:hover {
 .uprf-lightbox-caption span {
   font-size: 0.85rem;
   line-height: 1.65;
-  color: #a1a1aa;
+  color: #d4d4d8;
 }
 
-/* ---- Publications ----------------------------------------------------- */
-.uprf-publications-grid {
+/* ---- Publications --------------------------------------------------- */
+.uprf-public-site .uprf-publications-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
   gap: 1.4rem;
 }
 
-.uprf-publication-card {
+.uprf-public-site .uprf-publication-card {
   display: flex;
   flex-direction: column;
   padding: 1.4rem 1.3rem;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #e7e5e4;
   border-top: 4px solid #b91c1c;
   border-radius: 12px;
-  transition: transform 0.22s ease, box-shadow 0.22s ease;
 }
 
-.uprf-publication-card:hover {
+.uprf-public-site .uprf-publication-card:hover {
   transform: translateY(-4px);
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.10);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.1);
 }
 
-.uprf-publication-head {
+.uprf-public-site .uprf-publication-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.uprf-pub-badge {
+.uprf-public-site .uprf-pub-badge {
   display: inline-block;
   padding: 4px 10px;
   border-radius: 999px;
@@ -4647,33 +1426,18 @@ header .uprf-org-item:hover {
   text-transform: uppercase;
 }
 
-.uprf-pub-badge--manifesto {
-  color: #7f1d1d;
-  background: #fee2e2;
-}
+.uprf-public-site .uprf-pub-badge--manifesto { color: #7f1d1d; background: #fee2e2; }
+.uprf-public-site .uprf-pub-badge--report { color: #1e3a5f; background: #dbeafe; }
+.uprf-public-site .uprf-pub-badge--pamphlet { color: #14532d; background: #dcfce7; }
+.uprf-public-site .uprf-pub-badge--statement { color: #713f12; background: #fef9c3; }
 
-.uprf-pub-badge--report {
-  color: #1e3a5f;
-  background: #dbeafe;
-}
-
-.uprf-pub-badge--pamphlet {
-  color: #14532d;
-  background: #dcfce7;
-}
-
-.uprf-pub-badge--statement {
-  color: #713f12;
-  background: #fef9c3;
-}
-
-.uprf-pub-year {
-  color: #78716c;
+.uprf-public-site .uprf-pub-year {
+  color: #57534e;
   font-size: 12px;
   font-weight: 700;
 }
 
-.uprf-publication-card h3 {
+.uprf-public-site .uprf-publication-card h3 {
   margin: 0.8rem 0 0.5rem;
   color: #171717;
   font-family: Georgia, "Noto Serif Devanagari", serif;
@@ -4682,7 +1446,7 @@ header .uprf-org-item:hover {
   line-height: 1.55;
 }
 
-.uprf-publication-desc {
+.uprf-public-site .uprf-publication-desc {
   flex: 1;
   margin: 0;
   color: #57534e;
@@ -4690,7 +1454,7 @@ header .uprf-org-item:hover {
   line-height: 1.8;
 }
 
-.uprf-publication-actions {
+.uprf-public-site .uprf-publication-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -4700,278 +1464,186 @@ header .uprf-org-item:hover {
   border-top: 1px solid #e7e5e4;
 }
 
-.uprf-pub-btn {
+.uprf-public-site .uprf-pub-btn {
   display: inline-flex;
   min-height: 38px;
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
   color: #991b1b;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid #b91c1c;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 800;
   white-space: nowrap;
-  transition: background 0.2s ease, color 0.2s ease;
+  cursor: pointer;
 }
 
-.uprf-pub-btn:hover {
-  color: #fff;
+.uprf-public-site .uprf-pub-btn:hover {
+  color: #ffffff;
   background: #b91c1c;
 }
 
-.uprf-pub-btn--primary {
-  color: #fff;
+.uprf-public-site .uprf-pub-btn--primary {
+  color: #ffffff;
   background: #b91c1c;
 }
 
-.uprf-pub-btn--primary:hover {
+.uprf-public-site .uprf-pub-btn--primary:hover {
   background: #991b1b;
 }
 
-.uprf-pub-office-note {
+.uprf-public-site .uprf-pub-office-note {
   color: #78716c;
   font-size: 12px;
   font-weight: 600;
 }
 
-/* ---- Events calendar --------------------------------------------------- */
-.uprf-events-panel {
-  padding: clamp(1.25rem, 3vw, 1.75rem);
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  border-top: 4px solid #b91c1c;
-  border-radius: 12px;
-}
-
-.uprf-events-panel--muted {
-  border-top-color: #a8a29e;
-}
-
-.uprf-events-heading {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 0 0 1.1rem;
-  color: #171717;
-  font-size: 1.15rem;
-  font-weight: 900;
-}
-
-.uprf-events-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #b91c1c;
-  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.18);
-  animation: uprfNewsPulse 1.6s infinite;
-}
-
-.uprf-events-list {
-  display: grid;
-  gap: 0.9rem;
-}
-
-.uprf-event-card {
-  display: flex;
-  gap: 14px;
-  padding: 0.9rem 1rem;
-  background: #fafaf9;
-  border: 1px solid #e7e5e4;
-  border-radius: 10px;
-}
-
-.uprf-event-card--past {
-  opacity: 0.72;
-}
-
-.uprf-event-date strong {
-  display: block;
-  min-width: 128px;
-  color: #991b1b;
-  font-size: 13px;
-  font-weight: 800;
-}
-
-.uprf-event-category {
-  margin: 0;
-  color: #78716c;
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-}
-
-.uprf-event-body h4 {
-  margin: 0.25rem 0 0.3rem;
-  font-size: 0.98rem;
-  font-weight: 800;
-  line-height: 1.6;
-}
-
-.uprf-event-body h4 a {
-  color: #171717;
-  text-decoration: none;
-}
-
-.uprf-event-body h4 a:hover {
-  color: #b91c1c;
-}
-
-.uprf-event-body > p:last-child {
-  margin: 0;
-  color: #57534e;
-  font-size: 0.86rem;
-  line-height: 1.7;
-}
-
-/* ---- District directory ------------------------------------------------ */
-.uprf-directory-controls {
+/* ---- News Hub (3-Column Animated Editorial Layout >= 1024px) --------- */
+.uprf-public-site .uprf-news-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
-  padding: 1rem 1.1rem;
-  background: #f5f5f4;
-  border-top: 3px solid #b91c1c;
-}
-
-.uprf-directory-search input {
-  width: 100%;
-  min-height: 46px;
-  padding: 0.7rem 1rem;
-  color: #171717;
-  background: #fff;
-  border: 1px solid #d6d3d1;
-  border-radius: 8px;
-  outline: none;
-}
-
-.uprf-directory-search input:focus {
-  border-color: #b91c1c;
-  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
-}
-
-.uprf-directory-pills {
-  display: flex;
-  flex: 1 1 100%;
-  flex-wrap: wrap;
-  gap: 7px;
-}
-
-.uprf-directory-pills button {
-  padding: 8px 14px;
-  color: #292524;
-  background: #fff;
-  border: 1px solid #d6d3d1;
-  border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
-  transition: all 0.2s ease;
-}
-
-.uprf-directory-pills button.active,
-.uprf-directory-pills button:hover {
-  color: #fff;
-  background: #991b1b;
-  border-color: #991b1b;
-}
-
-.uprf-directory-count {
-  margin: 0;
-  color: #78716c;
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.uprf-directory-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-  gap: 1rem;
-}
-
-.uprf-directory-card {
-  padding: 1.05rem 1.1rem;
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  border-top: 3px solid #facc15;
-  border-radius: 10px;
-  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-}
-
-.uprf-directory-card:hover {
-  transform: translateY(-3px);
-  border-top-color: #b91c1c;
-  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
-}
-
-.uprf-directory-card-head {
-  display: flex;
-  align-items: baseline;
   justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 24px;
+  padding: 14px 16px;
+  border: 1px solid #e5e7eb;
+  border-top: 3px solid #b91c1c;
+  border-radius: 12px;
+  background: #fafafa;
+}
+
+.uprf-public-site .uprf-news-search {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.uprf-public-site .uprf-news-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 9px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.uprf-public-site .uprf-news-categories {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 
-.uprf-directory-card-head h3 {
-  margin: 0;
-  color: #171717;
-  font-size: 1.05rem;
-  font-weight: 900;
-}
-
-.uprf-directory-province {
-  flex: 0 0 auto;
-  padding: 3px 9px;
-  color: #7f1d1d;
-  background: #fee2e2;
+.uprf-public-site .uprf-news-categories button {
+  padding: 7px 13px;
+  border: 1px solid #cbd5e1;
   border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 800;
-}
-
-.uprf-directory-en {
-  margin: 0.2rem 0 0.7rem;
-  color: #a8a29e;
+  background: #ffffff;
+  color: #334155;
   font-size: 12px;
-  font-weight: 600;
-}
-
-.uprf-directory-note {
-  padding-top: 0.7rem;
-  border-top: 1px dashed #e7e5e4;
-}
-
-.uprf-directory-note-label {
-  margin: 0 0 0.25rem;
-  color: #78716c;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-}
-
-.uprf-directory-note p:not(.uprf-directory-note-label) {
-  margin: 0;
-  color: #57534e;
-  font-size: 12.5px;
-  line-height: 1.6;
-}
-
-.uprf-directory-contact {
-  margin-top: 0.4rem !important;
-  color: #991b1b !important;
   font-weight: 700;
+  cursor: pointer;
 }
 
-.uprf-directory-contact--central {
-  color: #78716c !important;
-  font-weight: 600;
-  font-style: italic;
+.uprf-public-site .uprf-news-categories button.active,
+.uprf-public-site .uprf-news-categories button:hover {
+  border-color: #991b1b;
+  background: #991b1b;
+  color: #ffffff;
 }
 
-/* ---- Post flags (featured / source badges) ----------------------------- */
-.uprf-post-flag {
+.uprf-public-site .uprf-news-result-count {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #475569;
+  white-space: nowrap;
+}
+
+.uprf-public-site .uprf-editorial-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.uprf-public-site .uprf-editorial-main {
+  min-width: 0;
+}
+
+.uprf-public-site .uprf-editorial-post-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .uprf-public-site .uprf-editorial-post-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .uprf-public-site .uprf-editorial-post-card:first-child {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    align-items: stretch;
+    border-top: 4px solid #b91c1c;
+  }
+
+  .uprf-public-site .uprf-editorial-post-card:first-child img {
+    height: 100%;
+    min-height: 260px;
+    max-height: 380px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .uprf-public-site .uprf-editorial-layout {
+    display: grid;
+    grid-template-columns: minmax(210px, 0.82fr) minmax(0, 1.9fr) minmax(240px, 0.98fr);
+    align-items: start;
+    gap: 24px;
+  }
+
+  .uprf-public-site .uprf-news-recent,
+  .uprf-public-site .uprf-news-popular {
+    min-width: 0;
+    position: sticky;
+    top: 104px;
+    align-self: start;
+  }
+}
+
+.uprf-public-site .uprf-news-recent,
+.uprf-public-site .uprf-news-popular {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e5e7eb;
+  border-radius: 13px;
+  background: #ffffff;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.uprf-public-site .uprf-editorial-post-card {
+  border-top: 3px solid #b91c1c;
+  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  transition: transform 0.24s var(--uprf-ease), box-shadow 0.24s ease;
+}
+
+.uprf-public-site .uprf-editorial-post-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1);
+}
+
+.uprf-public-site .uprf-editorial-post-card h3 {
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  line-height: 1.48;
+}
+
+.uprf-public-site .uprf-post-flag {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -4983,22 +1655,814 @@ header .uprf-org-item:hover {
   text-decoration: none;
 }
 
-.uprf-post-flag--featured {
+.uprf-public-site .uprf-post-flag--featured {
   color: #713f12;
   background: #fef9c3;
 }
 
-.uprf-post-flag--source {
+.uprf-public-site .uprf-post-flag--source {
   color: #1e3a5f;
   background: #e0e9f5;
 }
 
-.uprf-post-flag--source:hover {
+.uprf-public-site .uprf-post-flag--source:hover {
   color: #b91c1c;
 }
 
-/* ---- Footer additions ---------------------------------------------------- */
-.uprf-footer-org-chip {
+.uprf-public-site .uprf-article-details {
+  border-top: 1px solid #e7e5e4;
+  padding-top: 0.75rem;
+}
+
+.uprf-public-site .uprf-article-details summary {
+  cursor: pointer;
+  color: #991b1b;
+  font-weight: 800;
+  list-style: none;
+}
+
+.uprf-public-site .uprf-article-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.uprf-public-site .uprf-article-details summary::after {
+  content: "＋";
+  float: right;
+  font-size: 1rem;
+}
+
+.uprf-public-site .uprf-article-details[open] summary::after {
+  content: "−";
+}
+
+.uprf-public-site .uprf-article-body {
+  color: #292524;
+  font-size: 0.94rem;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.uprf-public-site .uprf-article-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 0.75rem;
+}
+
+.uprf-public-site .uprf-article-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid #d6d3d1;
+  border-radius: 7px;
+  padding: 0.45rem 0.78rem;
+  color: #44403c;
+  background: #ffffff;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-article-actions button:hover {
+  border-color: #b91c1c;
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+.uprf-public-site .uprf-article-actions button.uprf-article-read-btn {
+  border-color: #991b1b;
+  background: #991b1b;
+  color: #ffffff;
+}
+
+.uprf-public-site .uprf-article-actions button.uprf-article-read-btn:hover {
+  border-color: #7f1d1d;
+  background: #7f1d1d;
+  color: #ffffff;
+}
+
+.uprf-news-reader {
+  animation: uprfSectionEnter 260ms var(--uprf-ease) both;
+}
+
+@media print {
+  body > *:not(.uprf-news-reader) {
+    display: none !important;
+  }
+
+  .uprf-news-reader {
+    position: static !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+
+  .uprf-news-reader > header,
+  .uprf-news-reader aside,
+  .uprf-news-reader nav {
+    display: none !important;
+  }
+}
+
+.uprf-public-site .uprf-news-side-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 15px;
+  color: #ffffff;
+  background: linear-gradient(110deg, #991b1b, #c21f30);
+}
+
+.uprf-public-site .uprf-news-side-heading h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+
+.uprf-public-site .uprf-news-live-dot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 9px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 0 4px rgba(253, 224, 71, 0.22);
+  animation: uprfNewsPulse 1.5s infinite;
+}
+
+.uprf-public-site .uprf-news-ticker-window {
+  height: 460px;
+  overflow: hidden;
+  padding: 0 13px;
+}
+
+@media (max-width: 1023px) {
+  .uprf-public-site .uprf-news-ticker-window {
+    height: 260px;
+  }
+}
+
+.uprf-public-site .uprf-news-ticker-track {
+  display: flex;
+  flex-direction: column;
+  animation: uprfNewsVerticalScroll 34s linear infinite;
+}
+
+.uprf-public-site .uprf-news-ticker-window:hover .uprf-news-ticker-track {
+  animation-play-state: paused;
+}
+
+.uprf-public-site .uprf-news-ticker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 2px;
+  color: #334155;
+  text-decoration: none;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.uprf-public-site .uprf-news-ticker-item strong {
+  color: #172033;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.uprf-public-site .uprf-news-ticker-item > span:last-child {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.uprf-public-site .uprf-news-ticker-category,
+.uprf-public-site .uprf-news-popular-category {
+  color: #b91c1c;
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.uprf-public-site .uprf-news-popular-mark {
+  color: #fde047;
+  font-size: 19px;
+}
+
+.uprf-public-site .uprf-news-popular-list {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding: 13px;
+}
+
+.uprf-public-site .uprf-news-popular-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  overflow: hidden;
+  color: #1e293b;
+  text-decoration: none;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  background: linear-gradient(145deg, #ffffff, #f8fafc);
+}
+
+.uprf-public-site .uprf-news-popular-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
+}
+
+.uprf-public-site .uprf-news-popular-card img {
+  width: 100%;
+  height: 136px;
+  object-fit: cover;
+  border-radius: 8px;
+}
+
+.uprf-public-site .uprf-news-popular-card strong {
+  font-size: 14.5px;
+  line-height: 1.55;
+  color: #172033;
+}
+
+.uprf-public-site .uprf-news-popular-card-1 {
+  border-color: #fecaca;
+  background: linear-gradient(145deg, #ffffff, #fff7f7);
+}
+
+.uprf-public-site .uprf-news-popular-card-1 strong {
+  font-size: 16px;
+}
+
+.uprf-public-site .uprf-news-popular-number {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 8px;
+  color: #ffffff;
+  background: #991b1b;
+  border-radius: 5px;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+
+.uprf-public-site .uprf-news-popular-summary {
+  color: #64748b;
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.uprf-public-site .uprf-news-empty {
+  padding: 16px;
+  color: #64748b;
+  font-size: 13px;
+}
+
+.uprf-public-site .uprf-news-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid #d6d3d1;
+}
+
+.uprf-public-site .uprf-news-pagination button {
+  padding: 0.5rem 0.95rem;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #292524;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-news-pagination button:not(:disabled):hover {
+  border-color: #b91c1c;
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.uprf-public-site .uprf-news-pagination span {
+  color: #57534e;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+@keyframes uprfNewsVerticalScroll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-50%); }
+}
+
+@keyframes uprfNewsPulse {
+  50% { opacity: 0.45; transform: scale(0.8); }
+}
+
+/* ---- Events Panel --------------------------------------------------- */
+.uprf-public-site .uprf-events-panel {
+  padding: clamp(1.25rem, 3vw, 1.75rem);
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-top: 4px solid #b91c1c;
+  border-radius: 12px;
+}
+
+.uprf-public-site .uprf-events-panel--muted {
+  border-top-color: #a8a29e;
+}
+
+.uprf-public-site .uprf-events-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 1.1rem;
+  color: #171717;
+  font-size: 1.12rem;
+  font-weight: 900;
+}
+
+.uprf-public-site .uprf-events-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #b91c1c;
+  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.18);
+  animation: uprfNewsPulse 1.6s infinite;
+}
+
+.uprf-public-site .uprf-events-list {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.uprf-public-site .uprf-event-card {
+  display: flex;
+  gap: 14px;
+  padding: 0.9rem 1rem;
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  border-radius: 10px;
+}
+
+.uprf-public-site .uprf-event-card--past {
+  opacity: 0.78;
+}
+
+.uprf-public-site .uprf-event-date strong {
+  display: block;
+  min-width: 124px;
+  color: #991b1b;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.uprf-public-site .uprf-event-category {
+  margin: 0;
+  color: #78716c;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.uprf-public-site .uprf-event-body h4 {
+  margin: 0.25rem 0 0.3rem;
+  font-size: 0.98rem;
+  font-weight: 800;
+  line-height: 1.55;
+}
+
+.uprf-public-site .uprf-event-body h4 a {
+  color: #171717;
+  text-decoration: none;
+}
+
+.uprf-public-site .uprf-event-body h4 a:hover {
+  color: #b91c1c;
+}
+
+.uprf-public-site .uprf-event-body > p:last-child {
+  margin: 0;
+  color: #57534e;
+  font-size: 0.86rem;
+  line-height: 1.7;
+}
+
+@media (max-width: 640px) {
+  .uprf-public-site .uprf-event-card {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .uprf-public-site .uprf-event-date strong {
+    min-width: 0;
+  }
+}
+
+/* ---- District Directory --------------------------------------------- */
+.uprf-public-site .uprf-directory-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 1rem 1.1rem;
+  background: #f5f5f4;
+  border-top: 3px solid #b91c1c;
+  border-radius: 10px;
+}
+
+.uprf-public-site .uprf-directory-search {
+  flex: 1 1 260px;
+}
+
+.uprf-public-site .uprf-directory-search input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0.65rem 1rem;
+  color: #171717;
+  background: #ffffff;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+}
+
+.uprf-public-site .uprf-directory-pills {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.uprf-public-site .uprf-directory-pills button {
+  padding: 7px 13px;
+  color: #292524;
+  background: #ffffff;
+  border: 1px solid #d6d3d1;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-directory-pills button.active,
+.uprf-public-site .uprf-directory-pills button:hover {
+  color: #ffffff;
+  background: #991b1b;
+  border-color: #991b1b;
+}
+
+.uprf-public-site .uprf-directory-count {
+  margin: 0;
+  color: #57534e;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.uprf-public-site .uprf-directory-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+}
+
+.uprf-public-site .uprf-directory-card {
+  padding: 1.05rem 1.1rem;
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-top: 3px solid #facc15;
+  border-radius: 10px;
+}
+
+.uprf-public-site .uprf-directory-card:hover {
+  transform: translateY(-3px);
+  border-top-color: #b91c1c;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
+}
+
+.uprf-public-site .uprf-directory-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.uprf-public-site .uprf-directory-card-head h3 {
+  margin: 0;
+  color: #171717;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+
+.uprf-public-site .uprf-directory-province {
+  flex: 0 0 auto;
+  padding: 3px 9px;
+  color: #7f1d1d;
+  background: #fee2e2;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.uprf-public-site .uprf-directory-en {
+  margin: 0.2rem 0 0.7rem;
+  color: #78716c;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.uprf-public-site .uprf-directory-note {
+  padding-top: 0.7rem;
+  border-top: 1px dashed #e7e5e4;
+}
+
+.uprf-public-site .uprf-directory-note-label {
+  margin: 0 0 0.25rem;
+  color: #78716c;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+.uprf-public-site .uprf-directory-note p:not(.uprf-directory-note-label) {
+  margin: 0;
+  color: #57534e;
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+.uprf-public-site .uprf-directory-contact {
+  margin-top: 0.4rem;
+  color: #991b1b;
+  font-weight: 700;
+}
+
+.uprf-public-site .uprf-directory-contact--central {
+  color: #78716c;
+  font-weight: 600;
+  font-style: italic;
+}
+
+/* ---- Join CTA Band -------------------------------------------------- */
+.uprf-public-site .uprf-cta-band {
+  background: #111317;
+}
+
+.uprf-public-site .uprf-cta-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: clamp(1.6rem, 4vw, 2.6rem);
+  background:
+    radial-gradient(700px 300px at 0% 0%, rgba(185, 28, 28, 0.5), transparent 62%),
+    linear-gradient(140deg, #1c1f25 0%, #111317 70%);
+  border: 1px solid #2b2f36;
+  border-left: 5px solid #fde047;
+  border-radius: 16px;
+}
+
+.uprf-public-site .uprf-cta-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.uprf-public-site .uprf-cta-btn {
+  display: inline-flex;
+  min-height: 46px;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-cta-btn--gold {
+  color: #171717;
+  background: #fde047;
+  box-shadow: 0 10px 24px rgba(253, 224, 71, 0.22);
+}
+
+.uprf-public-site .uprf-cta-btn--gold:hover {
+  transform: translateY(-2px);
+  background: #fef08a;
+}
+
+.uprf-public-site .uprf-cta-btn--ghost {
+  color: #f4f4f5;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+}
+
+.uprf-public-site .uprf-cta-btn--ghost:hover {
+  color: #fde047;
+  border-color: #fde047;
+  background: rgba(253, 224, 71, 0.08);
+}
+
+/* ---- Programme Calendar --------------------------------------------- */
+.uprf-public-site .uprf-calendar-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
+  gap: 1.6rem;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .uprf-public-site .uprf-calendar-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.uprf-public-site .uprf-calendar-panel {
+  padding: clamp(1.15rem, 3vw, 1.75rem);
+  background: #fafaf9;
+  border: 1px solid #e7e5e4;
+  border-top: 4px solid #b91c1c;
+  border-radius: 14px;
+}
+
+.uprf-public-site .uprf-calendar-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 1.1rem;
+}
+
+.uprf-public-site .uprf-calendar-month {
+  margin: 0;
+  color: #171717;
+  font-family: Georgia, "Noto Serif Devanagari", serif;
+  font-size: 1.25rem;
+  font-weight: 900;
+}
+
+.uprf-public-site .uprf-calendar-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.uprf-public-site .uprf-calendar-nav button {
+  display: inline-flex;
+  min-height: 36px;
+  min-width: 36px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  color: #292524;
+  background: #ffffff;
+  border: 1px solid #d6d3d1;
+  border-radius: 8px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-calendar-nav button:hover {
+  color: #ffffff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.uprf-public-site .uprf-calendar-today-btn {
+  font-size: 12px;
+}
+
+.uprf-public-site .uprf-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.uprf-public-site .uprf-cal-dow {
+  padding: 6px 0;
+  color: #57534e;
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.uprf-public-site .uprf-cal-day {
+  position: relative;
+  display: inline-flex;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: #292524;
+  background: #ffffff;
+  border: 1px solid #e7e5e4;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.uprf-public-site .uprf-cal-day:hover {
+  border-color: #b91c1c;
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(185, 28, 28, 0.16);
+}
+
+.uprf-public-site .uprf-cal-day--out {
+  background: transparent;
+  border-color: transparent;
+  pointer-events: none;
+}
+
+.uprf-public-site .uprf-cal-day--today {
+  border-color: #eab308;
+  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.4);
+}
+
+.uprf-public-site .uprf-cal-day--event {
+  color: #7f1d1d;
+  background: #fee2e2;
+  border-color: #fca5a5;
+}
+
+.uprf-public-site .uprf-cal-day--selected {
+  color: #ffffff;
+  background: #b91c1c;
+  border-color: #b91c1c;
+}
+
+.uprf-public-site .uprf-cal-dot {
+  position: absolute;
+  bottom: 6px;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #b91c1c;
+  transform: translateX(-50%);
+  animation: uprfCalPulse 1.8s ease-in-out infinite;
+}
+
+.uprf-public-site .uprf-cal-day--selected .uprf-cal-dot {
+  background: #fde047;
+}
+
+@keyframes uprfCalPulse {
+  0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+  50% { opacity: 0.55; transform: translateX(-50%) scale(1.35); }
+}
+
+.uprf-public-site .uprf-calendar-hint {
+  margin: 0.9rem 0 0;
+  color: #57534e;
+  font-size: 12px;
+}
+
+.uprf-public-site .uprf-calendar-side {
+  padding: clamp(1.15rem, 3vw, 1.6rem);
+  background: #f5f5f4;
+  border: 1px solid #e7e5e4;
+  border-top: 4px solid #a8a29e;
+  border-radius: 14px;
+}
+
+.uprf-public-site .uprf-cal-selected-date {
+  margin-left: 8px;
+  padding: 3px 10px;
+  color: #171717;
+  background: #fde047;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.uprf-public-site .uprf-cal-clear {
+  margin: 0 0 0.8rem;
+  padding: 0;
+  color: #991b1b;
+  font-size: 12px;
+  font-weight: 800;
+  border-bottom: 1px dashed #b91c1c;
+  cursor: pointer;
+}
+
+/* ---- Public Footer -------------------------------------------------- */
+.uprf-public-site .uprf-footer-main-logo {
+  display: block;
+  width: auto;
+  height: 52px;
+  max-width: 40px;
+  object-fit: contain;
+}
+
+.uprf-public-site .uprf-footer-org-chip {
   display: inline-flex;
   padding: 6px 12px;
   color: #d4d4d8;
@@ -5008,132 +2472,32 @@ header .uprf-org-item:hover {
   font-size: 11.5px;
   font-weight: 600;
   text-decoration: none;
-  transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-.uprf-footer-org-chip:hover {
+.uprf-public-site .uprf-footer-org-chip:hover {
   color: #fde047;
   border-color: #fde047;
 }
 
-.uprf-footer-links {
+.uprf-public-site .uprf-footer-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px 22px;
 }
 
-.uprf-footer-links button {
+.uprf-public-site .uprf-footer-links button {
   padding: 0;
   color: #a1a1aa;
   font-size: 13px;
   text-align: left;
-  transition: color 0.2s ease;
+  cursor: pointer;
 }
 
-.uprf-footer-links button:hover {
+.uprf-public-site .uprf-footer-links button:hover {
   color: #fde047;
 }
 
-/* ---- Responsive guards ----------------------------------------------------- */
-@media (max-width: 640px) {
-  .uprf-subnav-inner {
-    padding: 0 6px;
-  }
-
-  .uprf-subnav-link {
-    padding: 8px 11px;
-    font-size: 12px;
-  }
-
-  .uprf-gallery-grid,
-  .uprf-publications-grid,
-  .uprf-directory-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .uprf-event-card {
-    flex-direction: column;
-    gap: 6px;
-  }
-
-  .uprf-event-date strong {
-    min-width: 0;
-  }
-
-  .uprf-footer-links {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 641px) and (max-width: 1024px) {
-  .uprf-gallery-grid,
-  .uprf-publications-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* =====================================================================
-   UPRF NEPAL — MOTION & FEATURE UPGRADE (scroll/open animations,
-   stats band, values marquee, CTA band, programme calendar)
-   ===================================================================== */
-
-/* ---- Scroll progress bar (portalled to <body>) --------------------- */
-.uprf-scroll-progress {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100001;
-  height: 4px;
-  background: rgba(0, 0, 0, 0.14);
-  pointer-events: none;
-}
-
-.uprf-scroll-progress-bar {
-  height: 100%;
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  background: linear-gradient(90deg, #b91c1c 0%, #dc2626 55%, #fde047 100%);
-  box-shadow: 0 0 8px rgba(185, 28, 28, 0.5);
-}
-
-/* ---- Back-to-top floating button ------------------------------------ */
-.uprf-back-top {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 100000;
-  display: inline-flex;
-  width: 46px;
-  height: 46px;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  background: #b91c1c;
-  border: 0;
-  border-radius: 999px;
-  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.4);
-  animation: uprfBackTopIn 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
-  transition: background 0.2s ease, transform 0.2s ease;
-}
-
-.uprf-back-top:hover {
-  background: #991b1b;
-  transform: translateY(-3px);
-}
-
-@keyframes uprfBackTopIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.85);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-/* ---- Scroll-reveal system -------------------------------------------- */
+/* ---- Scroll Reveal System ------------------------------------------- */
 :where(
     .uprf-reveal,
     .uprf-editorial-post-grid > article,
@@ -5150,10 +2514,10 @@ header .uprf-org-item:hover {
     .uprf-objective-list > article
   ) {
   opacity: 0;
-  transform: translateY(26px);
+  transform: translateY(22px);
   transition:
-    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    opacity 0.6s var(--uprf-ease),
+    transform 0.6s var(--uprf-ease);
   transition-delay: 0ms;
   will-change: opacity, transform;
 }
@@ -5173,7 +2537,7 @@ header .uprf-org-item:hover {
     .uprf-activity-list > article,
     .uprf-objective-list > article
   )[data-reveal='left'] {
-  transform: translateX(-34px);
+  transform: translateX(-28px);
 }
 
 :where(
@@ -5191,7 +2555,7 @@ header .uprf-org-item:hover {
     .uprf-activity-list > article,
     .uprf-objective-list > article
   )[data-reveal='right'] {
-  transform: translateX(34px);
+  transform: translateX(28px);
 }
 
 :where(
@@ -5213,17 +2577,7 @@ header .uprf-org-item:hover {
   transform: translate(0, 0);
 }
 
-/* Staggered children: direct kids of a .uprf-reveal-stagger container
-   get progressive delays once visible. */
-.uprf-reveal-stagger > :where(article, figure, div, a) {
-  transition-delay: 0ms;
-}
-
-.is-visible.uprf-reveal-stagger > :nth-child(2),
-.uprf-reveal-stagger > .is-visible:nth-child(2) {
-  transition-delay: 70ms;
-}
-
+.uprf-reveal-stagger > :nth-child(2).is-visible,
 .uprf-gallery-grid > figure.is-visible:nth-child(2),
 .uprf-publications-grid > article.is-visible:nth-child(2),
 .uprf-directory-grid > article.is-visible:nth-child(2),
@@ -5252,25 +2606,261 @@ header .uprf-org-item:hover {
   transition-delay: 210ms;
 }
 
-.uprf-gallery-grid > figure.is-visible:nth-child(5),
-.uprf-publications-grid > article.is-visible:nth-child(5),
-.uprf-directory-grid > article.is-visible:nth-child(5),
-.uprf-editorial-post-grid > article.is-visible:nth-child(5),
-.uprf-events-list > article.is-visible:nth-child(5),
-.uprf-principle-card.is-visible:nth-child(4),
-.uprf-statement-card.is-visible:nth-child(4) {
+.uprf-gallery-grid > figure.is-visible:nth-child(n + 5),
+.uprf-publications-grid > article.is-visible:nth-child(n + 5),
+.uprf-directory-grid > article.is-visible:nth-child(n + 5),
+.uprf-editorial-post-grid > article.is-visible:nth-child(n + 5),
+.uprf-events-list > article.is-visible:nth-child(n + 5),
+.uprf-principle-card.is-visible:nth-child(n + 4),
+.uprf-statement-card.is-visible:nth-child(n + 4) {
   transition-delay: 280ms;
 }
 
-.uprf-gallery-grid > figure.is-visible:nth-child(n + 6),
-.uprf-publications-grid > article.is-visible:nth-child(n + 6),
-.uprf-directory-grid > article.is-visible:nth-child(n + 6),
-.uprf-editorial-post-grid > article.is-visible:nth-child(n + 6),
-.uprf-principle-card.is-visible:nth-child(5) {
-  transition-delay: 350ms;
+/* ---- Objectives Section Distinct Animations (#objectives) ------------- */
+.uprf-public-site #objectives .uprf-objectives-intro {
+  opacity: 1;
+  transform: none;
+  transition: none;
 }
 
+.uprf-public-site #objectives .uprf-objectives-kicker {
+  opacity: 0;
+  transform: translate3d(0, -10px, 0);
+  transition:
+    opacity 0.5s var(--uprf-ease),
+    transform 0.5s var(--uprf-ease);
+}
+
+.uprf-public-site #objectives .uprf-objectives-heading {
+  opacity: 0;
+  transform: translate3d(-28px, 0, 0);
+  transition:
+    opacity 0.65s var(--uprf-ease) 90ms,
+    transform 0.65s var(--uprf-ease) 90ms;
+}
+
+.uprf-public-site #objectives .uprf-objectives-rule {
+  display: block;
+  width: 52px;
+  height: 2px;
+  margin-top: 14px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ef4444 0%, #fde047 100%);
+  transform: scaleX(0);
+  transform-origin: left center;
+  opacity: 0;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1) 190ms,
+    opacity 0.35s ease 190ms;
+}
+
+.uprf-public-site #objectives .uprf-objectives-lead {
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+  transition:
+    opacity 0.65s var(--uprf-ease) 260ms,
+    transform 0.65s var(--uprf-ease) 260ms;
+}
+
+.uprf-public-site #objectives .uprf-objectives-intro.is-visible .uprf-objectives-kicker,
+.uprf-public-site #objectives .uprf-objectives-intro.is-visible .uprf-objectives-heading,
+.uprf-public-site #objectives .uprf-objectives-intro.is-visible .uprf-objectives-lead {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.uprf-public-site #objectives .uprf-objectives-intro.is-visible .uprf-objectives-rule {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.uprf-public-site #objectives .uprf-objective-card {
+  position: relative;
+  overflow: hidden;
+  will-change: opacity, transform;
+}
+
+.uprf-public-site #objectives .uprf-objective-card > div {
+  position: relative;
+  z-index: 1;
+}
+
+.uprf-public-site #objectives .uprf-objective-num {
+  display: inline-block;
+  transition:
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.25s ease,
+    text-shadow 0.25s ease;
+}
+
+/* Card 1: Lateral glide from right + diagonal sheen sweep on hover */
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1) {
+  opacity: 0;
+  transform: translate3d(44px, 0, 0);
+  transition:
+    opacity 0.68s cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    transform 0.68s cubic-bezier(0.22, 1, 0.36, 1) 60ms,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(239, 68, 68, 0.08) 45%,
+    rgba(253, 224, 71, 0.07) 52%,
+    transparent 75%
+  );
+  transform: translateX(-125%);
+  pointer-events: none;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1).is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1).is-visible:hover,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1).is-visible:focus-within {
+  transform: translate3d(6px, -3px, 0);
+  border-color: rgba(239, 68, 68, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.35);
+  transition-delay: 0ms;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1).is-visible:hover::after,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1).is-visible:focus-within::after {
+  animation: uprfObjSheen 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(1):hover .uprf-objective-num {
+  color: #f87171;
+  transform: translate3d(3px, 0, 0) scale(1.08);
+}
+
+@keyframes uprfObjSheen {
+  0% {
+    transform: translateX(-125%);
+  }
+  100% {
+    transform: translateX(125%);
+  }
+}
+
+/* Card 2: Perspective rise settle + top crimson accent bar expand on hover */
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2) {
+  opacity: 0;
+  transform: perspective(900px) rotateX(9deg) translate3d(0, 34px, 0) scale(0.97);
+  transform-origin: center bottom;
+  transition:
+    opacity 0.74s cubic-bezier(0.16, 1, 0.3, 1) 180ms,
+    transform 0.74s cubic-bezier(0.16, 1, 0.3, 1) 180ms,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2)::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #ef4444 35%, #fde047 65%, transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2).is-visible {
+  opacity: 1;
+  transform: perspective(900px) rotateX(0deg) translate3d(0, 0, 0) scale(1);
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2).is-visible:hover,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2).is-visible:focus-within {
+  transform: translate3d(0, -6px, 0) scale(1.006);
+  border-color: rgba(253, 224, 71, 0.36);
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.4);
+  transition-delay: 0ms;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2).is-visible:hover::after,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2).is-visible:focus-within::after {
+  transform: scaleX(1);
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(2):hover .uprf-objective-num {
+  color: #fde047;
+  transform: translate3d(0, -3px, 0) scale(1.1);
+  text-shadow: 0 4px 14px rgba(253, 224, 71, 0.28);
+}
+
+/* Card 3 (and any subsequent): Diagonal spring-zoom settle + corner spotlight bloom */
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3) {
+  opacity: 0;
+  transform: translate3d(-30px, 24px, 0) scale(0.94);
+  transition:
+    opacity 0.76s cubic-bezier(0.34, 1.35, 0.64, 1) 300ms,
+    transform 0.76s cubic-bezier(0.34, 1.35, 0.64, 1) 300ms,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(320px 180px at 8% 15%, rgba(239, 68, 68, 0.16), transparent 70%);
+  opacity: 0;
+  transform: scale(0.86);
+  transform-origin: left top;
+  transition:
+    opacity 0.4s ease,
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3).is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3).is-visible:hover,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3).is-visible:focus-within {
+  transform: translate3d(0, -4px, 0) scale(1.012);
+  border-color: rgba(239, 68, 68, 0.48);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.38);
+  transition-delay: 0ms;
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3).is-visible:hover::before,
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3).is-visible:focus-within::before {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.uprf-public-site #objectives .uprf-objective-list > article.uprf-objective-card:nth-of-type(n + 3):hover .uprf-objective-num {
+  color: #f87171;
+  transform: scale(1.12) rotate(-3deg);
+}
+
+/* ---- Reduced Motion Accessibility ----------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
   :where(
       .uprf-reveal,
       .uprf-editorial-post-grid > article,
@@ -5285,479 +2875,13 @@ header .uprf-org-item:hover {
       .uprf-stat-card,
       .uprf-activity-list > article,
       .uprf-objective-list > article
-    ) {
+    ),
+  .uprf-public-site #objectives .uprf-objectives-kicker,
+  .uprf-public-site #objectives .uprf-objectives-heading,
+  .uprf-public-site #objectives .uprf-objectives-rule,
+  .uprf-public-site #objectives .uprf-objectives-lead,
+  .uprf-public-site #objectives .uprf-objective-card {
     opacity: 1 !important;
     transform: none !important;
-    transition: none !important;
   }
-}
-
-/* ---- Hero opening animation (page load) ------------------------------ */
-.uprf-hero-stagger > * {
-  animation: uprfHeroIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-.uprf-hero-stagger > :nth-child(1) { animation-delay: 0.05s; }
-.uprf-hero-stagger > :nth-child(2) { animation-delay: 0.16s; }
-.uprf-hero-stagger > :nth-child(3) { animation-delay: 0.28s; }
-.uprf-hero-stagger > :nth-child(4) { animation-delay: 0.4s; }
-.uprf-hero-stagger > :nth-child(5) { animation-delay: 0.52s; }
-.uprf-hero-stagger > :nth-child(n + 6) { animation-delay: 0.62s; }
-
-@keyframes uprfHeroIn {
-  from {
-    opacity: 0;
-    transform: translateY(22px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-hero-stagger > * {
-    animation: none;
-  }
-}
-
-/* ---- Scroll cue at the hero's edge ----------------------------------- */
-.uprf-scroll-cue {
-  display: flex;
-  width: 42px;
-  height: 42px;
-  align-items: center;
-  justify-content: center;
-  margin: 26px auto 0;
-  color: #b91c1c;
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
-  animation: uprfCueBounce 1.8s ease-in-out infinite;
-  transition: color 0.2s ease, border-color 0.2s ease;
-}
-
-.uprf-scroll-cue:hover {
-  color: #fff;
-  background: #b91c1c;
-  border-color: #b91c1c;
-}
-
-.uprf-scroll-cue svg {
-  animation: inherit;
-}
-
-@keyframes uprfCueBounce {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(7px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-scroll-cue {
-    animation: none;
-  }
-}
-
-/* ---- Highlights band: stats + values marquee -------------------------- */
-.uprf-highlights {
-  position: relative;
-  overflow: hidden;
-  color: #fff;
-  background:
-    radial-gradient(1100px 420px at 85% -10%, rgba(185, 28, 28, 0.55), transparent 60%),
-    linear-gradient(160deg, #16181d 0%, #111317 60%, #231012 100%);
-}
-
-.uprf-kicker--gold {
-  color: #fde047;
-}
-
-.uprf-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1rem;
-}
-
-.uprf-stat-card {
-  position: relative;
-  padding: 1.3rem 1.1rem 1.15rem;
-  text-align: center;
-  background: rgba(255, 255, 255, 0.045);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-top: 3px solid #fde047;
-  border-radius: 12px;
-  transition: transform 0.25s ease, background 0.25s ease;
-}
-
-.uprf-stat-card:hover {
-  transform: translateY(-4px);
-  background: rgba(255, 255, 255, 0.08);
-}
-
-.uprf-stat-value {
-  margin: 0;
-  color: #fde047;
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  font-size: clamp(1.9rem, 4vw, 2.7rem);
-  font-weight: 900;
-  line-height: 1.15;
-}
-
-.uprf-stat-label {
-  margin: 0.4rem 0 0;
-  color: #d4d4d8;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-
-.uprf-marquee {
-  margin-top: 2.4rem;
-  padding: 13px 0;
-  overflow: hidden;
-  border-top: 1px solid rgba(253, 224, 71, 0.25);
-  border-bottom: 1px solid rgba(253, 224, 71, 0.25);
-  background: rgba(185, 28, 28, 0.16);
-}
-
-.uprf-marquee-track {
-  display: flex;
-  width: max-content;
-  animation: uprfMarquee 26s linear infinite;
-}
-
-.uprf-marquee:hover .uprf-marquee-track {
-  animation-play-state: paused;
-}
-
-.uprf-marquee-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 26px;
-  padding-right: 26px;
-}
-
-.uprf-marquee-group em {
-  color: #fde047;
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  font-size: 1.05rem;
-  font-style: normal;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  white-space: nowrap;
-}
-
-.uprf-marquee-group i {
-  color: rgba(253, 224, 71, 0.55);
-  font-style: normal;
-  font-size: 0.7rem;
-}
-
-@keyframes uprfMarquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .uprf-marquee-track {
-    animation: none;
-  }
-}
-
-@media (max-width: 760px) {
-  .uprf-stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-/* ---- Join CTA band ------------------------------------------------------ */
-.uprf-cta-band {
-  background: #111317;
-}
-
-.uprf-cta-panel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1.5rem;
-  padding: clamp(1.6rem, 4vw, 2.6rem);
-  background:
-    radial-gradient(700px 300px at 0% 0%, rgba(185, 28, 28, 0.5), transparent 62%),
-    linear-gradient(140deg, #1c1f25 0%, #111317 70%);
-  border: 1px solid #2b2f36;
-  border-left: 5px solid #fde047;
-  border-radius: 16px;
-}
-
-.uprf-cta-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-}
-
-.uprf-cta-btn {
-  display: inline-flex;
-  min-height: 48px;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 24px;
-  border-radius: 10px;
-  font-size: 14px;
-  font-weight: 800;
-  white-space: nowrap;
-  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease,
-    border-color 0.2s ease;
-}
-
-.uprf-cta-btn--gold {
-  color: #171717;
-  background: #fde047;
-  box-shadow: 0 10px 24px rgba(253, 224, 71, 0.22);
-}
-
-.uprf-cta-btn--gold:hover {
-  transform: translateY(-2px);
-  background: #fef08a;
-}
-
-.uprf-cta-btn--ghost {
-  color: #f4f4f5;
-  background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.4);
-}
-
-.uprf-cta-btn--ghost:hover {
-  color: #fde047;
-  border-color: #fde047;
-  background: rgba(253, 224, 71, 0.08);
-}
-
-/* ---- Programme calendar ------------------------------------------------- */
-.uprf-calendar-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.85fr);
-  gap: 1.6rem;
-  align-items: start;
-}
-
-.uprf-calendar-panel {
-  padding: clamp(1.15rem, 3vw, 1.75rem);
-  background: #fafaf9;
-  border: 1px solid #e7e5e4;
-  border-top: 4px solid #b91c1c;
-  border-radius: 14px;
-}
-
-.uprf-calendar-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 1.1rem;
-}
-
-.uprf-calendar-month {
-  margin: 0;
-  color: #171717;
-  font-family: Georgia, "Noto Serif Devanagari", serif;
-  font-size: 1.3rem;
-  font-weight: 900;
-}
-
-.uprf-calendar-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.uprf-calendar-nav button {
-  display: inline-flex;
-  min-height: 36px;
-  min-width: 36px;
-  align-items: center;
-  justify-content: center;
-  padding: 0 10px;
-  color: #292524;
-  background: #fff;
-  border: 1px solid #d6d3d1;
-  border-radius: 8px;
-  font-weight: 800;
-  transition: all 0.2s ease;
-}
-
-.uprf-calendar-nav button:hover {
-  color: #fff;
-  background: #b91c1c;
-  border-color: #b91c1c;
-}
-
-.uprf-calendar-today-btn {
-  font-size: 12px;
-}
-
-.uprf-calendar-grid {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 5px;
-}
-
-.uprf-cal-dow {
-  padding: 6px 0;
-  color: #78716c;
-  font-size: 11px;
-  font-weight: 800;
-  text-align: center;
-  text-transform: uppercase;
-}
-
-.uprf-cal-day {
-  position: relative;
-  display: inline-flex;
-  width: 100%;
-  aspect-ratio: 1 / 1;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  color: #292524;
-  background: #fff;
-  border: 1px solid #e7e5e4;
-  border-radius: 9px;
-  font-size: 13.5px;
-  font-weight: 700;
-  transition: all 0.18s ease;
-}
-
-.uprf-cal-day:hover {
-  border-color: #b91c1c;
-  transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(185, 28, 28, 0.16);
-}
-
-.uprf-cal-day--out {
-  background: transparent;
-  border-color: transparent;
-  pointer-events: none;
-}
-
-.uprf-cal-day--today {
-  border-color: #facc15;
-  box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.4);
-}
-
-.uprf-cal-day--event {
-  color: #7f1d1d;
-  background: #fee2e2;
-  border-color: #fca5a5;
-}
-
-.uprf-cal-day--selected {
-  color: #fff;
-  background: #b91c1c;
-  border-color: #b91c1c;
-}
-
-.uprf-cal-dot {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #b91c1c;
-  transform: translateX(-50%);
-  animation: uprfCalPulse 1.8s ease-in-out infinite;
-}
-
-.uprf-cal-day--selected .uprf-cal-dot {
-  background: #fde047;
-}
-
-@keyframes uprfCalPulse {
-  0%,
-  100% {
-    opacity: 1;
-    transform: translateX(-50%) scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: translateX(-50%) scale(1.35);
-  }
-}
-
-.uprf-calendar-hint {
-  margin: 0.9rem 0 0;
-  color: #78716c;
-  font-size: 12px;
-}
-
-.uprf-calendar-side {
-  padding: clamp(1.15rem, 3vw, 1.6rem);
-  background: #f5f5f4;
-  border: 1px solid #e7e5e4;
-  border-top: 4px solid #a8a29e;
-  border-radius: 14px;
-}
-
-.uprf-cal-selected-date {
-  margin-left: 8px;
-  padding: 3px 10px;
-  color: #171717;
-  background: #fde047;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 800;
-}
-
-.uprf-cal-clear {
-  margin: 0 0 0.8rem;
-  padding: 0;
-  color: #991b1b;
-  font-size: 12px;
-  font-weight: 800;
-  border-bottom: 1px dashed #b91c1c;
-}
-
-@media (max-width: 900px) {
-  .uprf-calendar-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* ---- Org card shine (attractive hover) ---------------------------------- */
-.uprf-org-card {
-  position: relative;
-}
-
-.uprf-org-card::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: -80%;
-  width: 55%;
-  height: 100%;
-  background: linear-gradient(
-    105deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 100%
-  );
-  transform: skewX(-18deg);
-  transition: left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
-}
-
-.uprf-org-card:hover::after {
-  left: 130%;
 }

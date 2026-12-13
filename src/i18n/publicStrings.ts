@@ -45,6 +45,15 @@ type StringKey =
   | 'newsEmptyFeed'
   | 'newsReadMore'
   | 'newsCollapse'
+  | 'newsBackToList'
+  | 'newsReadingTime'
+  | 'newsPublishedLabel'
+  | 'newsTextSize'
+  | 'newsPrint'
+  | 'newsSourceLabel'
+  | 'newsMoreStories'
+  | 'newsPrevArticle'
+  | 'newsNextArticle'
   | 'newsCopyLink'
   | 'newsLinkCopied'
   | 'newsLinkCopyFailed'
@@ -201,8 +210,17 @@ const STRINGS: Record<StringKey, Record<PublicLang, string>> = {
     ne: 'हाल कुनै नयाँ सामग्री प्रकाशित गरिएको छैन।',
     en: 'No published content right now.',
   },
-  newsReadMore: { ne: 'पूरा विवरण पढ्नुहोस्', en: 'Read full article' },
+  newsReadMore: { ne: 'पूरा समाचार पढ्नुहोस्', en: 'Read full story' },
   newsCollapse: { ne: 'संक्षिप्त गर्नुहोस्', en: 'Collapse' },
+  newsBackToList: { ne: 'समाचारमा फर्कनुहोस्', en: 'Back to news' },
+  newsReadingTime: { ne: '{n} मिनेट पठन', en: '{n} min read' },
+  newsPublishedLabel: { ne: 'प्रकाशित', en: 'Published' },
+  newsTextSize: { ne: 'अक्षर आकार', en: 'Text size' },
+  newsPrint: { ne: 'प्रिन्ट', en: 'Print' },
+  newsSourceLabel: { ne: 'स्रोत', en: 'Source' },
+  newsMoreStories: { ne: 'थप ताजा समाचार', en: 'More news & updates' },
+  newsPrevArticle: { ne: 'अघिल्लो समाचार', en: 'Previous story' },
+  newsNextArticle: { ne: 'अर्को समाचार', en: 'Next story' },
   newsCopyLink: { ne: 'लिंक प्रतिलिपि गर्नुहोस्', en: 'Copy link' },
   newsLinkCopied: {
     ne: 'समाचारको लिंक प्रतिलिपि भयो।',

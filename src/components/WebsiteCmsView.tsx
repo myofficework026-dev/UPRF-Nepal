@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { HOMEPAGE_CONTENT } from '../data/homepageContent';
 import { CONSTITUENT_ORGANIZATIONS } from '../data/organizationsContent';
@@ -180,6 +180,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
 
   const [channelLabel, setChannelLabel] = useState('');
   const [channelUrl, setChannelUrl] = useState('');
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
 
   const socialChannels = useMemo<SocialChannelRecord[]>(() => {
     // Simple, stable storage inside the draft: channels live in the CMS
@@ -232,14 +233,13 @@ export const WebsiteCmsView: React.FC<Props> = ({
   };
 
   const deletePage = (id: string) => {
-    if (!window.confirm('यो Page हटाउने निश्चित हुनुहुन्छ?')) return;
-
     setContent((previous) => ({
       ...previous,
       pages: previous.pages.filter((page) => page.id !== id),
     }));
 
     if (editingPageId === id) resetPageForm();
+    setConfirmAction(null);
     setMessage('Page हटाइयो। स्थायी रूपमा सुरक्षित गर्न Save Draft थिच्नुहोस्।');
   };
 
@@ -317,12 +317,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
   };
 
   const deletePost = (id: string) => {
-    if (!window.confirm('यो सामग्री हटाउने निश्चित हुनुहुन्छ?')) return;
     setContent((previous) => ({
       ...previous,
       posts: previous.posts.filter((post) => post.id !== id),
     }));
     if (editingPostId === id) resetPostForm();
+    setConfirmAction(null);
     setMessage('सामग्री हटाइयो। स्थायी रूपमा सुरक्षित गर्न Save Draft थिच्नुहोस्।');
   };
 
@@ -389,12 +389,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
   };
 
   const deletePublication = (id: string) => {
-    if (!window.confirm('यो प्रकाशन हटाउने निश्चित हुनुहुन्छ?')) return;
     setContent((previous) => ({
       ...previous,
       publications: previous.publications.filter((entry) => entry.id !== id),
     }));
     if (editingPublicationId === id) resetPublicationForm();
+    setConfirmAction(null);
     setMessage('प्रकाशन हटाइयो। Save Draft थिच्नुहोस्।');
   };
 
@@ -440,12 +440,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
   };
 
   const deleteGalleryItem = (id: string) => {
-    if (!window.confirm('यो ग्यालरी सामग्री हटाउने निश्चित हुनुहुन्छ?')) return;
     setContent((previous) => ({
       ...previous,
       gallery: previous.gallery.filter((entry) => entry.id !== id),
     }));
     if (editingGalleryId === id) resetGalleryForm();
+    setConfirmAction(null);
     setMessage('ग्यालरी सामग्री हटाइयो। Save Draft थिच्नुहोस्।');
   };
 
@@ -641,18 +641,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
   /** Take the whole public site back to the built-in defaults. */
   const unpublishWebsite = async () => {
     if (!isAdmin) return;
-    if (!window.confirm('प्रकाशित वेबसाइट Unpublish गर्ने निश्चित हुनुहुन्छ? सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिनेछ।')) {
-      return;
-    }
 
     setSaving(true);
     setMessage('');
+    setConfirmAction(null);
     try {
-      await setDoc(
-        doc(db, 'publicSiteContent', 'published'),
-        { status: 'draft', updatedAt: serverTimestamp() },
-        { merge: true }
-      );
+      await deleteDoc(doc(db, 'publicSiteContent', 'published'));
       setMessage('वेबसाइट Unpublish भयो। सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिन्छ।');
     } catch (error) {
       console.error('CMS unpublish error:', error);
@@ -837,13 +831,32 @@ export const WebsiteCmsView: React.FC<Props> = ({
                   >
                     सम्पादन
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => deletePage(page.id)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-                  >
-                    हटाउनुहोस्
-                  </button>
+                  {confirmAction === `page:${page.id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => deletePage(page.id)}
+                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        निश्चित हटाउनुहोस्
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        रद्द
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(`page:${page.id}`)}
+                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                    >
+                      हटाउनुहोस्
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1148,13 +1161,32 @@ export const WebsiteCmsView: React.FC<Props> = ({
                   >
                     {post.status === 'published' ? 'Unpublish' : 'Publish'}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => deletePost(post.id)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-                  >
-                    हटाउनुहोस्
-                  </button>
+                  {confirmAction === `post:${post.id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => deletePost(post.id)}
+                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        निश्चित हटाउनुहोस्
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        रद्द
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(`post:${post.id}`)}
+                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                    >
+                      हटाउनुहोस्
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1321,13 +1353,32 @@ export const WebsiteCmsView: React.FC<Props> = ({
                   >
                     सम्पादन
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => deletePublication(entry.id)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-                  >
-                    हटाउनुहोस्
-                  </button>
+                  {confirmAction === `pub:${entry.id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => deletePublication(entry.id)}
+                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        निश्चित हटाउनुहोस्
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        रद्द
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(`pub:${entry.id}`)}
+                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                    >
+                      हटाउनुहोस्
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1434,13 +1485,32 @@ export const WebsiteCmsView: React.FC<Props> = ({
                   >
                     सम्पादन
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => deleteGalleryItem(entry.id)}
-                    className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-                  >
-                    हटाउनुहोस्
-                  </button>
+                  {confirmAction === `gal:${entry.id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => deleteGalleryItem(entry.id)}
+                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        निश्चित हटाउनुहोस्
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        रद्द
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(`gal:${entry.id}`)}
+                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                    >
+                      हटाउनुहोस्
+                    </button>
+                  )}
                 </div>
               </div>
             ))}
@@ -1506,14 +1576,38 @@ export const WebsiteCmsView: React.FC<Props> = ({
           Publish Website
         </button>
 
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void unpublishWebsite()}
-          className="rounded-lg border border-red-300 bg-white px-5 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
-        >
-          Unpublish Website
-        </button>
+        {confirmAction === 'unpublish' ? (
+          <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
+            <span className="text-xs font-medium text-red-800">
+              सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिनेछ:
+            </span>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => void unpublishWebsite()}
+              className="rounded-md bg-red-600 px-3 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+            >
+              निश्चित Unpublish गर्नुहोस्
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => setConfirmAction(null)}
+              className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700"
+            >
+              रद्द
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => setConfirmAction('unpublish')}
+            className="rounded-lg border border-red-300 bg-white px-5 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+          >
+            Unpublish Website
+          </button>
+        )}
       </div>
 
       {message && (

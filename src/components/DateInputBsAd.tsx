@@ -30,7 +30,8 @@ export const DateInputBsAd: React.FC<DateInputBsAdProps> = ({
   lang,
   required = false,
 }) => {
-  const bs = adToBs(valueAd || '2026-11-17');
+  const todayIso = new Date().toISOString().slice(0, 10);
+  const bs = adToBs(valueAd || todayIso);
   const bsYears = getSupportedBsYears();
   const maxDays = getBsMonthDays(bs.year, bs.month);
 

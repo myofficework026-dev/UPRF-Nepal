@@ -144,6 +144,8 @@ export const CaseDetailView: React.FC<CaseDetailViewProps> = ({
   const [lenderContact, setLenderContact] = useState('');
   const [lenderNotes, setLenderNotes] = useState('');
 
+  const todayAd = new Date().toISOString().slice(0, 10);
+
   // Transaction Form State
   const [showTxForm, setShowTxForm] = useState(false);
   const [txLenderId, setTxLenderId] = useState(lenders[0]?.id ?? '');
@@ -152,7 +154,7 @@ export const CaseDetailView: React.FC<CaseDetailViewProps> = ({
   const [txClaimed, setTxClaimed] = useState('');
   const [txRate, setTxRate] = useState('36');
   const [txPaid, setTxPaid] = useState('');
-  const [txDateAd, setTxDateAd] = useState('2026-11-17');
+  const [txDateAd, setTxDateAd] = useState(todayAd);
   const [txReceiptRef, setTxReceiptRef] = useState('');
   const [txNotes, setTxNotes] = useState('');
 
@@ -188,8 +190,18 @@ export const CaseDetailView: React.FC<CaseDetailViewProps> = ({
   const [invStage, setInvStage] = useState<CaseStage>(victimCase.stage);
   const [invTitle, setInvTitle] = useState('');
   const [invDetails, setInvDetails] = useState('');
-  const [invDateAd, setInvDateAd] = useState('2026-11-17');
+  const [invDateAd, setInvDateAd] = useState(todayAd);
   const [invNextHearing, setInvNextHearing] = useState('');
+
+  React.useEffect(() => {
+    if (lenders.length === 0) return;
+    setTxLenderId((prev) =>
+      prev && lenders.some((l) => l.id === prev) ? prev : lenders[0].id
+    );
+    setColLenderId((prev) =>
+      prev && lenders.some((l) => l.id === prev) ? prev : lenders[0].id
+    );
+  }, [lenders]);
 
   const formatNum = (n: number) =>
     lang === 'ne' ? toDevanagariDigits(n) : String(n);
@@ -294,6 +306,13 @@ export const CaseDetailView: React.FC<CaseDetailViewProps> = ({
           typeof reader.result === 'string' ? reader.result : undefined,
       });
     };
+    reader.onerror = () => {
+      setDocError(
+        lang === 'ne'
+          ? 'फाइल पढ्न सकिएन। कृपया पुनः प्रयास गर्नुहोस्।'
+          : 'Could not read the selected file. Please try again.'
+      );
+    };
     reader.readAsDataURL(file);
   };
 
@@ -312,7 +331,7 @@ export const CaseDetailView: React.FC<CaseDetailViewProps> = ({
       fileName: fileMeta.fileName,
       mimeType: fileMeta.mimeType,
       sizeBytes: fileMeta.sizeBytes,
-      uploadedDateAd: '2026-11-17',
+      uploadedDateAd: new Date().toISOString().slice(0, 10),
       uploadedBy: currentUser?.name || 'Staff Operator',
       previewDataUrl: fileMeta.previewDataUrl,
       verified: false,

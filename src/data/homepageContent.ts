@@ -1,3 +1,6 @@
+import heroNepalSolidarityImg from '../assets/images/hero_nepal_solidarity_1794927851887.jpg';
+import activitiesFieldOutreachImg from '../assets/images/activities_field_outreach_1794927853187.jpg';
+
 export type ActivityCategory = 'all' | 'campaign' | 'program' | 'legal_aid';
 
 export interface OrganizationalObjective {
@@ -116,14 +119,13 @@ export const HOMEPAGE_CONTENT: HomepageContentConfig = {
     // Official emblem only: transparent yellow fist/gear/wheat PNG.
     // (`/uprf_logo.png` never existed on disk — it rendered a broken <img>.)
     logoSrc: '/images/uprf-nepal-logo.png',
-    heroImageSrc: '/src/assets/images/hero_nepal_solidarity_1794927851887.jpg',
+    heroImageSrc: heroNepalSolidarityImg,
     heroImageAlt:
       'संयुक्त जनअधिकार मोर्चा, नेपालका श्रमजीवी किसान, श्रमिक र नागरिकहरूको सामूहिक ऐक्यबद्धता दृश्य',
-    aboutImageSrc: '/src/assets/images/about_dialogue_assembly_1794927853001.jpg',
+    aboutImageSrc: '/assets/aistudio/Untitled_Design_fcf2a95c.png',
     aboutImageAlt:
-      'श्रमजीवी जनताको अधिकार तथा सामाजिक न्यायसम्बन्धी सामुदायिक छलफल र दस्तावेज समीक्षा सभा',
-    activitiesImageSrc:
-      '/src/assets/images/activities_field_outreach_1794927853187.jpg',
+      'संयुक्त जनअधिकार मोर्चा, नेपाल र चार सम्बद्ध जनसंगठनहरूको आधिकारिक प्रतीक चिन्ह',
+    activitiesImageSrc: activitiesFieldOutreachImg,
     activitiesImageAlt:
       'जनअधिकार तथा सचेतना कार्यक्रममा सहभागी नागरिक तथा स्थानीय समुदाय',
   },
@@ -144,8 +146,9 @@ export const HOMEPAGE_CONTENT: HomepageContentConfig = {
     kicker: 'हाम्रो परिचय',
     heading: 'आर्थिक, सामाजिक र राजनीतिक संघर्षको एकीकृत मोर्चा',
     paragraphs: [
-      'संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal) नेपालका आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी जनताको अधिकार, न्याय र मुक्ति सुनिश्चित गर्ने उद्देश्यले गठित संगठन हो।',
-      'समाजमा विद्यमान वर्गीय शोषण, अन्यायपूर्ण ऋण र भूमिहीनता जस्ता समस्याहरूलाई अलग–अलग होइन, साझा वर्गीय मुद्दाको रूपमा सम्बोधन गर्दै यस संगठनले वैचारिक तथा संगठनात्मक नेतृत्व प्रदान गर्ने लक्ष्य राख्दछ।',
+      'संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal) देशभर सञ्चालित आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी, किसान, मजदुर र उत्पीडित जनताको अधिकार, सामाजिक न्याय तथा वर्गीय मुक्ति सुनिश्चित गर्ने उद्देश्यले स्थापित एक साझा जनमोर्चा हो।',
+      'समाजमा विद्यमान वर्गीय शोषण, अन्यायपूर्ण ऋण तथा भूमिहीनताजस्ता समस्याहरूलाई छुट्टाछुट्टै नभई साझा वर्गीय मुद्दाका रूपमा सम्बोधन गर्दै मोर्चाले वैचारिक र संगठनात्मक नेतृत्व प्रदान गर्ने लक्ष्य राखेको छ।',
+      'यो आधिकारिक वेबसाइट संगठनका नीति, उद्देश्य, अभियान, प्रकाशन, सम्बद्ध जनसंगठनहरू तथा जनसम्पर्कसम्बन्धी प्रमाणित जानकारी सर्वसाधारणसमक्ष पुर्‍याउने औपचारिक डिजिटल माध्यम हो।',
     ],
     pillars: [
       {

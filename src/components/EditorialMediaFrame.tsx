@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { HOMEPAGE_CONTENT } from '../data/homepageContent';
 
 interface EditorialMediaFrameProps {
@@ -6,6 +6,7 @@ interface EditorialMediaFrameProps {
   alt: string;
   caption?: string;
   className?: string;
+  fit?: 'cover' | 'contain';
 }
 
 export const EditorialMediaFrame: React.FC<EditorialMediaFrameProps> = ({
@@ -13,12 +14,19 @@ export const EditorialMediaFrame: React.FC<EditorialMediaFrameProps> = ({
   alt,
   caption,
   className = '',
+  fit = 'cover',
 }) => {
   const [failed, setFailed] = useState(false);
 
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
+
   return (
     <div
-      className={`relative overflow-hidden rounded-xl bg-zinc-900 ${className}`}
+      className={`relative overflow-hidden rounded-xl ${
+        fit === 'contain' ? 'bg-[#fcead1]' : 'bg-zinc-900'
+      } ${className}`}
     >
       {!failed ? (
         <img
@@ -26,7 +34,9 @@ export const EditorialMediaFrame: React.FC<EditorialMediaFrameProps> = ({
           alt={alt}
           referrerPolicy="no-referrer"
           onError={() => setFailed(true)}
-          className="h-full w-full object-cover object-center transition-transform duration-500"
+          className={`h-full w-full ${
+            fit === 'contain' ? 'object-contain p-2' : 'object-cover'
+          } object-center transition-transform duration-500`}
         />
       ) : (
         <div className="flex h-full min-h-[260px] w-full flex-col items-center justify-center bg-gradient-to-br from-zinc-900 via-[#2a0c0e] to-zinc-950 p-8 text-center text-zinc-200">

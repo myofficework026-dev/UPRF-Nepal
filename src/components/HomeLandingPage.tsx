@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   BookOpen,
@@ -21,7 +21,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { addDoc, collection, serverTimestamp } from 'firebase/firestore';
+import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
 import { type ActivityCategory } from '../data/homepageContent';
 import {
@@ -49,6 +49,7 @@ import { CountUp } from './ScrollEffects';
 import { EditorialMediaFrame } from './EditorialMediaFrame';
 import { PublicSiteShell } from './PublicSiteShell';
 import { OrganizationDetailPage } from './OrganizationDetailPage';
+import { NewsArticleReader } from './NewsArticleReader';
 
 const organizationCardImages: Record<string, string> = {
   'meter-byaj-andolan': '/images/organizations/meterbyaj.jpg',
@@ -63,6 +64,14 @@ const ORG_ACCENTS: Record<string, string> = {
   'bittiya-shoshan-andolan': '#1d4ed8',
   'bhumi-adhikar-andolan': '#15803d',
   'peoples-force-nepal': '#7e22ce',
+};
+
+/** High-contrast accent shades for text labels inside dark #111317 cards. */
+const ORG_ACCENTS_ON_DARK: Record<string, string> = {
+  'meter-byaj-andolan': '#f87171',
+  'bittiya-shoshan-andolan': '#60a5fa',
+  'bhumi-adhikar-andolan': '#4ade80',
+  'peoples-force-nepal': '#c084fc',
 };
 
 /** Publication type → badge tone. */
@@ -205,16 +214,17 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     const parsed = parsePublicHash(window.location.hash);
     return parsed.page;
   });
-  const [pendingPostId, setPendingPostId] = useState<string | null>(() => {
+  const [readingPostId, setReadingPostId] = useState<string | null>(() => {
     const parsed = parsePublicHash(window.location.hash);
     return parsed.postId;
   });
+  const returnHashRef = useRef<string>('#page/public-updates');
 
   useEffect(() => {
     const syncPage = () => {
       const parsed = parsePublicHash(window.location.hash);
       setCurrentPublicPage(parsed.page);
-      if (parsed.postId) setPendingPostId(parsed.postId);
+      setReadingPostId(parsed.postId);
     };
     window.addEventListener('hashchange', syncPage);
     window.addEventListener('popstate', syncPage);
@@ -269,23 +279,10 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       });
     }
 
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!window.location.hash.startsWith('#post-')) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [currentPublicPage, activeOrgSlug]);
-
-  // Deep-linked article (#post-<id>): open it in reading mode once the
-  // section is visible, then scroll to it.
-  useEffect(() => {
-    if (!pendingPostId) return;
-    const timer = window.setTimeout(() => {
-      const el = document.getElementById(`post-${pendingPostId}`);
-      if (el) {
-        setExpandedPostId(pendingPostId);
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-      setPendingPostId(null);
-    }, 90);
-    return () => window.clearTimeout(timer);
-  }, [pendingPostId]);
 
   const [siteContent, setSiteContent] = useState(DEFAULT_PUBLIC_SITE_CONTENT);
 
@@ -338,9 +335,48 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     (item) => item.slug === activeOrgSlug
   ) ?? null;
 
-  /* ----------------------------- SEO ------------------------------ */
+  /* --------------------- News state and filters -------------------- */
+  const [uprfNewsSearch, setUprfNewsSearch] = useState('');
+  const [uprfNewsCategory, setUprfNewsCategory] = useState('all');
+  const [uprfNewsPage, setUprfNewsPage] = useState(1);
+  const [copiedPostId, setCopiedPostId] = useState<string | null>(null);
+  const [copyErrorPostId, setCopyErrorPostId] = useState<string | null>(null);
+  const UPRF_NEWS_PER_PAGE = 6;
+
+  const publishedPosts = useMemo(
+    () => siteContent.posts.filter((post) => post.status === 'published'),
+    [siteContent.posts]
+  );
+
+  const activeReadingPost = useMemo(
+    () =>
+      readingPostId
+        ? publishedPosts.find((post) => post.id === readingPostId) ?? null
+        : null,
+    [publishedPosts, readingPostId]
+  );
+
   const seoKey = activeOrgSlug ? 'home' : currentPublicPage;
   useEffect(() => {
+    if (activeReadingPost) {
+      const suffix =
+        lang === 'en'
+          ? "United People's Rights Front Nepal"
+          : 'संयुक्त जनअधिकार मोर्चा, नेपाल';
+      const title = `${activeReadingPost.title} — ${suffix}`;
+      const description =
+        activeReadingPost.summary ||
+        (META_DESCRIPTIONS['public-updates'] ?? META_DESCRIPTIONS.home)[lang];
+      document.title = title;
+      const metaDescription = document.querySelector('meta[name="description"]');
+      if (metaDescription) metaDescription.setAttribute('content', description);
+      const ogTitle = document.querySelector('meta[property="og:title"]');
+      if (ogTitle) ogTitle.setAttribute('content', title);
+      const ogDescription = document.querySelector('meta[property="og:description"]');
+      if (ogDescription) ogDescription.setAttribute('content', description);
+      return;
+    }
+
     const title = (SEO_TITLES[seoKey] ?? SEO_TITLES.home)[lang];
     document.title = title;
     const description = (META_DESCRIPTIONS[seoKey] ?? META_DESCRIPTIONS.home)[lang];
@@ -350,19 +386,27 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     if (ogTitle) ogTitle.setAttribute('content', title);
     const ogDescription = document.querySelector('meta[property="og:description"]');
     if (ogDescription) ogDescription.setAttribute('content', description);
-  }, [seoKey, lang]);
+  }, [activeReadingPost, seoKey, lang]);
 
-  /* --------------------- News state and filters -------------------- */
-  const [uprfNewsSearch, setUprfNewsSearch] = useState('');
-  const [uprfNewsCategory, setUprfNewsCategory] = useState('all');
-  const [uprfNewsPage, setUprfNewsPage] = useState(1);
-  const [expandedPostId, setExpandedPostId] = useState<string | null>(null);
-  const UPRF_NEWS_PER_PAGE = 6;
+  const openNewsArticle = (postId: string) => {
+    const currentHash = window.location.hash;
+    if (currentHash && !currentHash.startsWith('#post-')) {
+      returnHashRef.current = currentHash;
+    } else if (!currentHash) {
+      returnHashRef.current = '#top';
+    }
+    setReadingPostId(postId);
+    if (window.location.hash !== `#post-${postId}`) {
+      window.history.pushState(null, '', `#post-${postId}`);
+    }
+  };
 
-  const publishedPosts = useMemo(
-    () => siteContent.posts.filter((post) => post.status === 'published'),
-    [siteContent.posts]
-  );
+  const closeNewsArticle = () => {
+    setReadingPostId(null);
+    if (window.location.hash.startsWith('#post-')) {
+      window.history.replaceState(null, '', returnHashRef.current || '#page/public-updates');
+    }
+  };
 
   // Popular rail: CMS "popular"/"featured" flags first, then most recent.
   const popularPosts = useMemo(() => {
@@ -629,7 +673,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     onSelectOrganization(null);
     const page = !sectionId || sectionId === 'top' ? 'home' : sectionId;
     setCurrentPublicPage(page);
-    setExpandedPostId(null);
+    setReadingPostId(null);
     window.location.hash = page === 'home' ? 'top' : `page/${page}`;
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -655,15 +699,44 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     handleNavigateHomeSection('top');
   };
 
+  const markPostCopied = (postId: string, ok: boolean) => {
+    if (ok) {
+      setCopyErrorPostId(null);
+      setCopiedPostId(postId);
+      window.setTimeout(() => {
+        setCopiedPostId((prev) => (prev === postId ? null : prev));
+      }, 2500);
+    } else {
+      setCopiedPostId(null);
+      setCopyErrorPostId(postId);
+      window.setTimeout(() => {
+        setCopyErrorPostId((prev) => (prev === postId ? null : prev));
+      }, 2500);
+    }
+  };
+
   const copyPostLink = (post: PublicPost) => {
     const url = `${window.location.origin}${window.location.pathname}#post-${post.id}`;
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).then(
-        () => window.alert(tr('newsLinkCopied')),
-        () => window.alert(tr('newsLinkCopyFailed'))
+        () => markPostCopied(post.id, true),
+        () => markPostCopied(post.id, false)
       );
-    } else {
-      window.prompt(tr('newsCopyLink'), url);
+      return;
+    }
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = url;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const copied = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      markPostCopied(post.id, copied);
+    } catch {
+      markPostCopied(post.id, false);
     }
   };
 
@@ -754,7 +827,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       if (!isOnline) {
         throw new Error('offline');
       }
-      await addDoc(collection(db, 'membershipRequests'), record);
+      await setDoc(doc(db, 'membershipRequests', refId), record);
       setMembershipRecord({ name: cleanName, refId, offline: false });
     } catch {
       // Offline, offline queueing, or rules not yet deployed: keep the
@@ -806,6 +879,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       onNavigateHomeSection={handleNavigateHomeSection}
       onSelectOrganization={handleSelectOrgFromView}
       onOpenStaffAccess={onOpenStaffAccess}
+      onQuickSearch={(query) => {
+        setUprfNewsSearch(query);
+        setUprfNewsCategory('all');
+        setUprfNewsPage(1);
+        handleNavigateHomeSection('public-updates');
+      }}
     >
       {activeOrganization ? (
         <OrganizationDetailPage
@@ -960,7 +1039,8 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                 <EditorialMediaFrame
                   src={organization.aboutImageSrc}
                   alt={organization.aboutImageAlt}
-                  className="h-full min-h-[260px] sm:min-h-[340px] border border-zinc-200"
+                  fit="contain"
+                  className="h-full min-h-[300px] sm:min-h-[360px] border border-zinc-200"
                 />
               </div>
 
@@ -1007,17 +1087,18 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
             className="scroll-mt-16 bg-[#111317] py-16 text-zinc-100 sm:py-20 lg:py-24"
           >
             <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-12 lg:px-8">
-              <div className="lg:col-span-4">
-                <p className="text-xs font-semibold tracking-wide text-[#F87171]">
+              <div className="uprf-reveal uprf-objectives-intro lg:col-span-4 lg:sticky lg:top-28 lg:self-start">
+                <p className="uprf-objectives-kicker text-xs font-semibold tracking-wide text-[#F87171]">
                   {objectives.kicker}
                 </p>
                 <h2
                   style={{ textWrap: 'balance' }}
-                  className="mt-2 font-display text-2xl font-bold leading-snug text-white sm:text-3xl"
+                  className="uprf-objectives-heading mt-2 font-display text-2xl font-bold leading-snug text-white sm:text-3xl"
                 >
                   {objectives.heading}
                 </h2>
-                <p className="mt-4 text-sm leading-[1.75] text-zinc-300 sm:text-base">
+                <span className="uprf-objectives-rule" aria-hidden="true" />
+                <p className="uprf-objectives-lead mt-4 text-sm leading-[1.75] text-zinc-300 sm:text-base">
                   {objectives.lead}
                 </p>
               </div>
@@ -1026,10 +1107,10 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                 {objectives.items.map((obj) => (
                   <article
                     key={obj.number}
-                    className="rounded-xl border border-zinc-800 bg-[#181B20] p-6 sm:p-7"
+                    className="uprf-objective-card rounded-xl border border-zinc-800 bg-[#181B20] p-6 sm:p-7"
                   >
                     <div className="flex flex-col gap-3 sm:flex-row sm:items-baseline sm:gap-6">
-                      <span className="font-mono text-2xl font-bold text-[#EF4444] tabular-nums shrink-0">
+                      <span className="uprf-objective-num font-mono text-2xl font-bold text-[#EF4444] tabular-nums shrink-0">
                         {obj.number}.
                       </span>
                       <div className="min-w-0">
@@ -1313,6 +1394,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
               <div className="mt-10 space-y-6">
                 {siteContent.organizations.map((org) => {
                   const accent = ORG_ACCENTS[org.slug] ?? '#ef4444';
+                  const darkLabelAccent = ORG_ACCENTS_ON_DARK[org.slug] ?? '#f87171';
                   return (
                     <article
                       key={org.slug}
@@ -1352,7 +1434,10 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       <div className="mt-5 grid gap-4 sm:grid-cols-2">
                         {org.campaigns.map((campaign) => (
                           <article key={campaign.id} className="uprf-campaign-item">
-                            <p className="uprf-campaign-item-label" style={{ color: accent }}>
+                            <p
+                              className="uprf-campaign-item-label"
+                              style={{ color: darkLabelAccent }}
+                            >
                               {campaign.categoryLabel}
                             </p>
                             <h4>{campaign.title}</h4>
@@ -1634,6 +1719,10 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           <a
                             key={`ticker-${index}-${post.id}`}
                             href={`#post-${post.id}`}
+                            onClick={(e) => {
+                              e.preventDefault();
+                              openNewsArticle(post.id);
+                            }}
                             className="uprf-news-ticker-item"
                           >
                             <span className="uprf-news-ticker-category">
@@ -1656,7 +1745,6 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                   ) : (
                     <div className="uprf-editorial-post-grid">
                       {uprfVisiblePosts.map((post) => {
-                        const isExpanded = expandedPostId === post.id;
                         return (
                           <article
                             key={post.id}
@@ -1664,65 +1752,85 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             className="uprf-editorial-post-card overflow-hidden rounded-xl border border-slate-200 bg-white"
                           >
                             {post.imageUrl && (
-                              <img
-                                src={post.imageUrl}
-                                alt={post.title}
-                                className="h-48 w-full object-cover"
-                                loading="lazy"
-                                referrerPolicy="no-referrer"
-                              />
+                              <button
+                                type="button"
+                                onClick={() => openNewsArticle(post.id)}
+                                className="block w-full overflow-hidden text-left focus-visible:outline-none"
+                                aria-label={post.title}
+                              >
+                                <img
+                                  src={post.imageUrl}
+                                  alt={post.title}
+                                  className="h-48 w-full object-cover"
+                                  loading="lazy"
+                                  referrerPolicy="no-referrer"
+                                />
+                              </button>
                             )}
-                            <div className="space-y-3 p-5">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <p className="text-xs font-semibold uppercase text-[#B91C1C]">
-                                  {trCategory(post.category)}
-                                </p>
-                                {post.featured && (
-                                  <span className="uprf-post-flag uprf-post-flag--featured">
-                                    ★ {tr('newsFeatured')}
-                                  </span>
-                                )}
-                                {post.sourceLabel && (
-                                  <a
-                                    className="uprf-post-flag uprf-post-flag--source"
-                                    href={post.sourceUrl || undefined}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                            <div className="flex flex-col justify-between space-y-3 p-5">
+                              <div className="space-y-3">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#B91C1C]">
+                                  <span>{trCategory(post.category)}</span>
+                                  {post.featured && (
+                                    <>
+                                      <span className="text-slate-300" aria-hidden="true">·</span>
+                                      <span className="text-amber-800">{tr('newsFeatured')}</span>
+                                    </>
+                                  )}
+                                  {post.sourceLabel && (
+                                    <>
+                                      <span className="text-slate-300" aria-hidden="true">·</span>
+                                      {post.sourceUrl ? (
+                                        <a
+                                          className="inline-flex items-center gap-1 text-slate-600 hover:text-[#B91C1C]"
+                                          href={post.sourceUrl}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                        >
+                                          <Share2 className="h-3 w-3" aria-hidden="true" />
+                                          <span>{post.sourceLabel}</span>
+                                        </a>
+                                      ) : (
+                                        <span className="inline-flex items-center gap-1 text-slate-600">
+                                          <Share2 className="h-3 w-3" aria-hidden="true" />
+                                          <span>{post.sourceLabel}</span>
+                                        </span>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                                <h3 className="text-lg font-bold text-slate-900">
+                                  <button
+                                    type="button"
+                                    onClick={() => openNewsArticle(post.id)}
+                                    className="text-left transition-colors hover:text-[#B91C1C]"
                                   >
-                                    <Share2 className="h-3 w-3" aria-hidden="true" />
-                                    <span>{post.sourceLabel}</span>
-                                  </a>
+                                    {post.title}
+                                  </button>
+                                </h3>
+                                {post.summary && (
+                                  <p className="line-clamp-3 text-sm text-slate-600">{post.summary}</p>
                                 )}
                               </div>
-                              <h3 className="text-lg font-bold text-slate-900">{post.title}</h3>
-                              {post.summary && <p className="text-sm text-slate-600">{post.summary}</p>}
-                              <details
-                                className="uprf-article-details text-sm text-slate-700"
-                                open={isExpanded}
-                                onToggle={(event) => {
-                                  const open = (event.target as HTMLDetailsElement).open;
-                                  if (!open && expandedPostId === post.id) {
-                                    setExpandedPostId(null);
-                                  }
-                                }}
-                              >
-                                <summary className="cursor-pointer font-semibold text-[#1e3a5f]">
-                                  {tr('newsReadMore')}
-                                </summary>
-                                <div className="uprf-article-body mt-4">
-                                  <p className="whitespace-pre-wrap">{post.body}</p>
-                                </div>
-                              </details>
-                              <div className="uprf-article-actions">
+
+                              <div className="uprf-article-actions border-t border-slate-100 pt-3">
                                 <button
                                   type="button"
-                                  onClick={() => setExpandedPostId(isExpanded ? null : post.id)}
+                                  onClick={() => openNewsArticle(post.id)}
+                                  className="uprf-article-read-btn"
                                 >
-                                  {isExpanded ? tr('newsCollapse') : tr('newsReadMore')}
+                                  <span>{tr('newsReadMore')}</span>
+                                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                                 </button>
                                 <button type="button" onClick={() => copyPostLink(post)}>
                                   <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>{tr('newsCopyLink')}</span>
+                                  <span>
+                                    {copiedPostId === post.id
+                                      ? tr('newsLinkCopied')
+                                      : copyErrorPostId === post.id
+                                        ? tr('newsLinkCopyFailed')
+                                        : tr('newsCopyLink')}
+                                  </span>
                                 </button>
                               </div>
                             </div>
@@ -1744,6 +1852,10 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                         <a
                           key={`popular-${post.id}`}
                           href={`#post-${post.id}`}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            openNewsArticle(post.id);
+                          }}
                           className={`uprf-news-popular-card uprf-news-popular-card-${index + 1}`}
                         >
                           {post.imageUrl && (
@@ -1838,7 +1950,15 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           <div className="uprf-event-body">
                             <p className="uprf-event-category">{trCategory(post.category)}</p>
                             <h4>
-                              <a href={`#post-${post.id}`}>{post.title}</a>
+                              <a
+                                href={`#post-${post.id}`}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openNewsArticle(post.id);
+                                }}
+                              >
+                                {post.title}
+                              </a>
                             </h4>
                             {post.summary && <p>{post.summary}</p>}
                           </div>
@@ -1866,7 +1986,15 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           <div className="uprf-event-body">
                             <p className="uprf-event-category">{trCategory(post.category)}</p>
                             <h4>
-                              <a href={`#post-${post.id}`}>{post.title}</a>
+                              <a
+                                href={`#post-${post.id}`}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openNewsArticle(post.id);
+                                }}
+                              >
+                                {post.title}
+                              </a>
                             </h4>
                             {post.summary && <p>{post.summary}</p>}
                           </div>
@@ -2300,36 +2428,57 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                     {contact.socialHeading}
                   </h3>
                   <div className="mt-3 divide-y divide-zinc-100">
-                    {contact.socialLinks.map((soc) => (
-                      <div key={soc.id} className="py-3 first:pt-1 last:pb-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-                            {soc.id === 'website' ? (
-                              <Globe
-                                className="h-3.5 w-3.5 text-[#B91C1C]"
-                                aria-hidden="true"
-                              />
-                            ) : (
-                              <Share2
-                                className="h-3.5 w-3.5 text-[#B91C1C]"
-                                aria-hidden="true"
-                              />
+                    {contact.socialLinks.map((soc) => {
+                      const validHref = soc.href && /^https?:\/\//i.test(soc.href.trim()) ? soc.href.trim() : undefined;
+                      return (
+                        <div key={soc.id} className="py-3 first:pt-1 last:pb-1">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
+                              {soc.id === 'website' ? (
+                                <Globe
+                                  className="h-3.5 w-3.5 text-[#B91C1C]"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Share2
+                                  className="h-3.5 w-3.5 text-[#B91C1C]"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              {soc.label}
+                            </span>
+                            {validHref && (
+                              <a
+                                href={validHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                aria-label={soc.label}
+                                className="text-zinc-500 hover:text-[#B91C1C]"
+                              >
+                                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                              </a>
                             )}
-                            {soc.label}
-                          </span>
-                          <ExternalLink
-                            className="h-3.5 w-3.5 text-zinc-400"
-                            aria-hidden="true"
-                          />
+                          </div>
+                          {validHref ? (
+                            <a
+                              href={validHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-1 inline-block text-sm font-medium text-zinc-900 hover:text-[#B91C1C] hover:underline break-words"
+                            >
+                              {soc.value}
+                            </a>
+                          ) : (
+                            <p className="mt-1 text-sm font-medium text-zinc-900 break-words">
+                              {soc.value}
+                            </p>
+                          )}
+                          <p className="mt-0.5 text-xs text-zinc-500">
+                            {soc.placeholderNote}
+                          </p>
                         </div>
-                        <p className="mt-1 text-sm font-medium text-zinc-900 break-words">
-                          {soc.value}
-                        </p>
-                        <p className="mt-0.5 text-xs text-zinc-500">
-                          {soc.placeholderNote}
-                        </p>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -2597,7 +2746,15 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           <div className="uprf-event-body">
                             <p className="uprf-event-category">{trCategory(post.category)}</p>
                             <h4>
-                              <a href={`#post-${post.id}`}>{post.title}</a>
+                              <a
+                                href={`#post-${post.id}`}
+                                onClick={(e) => {
+                                  e.preventDefault();
+                                  openNewsArticle(post.id);
+                                }}
+                              >
+                                {post.title}
+                              </a>
                             </h4>
                             {post.summary && <p>{post.summary}</p>}
                           </div>
@@ -2610,6 +2767,18 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
             </div>
           </section>
         </div>
+      )}
+
+      {activeReadingPost && (
+        <NewsArticleReader
+          post={activeReadingPost}
+          allPosts={publishedPosts}
+          onClose={closeNewsArticle}
+          onSelectPost={openNewsArticle}
+          onCopyLink={copyPostLink}
+          copiedPostId={copiedPostId}
+          copyErrorPostId={copyErrorPostId}
+        />
       )}
     </PublicSiteShell>
   );

@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   CheckCircle2,
   KeyRound,
@@ -213,20 +213,21 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
   } | null>(null);
 
   // District Access Editor Draft State synced with inspectedMember
-  const [draftForKey, setDraftForKey] = useState<string>('');
   const [draftMode, setDraftMode] = useState<DistrictAccessMode>('all');
   const [draftDistricts, setDraftDistricts] = useState<string[]>([]);
   const [draftCaseIds, setDraftCaseIds] = useState<string[]>([]);
   const [districtSaving, setDistrictSaving] = useState(false);
   const [districtSavedNote, setDistrictSavedNote] = useState(false);
+  const [districtError, setDistrictError] = useState('');
 
-  if (inspectedMember && draftForKey !== inspectedMember.key) {
-    setDraftForKey(inspectedMember.key);
+  useEffect(() => {
+    if (!inspectedMember) return;
     setDraftMode(inspectedMember.districtAccessMode);
     setDraftDistricts(inspectedMember.allowedDistricts);
     setDraftCaseIds(inspectedMember.allowedCaseIds);
     setDistrictSavedNote(false);
-  }
+    setDistrictError('');
+  }, [inspectedMember]);
 
   // User Activity History Filters
   const [historyActorFilter, setHistoryActorFilter] = useState<string>('all');
@@ -362,6 +363,7 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
     if (!inspectedMember || !canManageUsers) return;
     setDistrictSaving(true);
     setDistrictSavedNote(false);
+    setDistrictError('');
     try {
       await onUpdateDistrictAccess(
         inspectedMember,
@@ -370,8 +372,24 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
         draftMode === 'selected_cases' ? draftCaseIds : []
       );
       setDistrictSavedNote(true);
+    } catch (err) {
+      setDistrictError(
+        err instanceof Error ? err.message : 'Failed to update district access.'
+      );
     } finally {
       setDistrictSaving(false);
+    }
+  };
+
+  const runSafeUserAction = async (fn: () => Promise<void>) => {
+    setFormFeedback(null);
+    try {
+      await fn();
+    } catch (err) {
+      setFormFeedback({
+        type: 'error',
+        message: err instanceof Error ? err.message : 'Failed to update staff account.',
+      });
     }
   };
 
@@ -894,9 +912,11 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
                     }
                     value={inspectedMember.role}
                     onChange={(e) =>
-                      void onChangeUserRole(
-                        inspectedMember,
-                        e.target.value as UserRole
+                      void runSafeUserAction(() =>
+                        onChangeUserRole(
+                          inspectedMember,
+                          e.target.value as UserRole
+                        )
                       )
                     }
                     className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-2.5 text-xs font-medium disabled:bg-slate-100"
@@ -919,7 +939,9 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
                       inspectedMember.linkedUid === currentUser?.uid ||
                       (inspectedMember.role === 'super_admin' && !isSuperAdminActor)
                     }
-                    onClick={() => void onToggleUserActive(inspectedMember)}
+                    onClick={() =>
+                      void runSafeUserAction(() => onToggleUserActive(inspectedMember))
+                    }
                     className={`min-h-[38px] rounded-lg border px-3 text-xs font-medium disabled:opacity-50 ${
                       inspectedMember.active
                         ? 'border-red-200 bg-white text-red-700 hover:bg-red-50'
@@ -949,7 +971,9 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
                       onClick={() => {
                         const preset = ROLE_PRESETS[inspectedMember.role];
                         if (preset) {
-                          void onChangeUserRole(inspectedMember, inspectedMember.role);
+                          void runSafeUserAction(() =>
+                            onChangeUserRole(inspectedMember, inspectedMember.role)
+                          );
                         }
                       }}
                       className="text-[11px] font-medium text-[#1e3a5f] hover:underline"
@@ -982,7 +1006,9 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
                           disabled={lockedByAdminRule}
                           checked={enabled}
                           onChange={() =>
-                            void onToggleUserPermission(inspectedMember, perm)
+                            void runSafeUserAction(() =>
+                              onToggleUserPermission(inspectedMember, perm)
+                            )
                           }
                           className="h-4 w-4 rounded border-slate-300 text-[#1e3a5f]"
                         />
@@ -1006,6 +1032,11 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
                   {districtSavedNote && (
                     <span className="text-[11px] font-medium text-emerald-700">
                       {lang === 'ne' ? 'सुरक्षित गरियो' : 'Saved to Firestore'}
+                    </span>
+                  )}
+                  {districtError && (
+                    <span className="text-[11px] font-medium text-red-700">
+                      {districtError}
                     </span>
                   )}
                 </div>

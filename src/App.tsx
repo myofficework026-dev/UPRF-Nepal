@@ -1218,7 +1218,12 @@ export default function App() {
     auditEntityType: 'rbac_policy' | 'staff_user',
     auditSummary: string
   ) => {
-    if (!currentUser || !firebaseUser || !canManageUsers || !isOnline) return;
+    if (!currentUser || !firebaseUser || !canManageUsers) {
+      throw new Error('You do not have permission to update staff accounts.');
+    }
+    if (!isOnline) {
+      throw new Error('Staff role and access updates require an online connection.');
+    }
 
     const nextRole = updates.role ?? member.role;
     const nextPermissions = updates.permissions ?? member.permissions;
@@ -1783,6 +1788,7 @@ export default function App() {
 
           {activeNav === 'cases' && selectedCase && (
             <CaseDetailView
+              key={selectedCase.id}
               victimCase={selectedCase}
               state={scopedState}
               currentUser={currentUser}
@@ -1842,7 +1848,9 @@ export default function App() {
       {/* Mobile Fixed Bottom Thumb-Zone Navigation (64px) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden"
+        className={`fixed bottom-0 left-0 right-0 z-40 grid h-16 ${
+          navItems.length >= 5 ? 'grid-cols-5' : 'grid-cols-4'
+        } border-t border-slate-200 bg-white/95 backdrop-blur-md lg:hidden`}
       >
         {navItems.map((item) => {
           const Icon = item.icon;
