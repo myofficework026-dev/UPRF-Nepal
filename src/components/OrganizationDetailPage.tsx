@@ -4,6 +4,7 @@ import type {
   ConstituentOrganization,
   OrganizationSlug,
 } from '../data/organizationsContent';
+import { sanitizeSafeUrl } from '../services/cmsMedia';
 import { EditorialMediaFrame } from './EditorialMediaFrame';
 
 interface OrganizationDetailPageProps {
@@ -22,6 +23,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
   const otherOrganizations = organizations.filter(
     (item) => item.slug !== organization.slug
   );
+  const safeFacebookUrl = sanitizeSafeUrl(organization.facebookUrl, '#top');
 
   return (
     <div>
@@ -84,10 +86,10 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
 
             <div className="mt-7 flex flex-wrap items-center gap-4">
               <a
-                href={organization.facebookUrl}
+                href={safeFacebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
+                className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
               >
                 <span>आधिकारिक Facebook पेज</span>
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -95,7 +97,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
 
               <a
                 href="#org-campaigns"
-                className="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-5 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white whitespace-nowrap"
+                className="uprf-btn-secondary inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-5 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white whitespace-nowrap"
               >
                 गतिविधि र अभियान
               </a>
@@ -104,7 +106,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
             <p className="mt-4 text-xs text-zinc-500">
               आधिकारिक Facebook लिङ्क:{' '}
               <a
-                href={organization.facebookUrl}
+                href={safeFacebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-mono text-zinc-700 underline underline-offset-2 hover:text-[#B91C1C] break-all"
@@ -251,10 +253,10 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
 
                 <div className="mt-6">
                   <a
-                    href={organization.facebookUrl}
+                    href={safeFacebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B]"
+                    className="uprf-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B]"
                   >
                     <span>आधिकारिक Facebook पेज</span>
                     <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -300,7 +302,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                   </button>
                   <a
-                    href={other.facebookUrl}
+                    href={sanitizeSafeUrl(other.facebookUrl, '#top')}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C] hover:underline"

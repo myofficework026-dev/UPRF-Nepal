@@ -2850,6 +2850,176 @@
   transform: scale(1.12) rotate(-3deg);
 }
 
+/* ---- Live CMS Theme Engine Overrides (.uprf-public-site) ------------ */
+.uprf-public-site {
+  background-color: var(--uprf-bg, #ffffff);
+  color: var(--uprf-text, #09090b);
+  font-family: var(--uprf-font-body, 'DM Sans', 'Noto Sans Devanagari', sans-serif);
+  font-size: var(--uprf-body-size, 16px);
+  line-height: var(--uprf-line-height, 1.7);
+}
+
+.uprf-public-site h1,
+.uprf-public-site h2,
+.uprf-public-site h3,
+.uprf-public-site h4,
+.uprf-public-site .font-display,
+.uprf-public-site .uprf-section-subheading,
+.uprf-public-site .uprf-manifesto-body {
+  font-family: var(--uprf-font-heading, 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif);
+}
+
+.uprf-public-site h1 {
+  font-size: calc(clamp(1.75rem, 3.2vw, 2.75rem) * var(--uprf-heading-scale, 1));
+}
+
+.uprf-public-site h2 {
+  font-size: calc(clamp(1.4rem, 2.4vw, 2rem) * var(--uprf-heading-scale, 1));
+}
+
+.uprf-public-site .bg-white:not(input):not(select):not(textarea) {
+  background-color: var(--uprf-bg, #ffffff);
+}
+
+.uprf-public-site .bg-zinc-50:not(input):not(select):not(textarea) {
+  background-color: var(--uprf-surface, #fafafa);
+}
+
+/* Keep intentional dark editorial bands legible regardless of page bg */
+.uprf-public-site #objectives,
+.uprf-public-site #campaigns,
+.uprf-public-site #highlights,
+.uprf-public-site #join {
+  color: #f4f4f5;
+}
+
+.uprf-public-site header.uprf-smart-header,
+.uprf-public-site .uprf-tier-brand {
+  background: var(--uprf-primary, #c20000);
+}
+
+.uprf-public-site .uprf-tier-slogan,
+.uprf-public-site .uprf-tier-nav,
+.uprf-public-site .uprf-tier-searchbar {
+  background: var(--uprf-primary-dark, #9f0000);
+}
+
+.uprf-public-site .uprf-subnav {
+  background: color-mix(in srgb, var(--uprf-primary-dark, #7f0000) 82%, #000000);
+}
+
+.uprf-public-site .uprf-center-title-ne,
+.uprf-public-site .uprf-kicker--ondark,
+.uprf-public-site .uprf-kicker--gold,
+.uprf-public-site .uprf-stat-value,
+.uprf-public-site .uprf-marquee-group em,
+.uprf-public-site .uprf-manifesto-kicker {
+  color: var(--uprf-accent, #fde047);
+}
+
+.uprf-public-site .uprf-kicker,
+.uprf-public-site .uprf-principle-number,
+.uprf-public-site .uprf-pub-btn {
+  color: var(--uprf-primary, #b91c1c);
+}
+
+.uprf-public-site .uprf-site-footer {
+  border-top-color: var(--uprf-primary, #c20000);
+}
+
+.uprf-public-site .uprf-scroll-progress-bar {
+  background: linear-gradient(
+    90deg,
+    var(--uprf-primary-dark, #991b1b) 0%,
+    var(--uprf-primary, #dc2626) 55%,
+    var(--uprf-accent, #fde047) 100%
+  );
+}
+
+.uprf-public-site .uprf-back-top,
+.uprf-public-site .uprf-btn-primary,
+.uprf-public-site .uprf-pub-btn--primary,
+.uprf-public-site .uprf-article-actions button.uprf-article-read-btn {
+  background-color: var(--uprf-primary, #b91c1c);
+  border-color: var(--uprf-primary, #b91c1c);
+  color: #ffffff;
+}
+
+.uprf-public-site .uprf-back-top:hover,
+.uprf-public-site .uprf-btn-primary:hover,
+.uprf-public-site .uprf-pub-btn--primary:hover,
+.uprf-public-site .uprf-article-actions button.uprf-article-read-btn:hover {
+  background-color: var(--uprf-primary-dark, #991b1b);
+  border-color: var(--uprf-primary-dark, #991b1b);
+  color: #ffffff;
+}
+
+.uprf-public-site .uprf-btn-primary,
+.uprf-public-site .uprf-btn-secondary,
+.uprf-public-site .uprf-pub-btn,
+.uprf-public-site .uprf-cta-btn,
+.uprf-public-site .uprf-campaign-org-btn,
+.uprf-public-site .uprf-editorial-post-card,
+.uprf-public-site .uprf-publication-card,
+.uprf-public-site .uprf-gallery-card,
+.uprf-public-site .uprf-directory-card,
+.uprf-public-site .uprf-org-card {
+  border-radius: var(--uprf-radius, 0.625rem);
+}
+
+/* Button style presets */
+.uprf-public-site[data-btn-style='pill'] .uprf-btn-primary,
+.uprf-public-site[data-btn-style='pill'] .uprf-btn-secondary,
+.uprf-public-site[data-btn-style='pill'] .uprf-pub-btn,
+.uprf-public-site[data-btn-style='pill'] .uprf-cta-btn,
+.uprf-public-site[data-btn-style='pill'] .uprf-campaign-org-btn,
+.uprf-public-site[data-btn-style='pill'] .uprf-article-actions button {
+  border-radius: 9999px;
+}
+
+.uprf-public-site[data-btn-style='outline'] .uprf-btn-primary,
+.uprf-public-site[data-btn-style='outline'] .uprf-pub-btn--primary {
+  background-color: transparent;
+  color: var(--uprf-primary, #b91c1c);
+  border: 2px solid var(--uprf-primary, #b91c1c);
+}
+
+.uprf-public-site[data-btn-style='outline'] .uprf-btn-primary:hover,
+.uprf-public-site[data-btn-style='outline'] .uprf-pub-btn--primary:hover {
+  background-color: var(--uprf-primary, #b91c1c);
+  color: #ffffff;
+}
+
+/* Card style presets */
+.uprf-public-site[data-card-style='elevated'] .uprf-editorial-post-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-publication-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-gallery-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-directory-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-principle-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-statement-card {
+  border-color: transparent;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.09);
+}
+
+.uprf-public-site[data-card-style='flat'] .uprf-editorial-post-card,
+.uprf-public-site[data-card-style='flat'] .uprf-publication-card,
+.uprf-public-site[data-card-style='flat'] .uprf-gallery-card,
+.uprf-public-site[data-card-style='flat'] .uprf-directory-card,
+.uprf-public-site[data-card-style='flat'] .uprf-org-card {
+  box-shadow: none;
+}
+
+/* Section spacing presets */
+.uprf-public-site[data-spacing='compact'] #top > section {
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+}
+
+.uprf-public-site[data-spacing='spacious'] #top > section {
+  padding-top: 5.5rem;
+  padding-bottom: 5.5rem;
+}
+
 /* ---- Reduced Motion Accessibility ----------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -1,21 +1,29 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Languages, Lock, Menu, Search, X } from "lucide-react";
-import { HOMEPAGE_CONTENT } from "../data/homepageContent";
+import {
+  HOMEPAGE_CONTENT,
+  type HomepageContentConfig,
+} from "../data/homepageContent";
 import {
   CONSTITUENT_ORGANIZATIONS,
+  type ConstituentOrganization,
   type OrganizationSlug,
 } from "../data/organizationsContent";
 import {
-  usePublicLang,
-} from "./PublicLangContext";
-import {
-  BackToTopButton,
-  ScrollProgressBar,
-} from "./ScrollEffects";
+  DEFAULT_SITE_THEME,
+  getPublicThemeCssVars,
+  type SiteThemeConfig,
+} from "../data/siteTheme";
+import { sanitizeSafeUrl } from "../services/cmsMedia";
+import { usePublicLang } from "./PublicLangContext";
+import { BackToTopButton, ScrollProgressBar } from "./ScrollEffects";
 
 interface PublicSiteShellProps {
   activeOrgSlug: OrganizationSlug | null;
+  homepage?: HomepageContentConfig;
+  organizations?: ConstituentOrganization[];
+  theme?: SiteThemeConfig;
   onNavigateHomeSection: (sectionId?: string) => void;
   onSelectOrganization: (slug: OrganizationSlug) => void;
   onOpenStaffAccess: () => void;
@@ -23,11 +31,6 @@ interface PublicSiteShellProps {
   children: React.ReactNode;
 }
 
-/**
- * Secondary "section strip" shown under the crimson bar so every public
- * section stays reachable without overflowing the primary desktop nav.
- * Rendered as a horizontally scrollable row on small screens.
- */
 type SubnavKey =
   | "navHome"
   | "navAbout"
@@ -87,7 +90,9 @@ const ORG_ACCENTS: Record<
 };
 
 const ShellInner: React.FC<PublicSiteShellProps> = ({
-  activeOrgSlug,
+  homepage,
+  organizations,
+  theme,
   onNavigateHomeSection,
   onSelectOrganization,
   onOpenStaffAccess,
@@ -128,11 +133,38 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   const dropdownRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
 
-  const { organization, footer } = HOMEPAGE_CONTENT;
+  const activeHomepage = homepage ?? HOMEPAGE_CONTENT;
+  const activeOrgs =
+    organizations && organizations.length > 0
+      ? organizations
+      : CONSTITUENT_ORGANIZATIONS;
+  const activeTheme = theme ?? DEFAULT_SITE_THEME;
+  const themeVars = useMemo(
+    () => getPublicThemeCssVars(activeTheme),
+    [activeTheme]
+  );
+
+  const hiddenSet = useMemo(
+    () => new Set(activeTheme.hiddenSections ?? []),
+    [activeTheme.hiddenSections]
+  );
+  const visibleSubnav = useMemo(
+    () => SUBNAV_SECTIONS.filter((item) => !hiddenSet.has(item.id)),
+    [hiddenSet]
+  );
+
+  const { organization, navigation, footer } = activeHomepage;
+  const logoUrl = sanitizeSafeUrl(
+    organization.logoSrc,
+    HOMEPAGE_CONTENT.organization.logoSrc
+  );
 
   useEffect(() => {
     const handlePointerDown = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+      if (
+        dropdownRef.current &&
+        !dropdownRef.current.contains(e.target as Node)
+      ) {
         setDesktopDropdownOpen(false);
       }
     };
@@ -151,7 +183,6 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
     };
   }, []);
 
-  // Lock page scroll while the mobile drawer is open.
   useEffect(() => {
     document.body.style.overflow = mobileMenuOpen ? "hidden" : "";
     return () => {
@@ -196,14 +227,24 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
     }
   };
 
+  const navAboutLabel = lang === "en" ? tr("navAbout") : navigation.about || tr("navAbout");
+  const navOrgsLabel = tr("navOrgs");
+  const navContactLabel = lang === "en" ? tr("navContact") : navigation.contact || tr("navContact");
+
   return (
-    <div className="uprf-public-site min-h-screen bg-white text-zinc-900">
-      {/* Fixed scroll widgets — portalled to <body> inside the components */}
+    <div
+      className="uprf-public-site min-h-screen"
+      style={themeVars}
+      data-btn-style={activeTheme.buttonStyle}
+      data-card-style={activeTheme.cardStyle}
+      data-spacing={activeTheme.sectionSpacing}
+      data-radius={activeTheme.borderRadius}
+    >
       <ScrollProgressBar />
       <BackToTopButton />
 
       <header className="uprf-smart-header">
-        {/* Tier 1: Slogan Strip — slogan, language toggle, discreet staff entry */}
+        {/* Tier 1: Slogan Strip */}
         <div className="uprf-tier-slogan">
           <div className="uprf-tier-slogan-inner">
             <span>{tr("slogan")}</span>
@@ -238,7 +279,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               className="uprf-center-brand-btn"
             >
               <span className="uprf-center-logo-wrap">
-                <img src="/images/uprf-nepal-logo.png" alt="UPRF Nepal Logo" />
+                <img src={logoUrl} alt={`${organization.shortMark} Logo`} />
               </span>
               <span className="uprf-center-titles">
                 <span className="uprf-center-title-ne">
@@ -252,21 +293,41 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
           </div>
         </div>
 
-        {/* Tier 3: Crimson Navigation Bar */}
+        {/* Tier 3: Primary Navigation Bar */}
         <div className="uprf-tier-nav">
           <div className="uprf-tier-nav-inner">
             <div className="flex items-center gap-3 min-w-0">
-              <button type="button" onClick={() => handleNavSection("top")} aria-label={tr("navHome")} className="shrink-0">
-                <img src="/images/uprf-nepal-logo.png" alt="" className="uprf-nav-mini-logo" />
+              <button
+                type="button"
+                onClick={() => handleNavSection("top")}
+                aria-label={tr("navHome")}
+                className="shrink-0"
+              >
+                <img src={logoUrl} alt="" className="uprf-nav-mini-logo" />
               </button>
 
-              <nav aria-label="मुख्य नेभिगेसन" className="hidden lg:flex uprf-nav-links">
-                <button type="button" onClick={() => handleNavSection("about")} className="uprf-nav-link">
-                  {tr("navAbout")}
-                </button>
-                <button type="button" onClick={() => handleNavSection("public-updates")} className="uprf-nav-link">
-                  {tr("navNews")}
-                </button>
+              <nav
+                aria-label="मुख्य नेभिगेसन"
+                className="hidden lg:flex uprf-nav-links"
+              >
+                {!hiddenSet.has("about") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("about")}
+                    className="uprf-nav-link"
+                  >
+                    {navAboutLabel}
+                  </button>
+                )}
+                {!hiddenSet.has("public-updates") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("public-updates")}
+                    className="uprf-nav-link"
+                  >
+                    {tr("navNews")}
+                  </button>
+                )}
 
                 {/* संगठन Dropdown */}
                 <div ref={dropdownRef} className="relative">
@@ -275,20 +336,30 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                     onClick={() => setDesktopDropdownOpen((prev) => !prev)}
                     className="uprf-nav-link"
                   >
-                    <span>{tr("navOrgs")}</span>
+                    <span>{navOrgsLabel}</span>
                     <ChevronDown className="h-3.5 w-3.5" />
                   </button>
                   {desktopDropdownOpen && (
-                    <div className="absolute left-0 top-full z-50 mt-1.5 w-[380px] max-w-[calc(100vw-2rem)] rounded-lg border border-gray-300 bg-white p-3 shadow-xl"
-                      style={{ backgroundColor: "#ffffff", color: "#111827", opacity: 1 }} >
+                    <div
+                      className="absolute left-0 top-full z-50 mt-1.5 w-[380px] max-w-[calc(100vw-2rem)] rounded-lg border border-gray-300 bg-white p-3 shadow-xl"
+                      style={{
+                        backgroundColor: "#ffffff",
+                        color: "#111827",
+                        opacity: 1,
+                      }}
+                    >
                       <div className="px-3 py-1.5 border-b border-zinc-100">
                         <p className="text-[11px] font-semibold text-zinc-500">
                           {tr("navOrgsHint")}
                         </p>
                       </div>
                       <div className="mt-2 space-y-2">
-                        {CONSTITUENT_ORGANIZATIONS.map((org) => {
-                          const color = ORG_ACCENTS[org.slug];
+                        {activeOrgs.map((org) => {
+                          const color = ORG_ACCENTS[org.slug] ?? {
+                            color: "#991b1b",
+                            background: "#fef2f2",
+                            badge: "bg-red-100 text-red-700 ring-red-200",
+                          };
                           return (
                             <button
                               key={org.slug}
@@ -300,17 +371,29 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                                 backgroundColor: color.background,
                               }}
                             >
-                              <span className={`uprf-org-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ring-1 ${color.badge}`}>
-                                {org.slug === "meter-byaj-andolan" ? "मि" :
-                                 org.slug === "bittiya-shoshan-andolan" ? "वि" :
-                                 org.slug === "bhumi-adhikar-andolan" ? "भू" : "PF"}
+                              <span
+                                className={`uprf-org-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ring-1 ${color.badge}`}
+                              >
+                                {org.slug === "meter-byaj-andolan"
+                                  ? "मि"
+                                  : org.slug === "bittiya-shoshan-andolan"
+                                    ? "वि"
+                                    : org.slug === "bhumi-adhikar-andolan"
+                                      ? "भू"
+                                      : "PF"}
                               </span>
                               <span
                                 className="uprf-org-name text-sm font-bold leading-6"
-                                style={{ color: color.color, display: "block", opacity: 1 }}
+                                style={{
+                                  color: color.color,
+                                  display: "block",
+                                  opacity: 1,
+                                }}
                               >
                                 {org.name}
-                                <span className="uprf-org-subtitle">{org.englishSubtitle}</span>
+                                <span className="uprf-org-subtitle">
+                                  {org.englishSubtitle}
+                                </span>
                               </span>
                             </button>
                           );
@@ -320,23 +403,52 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   )}
                 </div>
 
-                <button type="button" onClick={() => handleNavSection("ideology")} className="uprf-nav-link">
-                  {tr("navIdeology")}
-                </button>
-                <button type="button" onClick={() => handleNavSection("publications")} className="uprf-nav-link">
-                  {tr("navPublications")}
-                </button>
-                <button type="button" onClick={() => handleNavSection("contact")} className="uprf-nav-link">
-                  {tr("navContact")}
-                </button>
+                {!hiddenSet.has("ideology") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("ideology")}
+                    className="uprf-nav-link"
+                  >
+                    {tr("navIdeology")}
+                  </button>
+                )}
+                {!hiddenSet.has("publications") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("publications")}
+                    className="uprf-nav-link"
+                  >
+                    {tr("navPublications")}
+                  </button>
+                )}
+                {!hiddenSet.has("contact") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("contact")}
+                    className="uprf-nav-link"
+                  >
+                    {navContactLabel}
+                  </button>
+                )}
               </nav>
             </div>
 
             <div className="uprf-nav-actions">
-              <button type="button" onClick={() => handleNavSection("membership")} className="uprf-nav-outline-btn hidden sm:inline-flex">
-                {tr("navMembership")}
-              </button>
-              <button type="button" onClick={() => setSearchBarOpen((prev) => !prev)} className="uprf-nav-search-btn" aria-label={tr("searchButton")}>
+              {!hiddenSet.has("membership") && (
+                <button
+                  type="button"
+                  onClick={() => handleNavSection("membership")}
+                  className="uprf-nav-outline-btn hidden sm:inline-flex"
+                >
+                  {tr("navMembership")}
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setSearchBarOpen((prev) => !prev)}
+                className="uprf-nav-search-btn"
+                aria-label={tr("searchButton")}
+              >
                 <Search className="h-4 w-4" />
               </button>
               <button
@@ -346,14 +458,21 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                 aria-label={mobileMenuOpen ? tr("menuClose") : tr("menuOpen")}
                 aria-expanded={mobileMenuOpen}
               >
-                {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {mobileMenuOpen ? (
+                  <X className="h-5 w-5" />
+                ) : (
+                  <Menu className="h-5 w-5" />
+                )}
               </button>
             </div>
           </div>
 
           {searchBarOpen && (
-            <div className="border-t border-white/15 bg-[#8f0000] px-4 py-2.5">
-              <form onSubmit={handleQuickSearchSubmit} className="mx-auto flex max-w-2xl items-center gap-2">
+            <div className="uprf-tier-searchbar border-t border-white/15 px-4 py-2.5">
+              <form
+                onSubmit={handleQuickSearchSubmit}
+                className="mx-auto flex max-w-2xl items-center gap-2"
+              >
                 <input
                   ref={searchInputRef}
                   type="search"
@@ -362,17 +481,20 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   placeholder={tr("searchPlaceholder")}
                   className="uprf-header-search-input h-9 w-full rounded bg-white px-3 text-sm text-zinc-900"
                 />
-                <button type="submit" className="h-9 shrink-0 rounded bg-zinc-950 px-4 text-xs font-semibold text-white">
+                <button
+                  type="submit"
+                  className="h-9 shrink-0 rounded bg-zinc-950 px-4 text-xs font-semibold text-white"
+                >
                   {tr("searchButton")}
                 </button>
               </form>
             </div>
           )}
 
-          {/* Section strip: every public section, one tap/scroll away */}
+          {/* Section strip */}
           <nav aria-label="सार्वजनिक खण्डहरू" className="uprf-subnav lg:block">
             <div className="uprf-subnav-inner">
-              {SUBNAV_SECTIONS.map((item) => (
+              {visibleSubnav.map((item) => (
                 <button
                   key={item.id}
                   type="button"
@@ -384,120 +506,140 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               ))}
             </div>
           </nav>
-
-          {/* Mobile drawer: full section list + staff access, ~half screen.
-              Rendered OUTSIDE <header> — the smart header's transform/
-              will-change makes it a containing block, which would clip a
-              position:fixed drawer to the header's box. */}
         </div>
       </header>
 
-      {/* Mobile drawer: full section list + staff access, ~half screen.
-          Portalled to <body> so no ancestor (page-enter animation keeps a
-          transform) can become a containing block and clip the fixed layer. */}
       {mobileMenuOpen &&
         createPortal(
-          <div className="uprf-mobile-drawer-layer lg:hidden">
-          <button
-            type="button"
-            aria-label={tr("menuClose")}
-            className="uprf-mobile-drawer-overlay"
-            onClick={() => setMobileMenuOpen(false)}
-          />
-          <aside className="uprf-mobile-drawer" aria-label={tr("drawerTitle")}>
-            <div className="uprf-mobile-drawer-heading">
-              <div>
-                <p className="text-xs font-semibold tracking-widest text-red-200">{tr("drawerKicker")}</p>
-                <h2 className="mt-1 text-lg font-bold text-white">{tr("drawerTitle")}</h2>
+          <div className="uprf-mobile-drawer-layer lg:hidden" style={themeVars}>
+            <button
+              type="button"
+              aria-label={tr("menuClose")}
+              className="uprf-mobile-drawer-overlay"
+              onClick={() => setMobileMenuOpen(false)}
+            />
+            <aside className="uprf-mobile-drawer" aria-label={tr("drawerTitle")}>
+              <div className="uprf-mobile-drawer-heading">
+                <div>
+                  <p className="text-xs font-semibold tracking-widest text-red-200">
+                    {tr("drawerKicker")}
+                  </p>
+                  <h2 className="mt-1 text-lg font-bold text-white">
+                    {tr("drawerTitle")}
+                  </h2>
+                </div>
+                <button
+                  type="button"
+                  aria-label={tr("menuClose")}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="uprf-mobile-drawer-close"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                aria-label={tr("menuClose")}
-                onClick={() => setMobileMenuOpen(false)}
-                className="uprf-mobile-drawer-close"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className="uprf-mobile-drawer-lang">
-              <button
-                type="button"
-                onClick={toggleLang}
-                className="uprf-lang-toggle uprf-lang-toggle--drawer"
-              >
-                <Languages className="h-3 w-3" aria-hidden="true" />
-                <span>{lang === "ne" ? "English" : "नेपाली"}</span>
-              </button>
-            </div>
-            <nav className="uprf-mobile-drawer-links">
-              <button type="button" onClick={() => handleNavSection("top")}>{tr("navHome")}</button>
-              <button type="button" onClick={() => handleNavSection("about")}>{tr("navAbout")}</button>
-              <button type="button" onClick={() => handleNavSection("objectives")}>{tr("navObjectives")}</button>
-              <button type="button" onClick={() => handleNavSection("ideology")}>{tr("navIdeology")}</button>
-              <button type="button" onClick={() => handleNavSection("public-updates")}>{tr("navNews")}</button>
-              <button type="button" onClick={() => handleNavSection("publications")}>{tr("navPublications")}</button>
-              <button type="button" onClick={() => handleNavSection("campaigns")}>{tr("navCampaigns")}</button>
-              <button type="button" onClick={() => handleNavSection("gallery")}>{tr("navGallery")}</button>
-              <button type="button" onClick={() => handleNavSection("directory")}>{tr("navDirectory")}</button>
-              <button type="button" onClick={() => handleNavSection("events")}>{tr("navEvents")}</button>
-              <button type="button" onClick={() => handleNavSection("public-pages")}>{tr("navDocuments")}</button>
-              <button type="button" onClick={() => handleNavSection("membership")}>{tr("navMembership")}</button>
-              <button type="button" onClick={() => handleNavSection("contact")}>{tr("navContact")}</button>
-              <button type="button" onClick={() => handleNavSection("calendar")}>{tr("navCalendar")}</button>
-              <button
-                type="button"
-                onClick={handleDiscreetLogin}
-                className="uprf-mobile-drawer-staff"
-              >
-                <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>{tr("staffAccess")}</span>
-              </button>
-            </nav>
-            <div className="uprf-mobile-drawer-footer">
-              {tr("drawerFooter")}
-            </div>
-          </aside>
-        </div>,
+              <div className="uprf-mobile-drawer-lang">
+                <button
+                  type="button"
+                  onClick={toggleLang}
+                  className="uprf-lang-toggle uprf-lang-toggle--drawer"
+                >
+                  <Languages className="h-3 w-3" aria-hidden="true" />
+                  <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+                </button>
+              </div>
+              <nav className="uprf-mobile-drawer-links">
+                <button
+                  type="button"
+                  onClick={() => handleNavSection("top")}
+                >
+                  {tr("navHome")}
+                </button>
+                {visibleSubnav.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleNavSection(item.id)}
+                  >
+                    {tr(item.key)}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={handleDiscreetLogin}
+                  className="uprf-mobile-drawer-staff"
+                >
+                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{tr("staffAccess")}</span>
+                </button>
+              </nav>
+              <div className="uprf-mobile-drawer-footer">
+                {tr("drawerFooter")}
+              </div>
+            </aside>
+          </div>,
           document.body
         )}
 
       <main>{children}</main>
 
-      <footer className="border-t-4 border-[#c20000] bg-[#0B0C0F] text-zinc-300">
+      <footer className="uprf-site-footer border-t-4 bg-[#0B0C0F] text-zinc-300">
         <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
             <div className="max-w-md">
               <div className="flex items-center gap-3.5">
-                <img src="/images/uprf-nepal-logo.png" alt="UPRF Nepal" className="uprf-footer-main-logo" />
+                <img
+                  src={logoUrl}
+                  alt={organization.shortMark}
+                  className="uprf-footer-main-logo"
+                />
                 <div>
-                  <p className="font-display text-base font-bold text-white">{tr("footerLine")}</p>
+                  <p className="font-display text-base font-bold text-white">
+                    {lang === "en" ? tr("footerLine") : organization.nameNe}
+                  </p>
                   <p className="text-xs text-zinc-400">{footer.tagline}</p>
                 </div>
               </div>
               <div className="mt-5 flex flex-wrap gap-2">
-                {CONSTITUENT_ORGANIZATIONS.map((org) => (
-                  <a
-                    key={org.slug}
-                    href={org.facebookUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="uprf-footer-org-chip"
-                    title={org.name}
-                  >
-                    {org.shortTag}
-                  </a>
-                ))}
+                {activeOrgs.map((org) => {
+                  const safeFb = sanitizeSafeUrl(org.facebookUrl, "#top");
+                  return (
+                    <a
+                      key={org.slug}
+                      href={safeFb}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="uprf-footer-org-chip"
+                      title={org.name}
+                    >
+                      {org.shortTag}
+                    </a>
+                  );
+                })}
               </div>
             </div>
 
             <div className="uprf-footer-links">
-              {SUBNAV_SECTIONS.filter((s) =>
-                ["about", "ideology", "publications", "directory", "membership", "contact", "calendar"].includes(s.id)
-              ).map((s) => (
-                <button key={s.id} type="button" onClick={() => handleNavSection(s.id)}>
-                  {tr(s.key)}
-                </button>
-              ))}
+              {visibleSubnav
+                .filter((s) =>
+                  [
+                    "about",
+                    "ideology",
+                    "publications",
+                    "directory",
+                    "membership",
+                    "contact",
+                    "calendar",
+                  ].includes(s.id)
+                )
+                .map((s) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => handleNavSection(s.id)}
+                  >
+                    {tr(s.key)}
+                  </button>
+                ))}
             </div>
 
             <p className="text-xs text-zinc-500">{footer.copyright}</p>

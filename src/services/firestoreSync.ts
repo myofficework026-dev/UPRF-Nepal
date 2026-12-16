@@ -49,6 +49,23 @@ function sanitizeId(raw: string): string {
   return cleaned || `id-${Date.now()}`;
 }
 
+function emitListenerError(
+  error: unknown,
+  operationType: OperationType,
+  path: string,
+  onError?: (err: Error) => void
+): void {
+  try {
+    handleFirestoreError(error, operationType, path);
+  } catch (formatted) {
+    if (onError) {
+      onError(formatted instanceof Error ? formatted : new Error(String(formatted)));
+    } else {
+      console.error('Unhandled listener error:', formatted);
+    }
+  }
+}
+
 function clamp(str: string, maxLen: number): string {
   return str.trim().slice(0, maxLen);
 }
@@ -460,7 +477,8 @@ export async function ensureStaffUserProfile(
 export function subscribeToCases(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (cases: VictimCase[]) => void
+  onData: (cases: VictimCase[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const casesRef = collection(db, 'cases');
   const q = isBootstrappedAdmin
@@ -504,7 +522,7 @@ export function subscribeToCases(
       onData(next);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'cases');
+      emitListenerError(error, OperationType.LIST, 'cases', onError);
     }
   );
 }
@@ -512,7 +530,8 @@ export function subscribeToCases(
 export function subscribeToAuditLogs(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (logs: AuditLogEntry[]) => void
+  onData: (logs: AuditLogEntry[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const logsRef = collection(db, 'auditLogs');
   const q = isBootstrappedAdmin
@@ -543,7 +562,7 @@ export function subscribeToAuditLogs(
       onData(next);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'auditLogs');
+      emitListenerError(error, OperationType.LIST, 'auditLogs', onError);
     }
   );
 }
@@ -551,7 +570,8 @@ export function subscribeToAuditLogs(
 export function subscribeToStaffUsers(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (users: StaffUser[]) => void
+  onData: (users: StaffUser[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const usersRef = collection(db, 'staffUsers');
   const q = isBootstrappedAdmin
@@ -567,7 +587,7 @@ export function subscribeToStaffUsers(
       onData(next);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'staffUsers');
+      emitListenerError(error, OperationType.LIST, 'staffUsers', onError);
     }
   );
 }
@@ -575,7 +595,8 @@ export function subscribeToStaffUsers(
 export function subscribeToStaffInvites(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (invites: StaffInvite[]) => void
+  onData: (invites: StaffInvite[]) => void,
+  onError?: (err: Error) => void
 ): Unsubscribe {
   const invitesRef = collection(db, 'staffInvites');
   const q = isBootstrappedAdmin
@@ -615,7 +636,7 @@ export function subscribeToStaffInvites(
       onData(next);
     },
     (error) => {
-      handleFirestoreError(error, OperationType.LIST, 'staffInvites');
+      emitListenerError(error, OperationType.LIST, 'staffInvites', onError);
     }
   );
 }
@@ -630,6 +651,7 @@ export function subscribeToCaseSubcollections(
     onCollaterals: (items: CollateralRecord[]) => void;
     onDocuments: (items: CaseDocument[]) => void;
     onInvestigations: (items: InvestigationNote[]) => void;
+    onError?: (err: Error) => void;
   }
 ): Unsubscribe {
   const makeQuery = (sub: string) => {
@@ -662,7 +684,13 @@ export function subscribeToCaseSubcollections(
           })
         );
       },
-      (err) => handleFirestoreError(err, OperationType.LIST, `cases/${caseId}/lenders`)
+      (err) =>
+        emitListenerError(
+          err,
+          OperationType.LIST,
+          `cases/${caseId}/lenders`,
+          callbacks.onError
+        )
     ),
     onSnapshot(
       makeQuery('transactions'),
@@ -690,7 +718,12 @@ export function subscribeToCaseSubcollections(
         );
       },
       (err) =>
-        handleFirestoreError(err, OperationType.LIST, `cases/${caseId}/transactions`)
+        emitListenerError(
+          err,
+          OperationType.LIST,
+          `cases/${caseId}/transactions`,
+          callbacks.onError
+        )
     ),
     onSnapshot(
       makeQuery('collaterals'),
@@ -718,7 +751,12 @@ export function subscribeToCaseSubcollections(
         );
       },
       (err) =>
-        handleFirestoreError(err, OperationType.LIST, `cases/${caseId}/collaterals`)
+        emitListenerError(
+          err,
+          OperationType.LIST,
+          `cases/${caseId}/collaterals`,
+          callbacks.onError
+        )
     ),
     onSnapshot(
       makeQuery('documents'),
@@ -743,7 +781,12 @@ export function subscribeToCaseSubcollections(
         );
       },
       (err) =>
-        handleFirestoreError(err, OperationType.LIST, `cases/${caseId}/documents`)
+        emitListenerError(
+          err,
+          OperationType.LIST,
+          `cases/${caseId}/documents`,
+          callbacks.onError
+        )
     ),
     onSnapshot(
       makeQuery('investigations'),
@@ -769,10 +812,11 @@ export function subscribeToCaseSubcollections(
         );
       },
       (err) =>
-        handleFirestoreError(
+        emitListenerError(
           err,
           OperationType.LIST,
-          `cases/${caseId}/investigations`
+          `cases/${caseId}/investigations`,
+          callbacks.onError
         )
     ),
   ];

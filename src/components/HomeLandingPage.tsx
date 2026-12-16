@@ -23,7 +23,8 @@ import {
 } from 'lucide-react';
 import { doc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { db } from '../firebase/config';
-import { type ActivityCategory } from '../data/homepageContent';
+import { HOMEPAGE_CONTENT, type ActivityCategory } from '../data/homepageContent';
+import { sanitizeSafeUrl } from '../services/cmsMedia';
 import {
   DEFAULT_PUBLIC_SITE_CONTENT,
   getPublicSiteContent,
@@ -234,10 +235,23 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     };
   }, []);
 
+  const [siteContent, setSiteContent] = useState(DEFAULT_PUBLIC_SITE_CONTENT);
+
+  useEffect(() => {
+    let active = true;
+    getPublicSiteContent().then((content) => {
+      if (active) setSiteContent(content);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     const root = document.getElementById('top');
     if (!root || activeOrgSlug) return;
 
+    const hiddenSet = new Set(siteContent.theme.hiddenSections ?? []);
     const sections = Array.from(root.children).filter(
       (node): node is HTMLElement => node instanceof HTMLElement &&
         node.tagName.toLowerCase() === 'section'
@@ -255,46 +269,47 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
         section.classList.remove('uprf-section-enter');
         void section.offsetWidth;
         section.classList.add('uprf-section-enter');
-        if (id === 'about' && section.nextElementSibling instanceof HTMLElement &&
-            section.nextElementSibling.tagName.toLowerCase() === 'section') {
-          section.nextElementSibling.hidden = false;
+        if (
+          id === 'about' &&
+          section.nextElementSibling instanceof HTMLElement &&
+          section.nextElementSibling.tagName.toLowerCase() === 'section'
+        ) {
+          const nextId =
+            section.nextElementSibling.dataset.sectionId ||
+            section.nextElementSibling.id;
+          if (!nextId || !hiddenSet.has(nextId)) {
+            section.nextElementSibling.hidden = false;
+          }
         }
       }
     };
 
     if (currentPublicPage === 'home') {
-      // Full scrollable landing: hero + every public section in narrative
-      // order (stats → about → … → calendar). Deep links still isolate a
-      // single section.
       sections.forEach((section) => {
-        section.hidden = false;
-        section.classList.add('uprf-section-enter');
+        const secId = section.dataset.sectionId || section.id;
+        const isHidden = Boolean(secId && hiddenSet.has(secId));
+        section.hidden = isHidden;
+        if (!isHidden) {
+          section.classList.add('uprf-section-enter');
+        }
       });
     } else if ((ROUTABLE_SECTIONS as readonly string[]).includes(currentPublicPage)) {
       show(currentPublicPage);
     } else {
       sections.forEach((section) => {
-        section.hidden = false;
-        section.classList.add('uprf-section-enter');
+        const secId = section.dataset.sectionId || section.id;
+        const isHidden = Boolean(secId && hiddenSet.has(secId));
+        section.hidden = isHidden;
+        if (!isHidden) {
+          section.classList.add('uprf-section-enter');
+        }
       });
     }
 
     if (!window.location.hash.startsWith('#post-')) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     }
-  }, [currentPublicPage, activeOrgSlug]);
-
-  const [siteContent, setSiteContent] = useState(DEFAULT_PUBLIC_SITE_CONTENT);
-
-  useEffect(() => {
-    let active = true;
-    getPublicSiteContent().then((content) => {
-      if (active) setSiteContent(content);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
+  }, [currentPublicPage, activeOrgSlug, siteContent.theme.hiddenSections]);
 
   /* ----------------- scroll reveal + hero parallax ----------------- */
   const revealKey = `${currentPublicPage}|${activeOrgSlug ?? ''}|${siteContent.posts.length}|${siteContent.gallery.length}|${siteContent.publications.length}`;
@@ -876,6 +891,9 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   return (
     <PublicSiteShell
       activeOrgSlug={activeOrgSlug}
+      homepage={siteContent.homepage}
+      organizations={siteContent.organizations}
+      theme={siteContent.theme}
       onNavigateHomeSection={handleNavigateHomeSection}
       onSelectOrganization={handleSelectOrgFromView}
       onOpenStaffAccess={onOpenStaffAccess}
@@ -896,12 +914,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       ) : (
         <div id="top">
           {/* 1. Hero Section */}
-          <section className="relative overflow-hidden bg-white">
+          <section data-section-id="hero" className="relative overflow-hidden bg-white">
             <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:px-8 lg:py-20">
               <div className="uprf-hero-stagger flex flex-col justify-center lg:col-span-6">
                 <div className="flex items-center gap-3.5">
                   <img
-                    src={organization.logoSrc}
+                    src={sanitizeSafeUrl(organization.logoSrc, HOMEPAGE_CONTENT.organization.logoSrc)}
                     alt={organization.shortMark}
                     className="h-12 w-12 rounded-xl object-contain shrink-0"
                   />
@@ -936,7 +954,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       e.preventDefault();
                       handleNavigateHomeSection('about');
                     }}
-                    className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
+                    className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
                   >
                     <span>{hero.primaryCta}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -947,7 +965,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       e.preventDefault();
                       handleNavigateHomeSection('contact');
                     }}
-                    className="inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-6 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white whitespace-nowrap"
+                    className="uprf-btn-secondary inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-6 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white whitespace-nowrap"
                   >
                     {hero.secondaryCta}
                   </a>
@@ -956,8 +974,9 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
 
               <div className="lg:col-span-6" data-parallax="0.06">
                 <EditorialMediaFrame
-                  src={organization.heroImageSrc}
+                  src={sanitizeSafeUrl(organization.heroImageSrc, HOMEPAGE_CONTENT.organization.heroImageSrc)}
                   alt={organization.heroImageAlt}
+                  fit={siteContent.theme.heroImageFit}
                   caption="नेपालका आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी जनताको अधिकार, न्याय र मुक्तिको यात्रा।"
                   className="h-full min-h-[280px] sm:min-h-[380px] lg:min-h-[460px] border border-zinc-200"
                 />
@@ -1037,9 +1056,9 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
             <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-14 lg:px-8">
               <div className="uprf-reveal lg:col-span-5" data-reveal="left">
                 <EditorialMediaFrame
-                  src={organization.aboutImageSrc}
+                  src={sanitizeSafeUrl(organization.aboutImageSrc, HOMEPAGE_CONTENT.organization.aboutImageSrc)}
                   alt={organization.aboutImageAlt}
-                  fit="contain"
+                  fit={siteContent.theme.aboutImageFit}
                   className="h-full min-h-[300px] sm:min-h-[360px] border border-zinc-200"
                 />
               </div>
@@ -1227,7 +1246,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                     <div>
                       <div className="uprf-org-card-media aspect-[16/9] w-full overflow-hidden">
                         <img
-                          src={organizationCardImages[org.slug] ?? org.bannerImageSrc}
+                          src={sanitizeSafeUrl(org.bannerImageSrc, organizationCardImages[org.slug] ?? '')}
                           alt={org.bannerImageAlt}
                           referrerPolicy="no-referrer"
                           className="uprf-org-card-image h-full w-full object-contain object-center p-5 sm:p-7"
@@ -1254,14 +1273,14 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       <button
                         type="button"
                         onClick={() => handleSelectOrgFromView(org.slug)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C] whitespace-nowrap"
+                        className="uprf-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C] whitespace-nowrap"
                       >
                         <span>{tr('campaignViewOrg')}</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </button>
 
                       <a
-                        href={org.facebookUrl}
+                        href={sanitizeSafeUrl(org.facebookUrl, '#top')}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] whitespace-nowrap"
@@ -1331,7 +1350,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
               <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-stretch">
                 <div className="lg:col-span-5">
                   <EditorialMediaFrame
-                    src={organization.activitiesImageSrc}
+                    src={sanitizeSafeUrl(organization.activitiesImageSrc, HOMEPAGE_CONTENT.organization.activitiesImageSrc)}
                     alt={organization.activitiesImageAlt}
                     caption="सार्वजनिक संवाद, अधिकार सचेतना र स्थानीय तहमा न्यायिक सहजीकरण कार्यक्रम।"
                     className="h-full min-h-[260px] sm:min-h-[340px] border border-zinc-200"
@@ -1421,7 +1440,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                           </button>
                           <a
-                            href={org.facebookUrl}
+                            href={sanitizeSafeUrl(org.facebookUrl, '#top')}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="uprf-campaign-org-btn uprf-campaign-org-btn--ghost"
@@ -1624,7 +1643,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       <div className="uprf-publication-actions">
                         {pub.fileUrl ? (
                           <a
-                            href={pub.fileUrl}
+                            href={sanitizeSafeUrl(pub.fileUrl, '#publications')}
                             target="_blank"
                             rel="noopener noreferrer"
                             className="uprf-pub-btn uprf-pub-btn--primary"
@@ -1783,7 +1802,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                                       {post.sourceUrl ? (
                                         <a
                                           className="inline-flex items-center gap-1 text-slate-600 hover:text-[#B91C1C]"
-                                          href={post.sourceUrl}
+                                          href={sanitizeSafeUrl(post.sourceUrl, '#public-updates')}
                                           target="_blank"
                                           rel="noopener noreferrer"
                                         >

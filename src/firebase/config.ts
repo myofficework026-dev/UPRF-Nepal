@@ -7,6 +7,7 @@ const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
+googleProvider.setCustomParameters({ prompt: 'select_account' });
 
 export enum OperationType {
   CREATE = 'create',
@@ -58,6 +59,152 @@ export function handleFirestoreError(
   };
   console.error('Firestore Error: ', JSON.stringify(errInfo));
   throw new Error(JSON.stringify(errInfo));
+}
+
+export function getFriendlyGoogleAuthError(
+  error: unknown,
+  lang: 'ne' | 'en' = 'ne'
+): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code || '')
+      : '';
+  const msg = error instanceof Error ? error.message : String(error || '');
+  const host =
+    typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : 'this domain';
+
+  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+    return lang === 'ne'
+      ? 'ब्राउजरले Google लगइन पपअप रोक्यो। कृपया पपअप अनुमति दिनुहोस् वा तलको वैकल्पिक Redirect लगइन बटन प्रयोग गर्नुहोस्।'
+      : 'The browser blocked the Google sign-in popup. Please allow popups or use the Redirect sign-in button below.';
+  }
+  if (
+    code === 'auth/popup-closed-by-user' ||
+    msg.includes('popup-closed-by-user')
+  ) {
+    return lang === 'ne'
+      ? 'Google लगइन पपअप पूरा हुनुअघि नै बन्द भयो। पुनः प्रयास गर्नुहोस् वा Redirect लगइन प्रयोग गर्नुहोस्।'
+      : 'The Google sign-in popup was closed before completing. Please try again or use Redirect sign-in.';
+  }
+  if (
+    code === 'auth/cancelled-popup-request' ||
+    msg.includes('cancelled-popup-request')
+  ) {
+    return lang === 'ne'
+      ? 'अर्को लगइन अनुरोध पहिले नै सक्रिय छ। एकछिन पर्खेर पुनः प्रयास गर्नुहोस्।'
+      : 'Another sign-in request was already in progress. Please try again.';
+  }
+  if (
+    code === 'auth/unauthorized-domain' ||
+    msg.includes('unauthorized-domain')
+  ) {
+    return lang === 'ne'
+      ? `यो डोमेन (${host}) Firebase Authentication मा अधिकृत छैन। Firebase Console → Authentication → Settings → Authorized domains मा "${host}" थप्नुहोस्।`
+      : `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
+  }
+  if (
+    code === 'auth/operation-not-allowed' ||
+    msg.includes('operation-not-allowed')
+  ) {
+    return lang === 'ne'
+      ? 'Firebase Authentication मा Google Sign-In प्रदायक सक्षम गरिएको छैन। कृपया Firebase Console मा Google प्रदायक अन गर्नुहोस्।'
+      : 'Google Sign-In provider is disabled in Firebase Console. Enable Google under Authentication → Sign-in method.';
+  }
+  if (
+    code === 'auth/network-request-failed' ||
+    msg.includes('network-request-failed')
+  ) {
+    return lang === 'ne'
+      ? 'इन्टरनेट वा नेटवर्क जडान असफल भयो। कृपया जडान जाँच गरेर पुनः प्रयास गर्नुहोस्।'
+      : 'Network error during Google sign-in. Please check your internet connection and try again.';
+  }
+  if (
+    code === 'auth/account-exists-with-different-credential' ||
+    msg.includes('account-exists-with-different-credential')
+  ) {
+    return lang === 'ne'
+      ? 'यो इमेल अर्को लगइन विधिसँग पहिले नै दर्ता छ। कृपया त्यही विधिबाट प्रवेश गर्नुहोस्।'
+      : 'An account already exists with the same email using a different sign-in method.';
+  }
+  return msg || (lang === 'ne' ? 'Google लगइन असफल भयो।' : 'Google sign-in failed.');
+}
+
+export function formatFirestoreFriendlyError(
+  error: unknown,
+  lang: 'ne' | 'en' = 'ne'
+): {
+  message: string;
+  isPermission: boolean;
+  isQuota: boolean;
+  path: string | null;
+} {
+  const raw = error instanceof Error ? error.message : String(error || '');
+  let parsed: Partial<FirestoreErrorInfo> | null = null;
+  try {
+    if (raw.trim().startsWith('{')) {
+      parsed = JSON.parse(raw) as Partial<FirestoreErrorInfo>;
+    }
+  } catch {
+    parsed = null;
+  }
+
+  const underlying = parsed?.error || raw;
+  const path = parsed?.path ?? null;
+  const lower = underlying.toLowerCase();
+  const isPermission =
+    lower.includes('permission-denied') ||
+    lower.includes('missing or insufficient permissions');
+  const isQuota =
+    lower.includes('resource-exhausted') || lower.includes('quota');
+  const isOffline =
+    lower.includes('client is offline') || lower.includes('unavailable');
+
+  if (isPermission) {
+    return {
+      isPermission: true,
+      isQuota: false,
+      path,
+      message:
+        lang === 'ne'
+          ? `Firestore अनुमति त्रुटि${path ? ` (${path})` : ''}: तपाईंको खाता वा भूमिका अनुमति जाँच गर्नुहोस् वा पुनः साइन इन गर्नुहोस्।`
+          : `Firestore permission denied${path ? ` (${path})` : ''}: verify your staff role/account permissions or sign in again.`,
+    };
+  }
+  if (isQuota) {
+    return {
+      isPermission: false,
+      isQuota: true,
+      path,
+      message:
+        lang === 'ne'
+          ? 'Firebase दैनिक कोटा सीमा पुगेको छ। कृपया Firebase Console मा कोटा जाँच गर्नुहोस्।'
+          : 'Firebase daily quota limit exceeded. Please check Firebase Console billing/quota limits.',
+    };
+  }
+  if (isOffline) {
+    return {
+      isPermission: false,
+      isQuota: false,
+      path,
+      message:
+        lang === 'ne'
+          ? 'डेटाबेस जडान अस्थायी रूपमा उपलब्ध छैन। इन्टरनेट जडान जाँच गर्नुहोस्।'
+          : 'Database connection is temporarily unavailable. Check your internet connection.',
+    };
+  }
+
+  return {
+    isPermission: false,
+    isQuota: false,
+    path,
+    message:
+      underlying ||
+      (lang === 'ne'
+        ? 'Firebase डेटा समक्रमणमा समस्या देखियो।'
+        : 'A Firebase sync error occurred.'),
+  };
 }
 
 export async function testConnection(): Promise<boolean> {

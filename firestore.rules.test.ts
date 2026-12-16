@@ -44,11 +44,18 @@ test('firestore.rules enforces default-deny safety net and Eight Pillars invaria
     'match /collaterals/{colId}',
     'match /documents/{docId}',
     'match /investigations/{invId}',
+    'match /publicSiteContent/{docId}',
+    'match /cmsMedia/{mediaId}',
+    'match /membershipRequests/{requestId}',
     'match /auditLogs/{logId}',
   ];
   for (const block of expectedCollections) {
     assert.ok(rulesText.includes(block), `Missing match block: ${block}`);
   }
+
+  // Ensure null-resource safety on publicSiteContent and adminBootstrap
+  assert.ok(rulesText.includes("(docId == 'published' && (resource == null || resource.data.status == 'published'))"));
+  assert.ok(rulesText.includes('(resource != null && existing().bootstrapAdminUid == request.auth.uid)'));
 
   // Ensure adminBootstrap cannot be modified or deleted once anchored
   assert.ok(
@@ -118,4 +125,7 @@ test('firestore.rules enforces 4 canonical roles, 12 permissions, and anti-escal
   assert.ok(blueprint.entities.StaffInvite);
   assert.ok(blueprint.entities.VictimCase);
   assert.ok(blueprint.entities.AuditLogEntry);
+  assert.ok(blueprint.entities.PublicSiteContent);
+  assert.ok(blueprint.entities.CmsMedia);
+  assert.ok(blueprint.entities.MembershipRequest);
 });

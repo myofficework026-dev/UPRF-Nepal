@@ -8,6 +8,12 @@ import {
   IDEOLOGY_CONTENT,
   SITE_PUBLICATIONS,
 } from '../data/publicContent';
+import {
+  DEFAULT_SITE_THEME,
+  normalizeSiteTheme,
+  type SiteThemeConfig,
+} from '../data/siteTheme';
+import { resolveCmsMediaBatch, sanitizeSafeUrl } from './cmsMedia';
 
 export type PublicPost = {
   id: string;
@@ -45,6 +51,7 @@ export type PublicSiteContent = {
   gallery: typeof GALLERY_ITEMS;
   directory: typeof DISTRICT_DIRECTORY;
   ideology: typeof IDEOLOGY_CONTENT;
+  theme: SiteThemeConfig;
 };
 
 export const DEFAULT_PUBLIC_SITE_CONTENT: PublicSiteContent = {
@@ -56,6 +63,7 @@ export const DEFAULT_PUBLIC_SITE_CONTENT: PublicSiteContent = {
   gallery: GALLERY_ITEMS,
   directory: DISTRICT_DIRECTORY,
   ideology: IDEOLOGY_CONTENT,
+  theme: DEFAULT_SITE_THEME,
 };
 
 const LEGACY_ABOUT_PARAGRAPH_SETS: string[][] = [
@@ -74,13 +82,44 @@ const LEGACY_ABOUT_PARAGRAPH_SETS: string[][] = [
  * type-safe even when an older `publicSiteContent/published` document (or a
  * hand-edited draft) omits the newer fields.
  */
-function normalizeContent(
+export function normalizePublicSiteContent(
   content: Partial<PublicSiteContent> | null | undefined
 ): PublicSiteContent {
   if (!content) return DEFAULT_PUBLIC_SITE_CONTENT;
   const mergedHomepage =
     content.homepage && typeof content.homepage === 'object'
-      ? { ...HOMEPAGE_CONTENT, ...content.homepage }
+      ? {
+          ...HOMEPAGE_CONTENT,
+          ...content.homepage,
+          organization: {
+            ...HOMEPAGE_CONTENT.organization,
+            ...(content.homepage.organization ?? {}),
+          },
+          hero: {
+            ...HOMEPAGE_CONTENT.hero,
+            ...(content.homepage.hero ?? {}),
+          },
+          about: {
+            ...HOMEPAGE_CONTENT.about,
+            ...(content.homepage.about ?? {}),
+          },
+          objectives: {
+            ...HOMEPAGE_CONTENT.objectives,
+            ...(content.homepage.objectives ?? {}),
+          },
+          activities: {
+            ...HOMEPAGE_CONTENT.activities,
+            ...(content.homepage.activities ?? {}),
+          },
+          contact: {
+            ...HOMEPAGE_CONTENT.contact,
+            ...(content.homepage.contact ?? {}),
+          },
+          footer: {
+            ...HOMEPAGE_CONTENT.footer,
+            ...(content.homepage.footer ?? {}),
+          },
+        }
       : DEFAULT_PUBLIC_SITE_CONTENT.homepage;
 
   const savedParagraphs = mergedHomepage.about?.paragraphs;
@@ -96,6 +135,10 @@ function normalizeContent(
   const usesLegacyAboutImage =
     !savedAboutImg || savedAboutImg.includes('about_dialogue_assembly');
 
+  const savedHeroImg = mergedHomepage.organization?.heroImageSrc;
+  const usesLegacyHeroImage =
+    !savedHeroImg || savedHeroImg.includes('hero_nepal_solidarity');
+
   const homepage = {
     ...mergedHomepage,
     ...(usesLegacyAbout
@@ -106,12 +149,23 @@ function normalizeContent(
           },
         }
       : {}),
-    ...(usesLegacyAboutImage && mergedHomepage.organization
+    ...((usesLegacyAboutImage || usesLegacyHeroImage) &&
+    mergedHomepage.organization
       ? {
           organization: {
             ...mergedHomepage.organization,
-            aboutImageSrc: HOMEPAGE_CONTENT.organization.aboutImageSrc,
-            aboutImageAlt: HOMEPAGE_CONTENT.organization.aboutImageAlt,
+            ...(usesLegacyAboutImage
+              ? {
+                  aboutImageSrc: HOMEPAGE_CONTENT.organization.aboutImageSrc,
+                  aboutImageAlt: HOMEPAGE_CONTENT.organization.aboutImageAlt,
+                }
+              : {}),
+            ...(usesLegacyHeroImage
+              ? {
+                  heroImageSrc: HOMEPAGE_CONTENT.organization.heroImageSrc,
+                  heroImageAlt: HOMEPAGE_CONTENT.organization.heroImageAlt,
+                }
+              : {}),
           },
         }
       : {}),
@@ -148,6 +202,80 @@ function normalizeContent(
       content.ideology && typeof content.ideology === 'object'
         ? { ...IDEOLOGY_CONTENT, ...content.ideology }
         : DEFAULT_PUBLIC_SITE_CONTENT.ideology,
+    theme: normalizeSiteTheme(content.theme),
+  };
+}
+
+export async function resolveCmsMediaInContent(
+  content: PublicSiteContent
+): Promise<PublicSiteContent> {
+  const urls: string[] = [
+    content.homepage.organization.logoSrc,
+    content.homepage.organization.heroImageSrc,
+    content.homepage.organization.aboutImageSrc,
+    content.homepage.organization.activitiesImageSrc,
+    ...content.organizations.map((o) => o.bannerImageSrc),
+    ...content.posts.map((p) => p.imageUrl),
+    ...content.gallery.map((g) => g.src),
+  ];
+
+  const resolvedMap = await resolveCmsMediaBatch(urls);
+  const pickUrl = (raw: string, fallback = ''): string => {
+    const safe = sanitizeSafeUrl(raw, fallback);
+    if (!safe) return fallback;
+    return resolvedMap.get(safe) ?? safe;
+  };
+
+  return {
+    ...content,
+    homepage: {
+      ...content.homepage,
+      organization: {
+        ...content.homepage.organization,
+        logoSrc: pickUrl(
+          content.homepage.organization.logoSrc,
+          HOMEPAGE_CONTENT.organization.logoSrc
+        ),
+        heroImageSrc: pickUrl(
+          content.homepage.organization.heroImageSrc,
+          HOMEPAGE_CONTENT.organization.heroImageSrc
+        ),
+        aboutImageSrc: pickUrl(
+          content.homepage.organization.aboutImageSrc,
+          HOMEPAGE_CONTENT.organization.aboutImageSrc
+        ),
+        activitiesImageSrc: pickUrl(
+          content.homepage.organization.activitiesImageSrc,
+          HOMEPAGE_CONTENT.organization.activitiesImageSrc
+        ),
+      },
+      contact: {
+        ...content.homepage.contact,
+        socialLinks: Array.isArray(content.homepage.contact.socialLinks)
+          ? content.homepage.contact.socialLinks.map((soc) => ({
+              ...soc,
+              href: soc.href ? sanitizeSafeUrl(soc.href, '') : soc.href,
+            }))
+          : HOMEPAGE_CONTENT.contact.socialLinks,
+      },
+    },
+    organizations: content.organizations.map((org, idx) => ({
+      ...org,
+      bannerImageSrc: pickUrl(
+        org.bannerImageSrc,
+        CONSTITUENT_ORGANIZATIONS[idx]?.bannerImageSrc || org.bannerImageSrc
+      ),
+      facebookUrl: sanitizeSafeUrl(org.facebookUrl, org.facebookUrl),
+    })),
+    posts: content.posts.map((p) => ({
+      ...p,
+      imageUrl: pickUrl(p.imageUrl, ''),
+      sourceUrl: p.sourceUrl ? sanitizeSafeUrl(p.sourceUrl, '') : p.sourceUrl,
+    })),
+    gallery: content.gallery.map((g) => ({
+      ...g,
+      src: pickUrl(g.src, ''),
+    })),
   };
 }
 
@@ -172,7 +300,8 @@ export async function getPublicSiteContent(): Promise<PublicSiteContent> {
       return DEFAULT_PUBLIC_SITE_CONTENT;
     }
 
-    return normalizeContent(content);
+    const normalized = normalizePublicSiteContent(content);
+    return await resolveCmsMediaInContent(normalized);
   } catch (error) {
     console.error('Public website content load failed:', error);
     return DEFAULT_PUBLIC_SITE_CONTENT;

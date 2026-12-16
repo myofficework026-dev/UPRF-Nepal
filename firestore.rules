@@ -466,7 +466,7 @@ service cloud.firestore {
     match /systemConfig/{docId} {
       allow get: if docId == 'adminBootstrap' && isVerifiedUser() && (
         isTrustedAdminEmail() ||
-        existing().bootstrapAdminUid == request.auth.uid
+        (resource != null && existing().bootstrapAdminUid == request.auth.uid)
       );
       allow list: if false;
       allow create: if docId == 'adminBootstrap'
@@ -791,20 +791,61 @@ service cloud.firestore {
       }
     }
 
+    function isValidPublicSiteContent(data, docId) {
+      return data.keys().hasAll(['status', 'content'])
+        && data.keys().hasOnly(['status', 'content', 'updatedBy', 'updatedAt', 'publishedAt'])
+        && data.status == (docId == 'published' ? 'published' : 'draft')
+        && data.content is map
+        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180))
+        && (!('updatedAt' in data) || data.updatedAt == request.time || data.updatedAt is timestamp)
+        && (!('publishedAt' in data) || data.publishedAt == request.time || data.publishedAt is timestamp);
+    }
+
+    function isValidCmsMedia(data) {
+      return data.keys().hasAll(['id', 'name', 'mimeType', 'dataUrl', 'sizeBytes', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'name', 'mimeType', 'dataUrl', 'sizeBytes', 'width', 'height', 'createdBy', 'createdAt'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.mimeType in ['image/jpeg', 'image/png', 'image/webp']
+        && data.dataUrl is string && data.dataUrl.size() >= 30 && data.dataUrl.size() <= 750000
+        && (
+          data.dataUrl[0:22] == 'data:image/png;base64,' ||
+          data.dataUrl[0:23] == 'data:image/jpeg;base64,' ||
+          data.dataUrl[0:23] == 'data:image/webp;base64,'
+        )
+        && data.sizeBytes is int && data.sizeBytes > 0 && data.sizeBytes <= 750000
+        && (!('width' in data) || (data.width is int && data.width > 0 && data.width <= 4096))
+        && (!('height' in data) || (data.height is int && data.height > 0 && data.height <= 4096))
+        && isValidId(data.createdBy)
+        && data.createdAt == request.time;
+    }
+
     // Public website CMS: published content is public; drafts are admin-only.
     match /publicSiteContent/{docId} {
       allow get: if isSuperAdmin() ||
-        (docId == 'published' && resource.data.status == 'published');
+        (docId == 'published' && (resource == null || resource.data.status == 'published'));
 
       allow list: if false;
 
       allow create, update: if isSuperAdmin()
         && docId in ['draft', 'published']
-        && request.resource.data.status == (docId == 'published' ? 'published' : 'draft')
-        && request.resource.data.content is map;
+        && isValidPublicSiteContent(incoming(), docId);
 
       allow delete: if isSuperAdmin()
         && docId in ['draft', 'published'];
+    }
+
+    // Website CMS uploaded compressed media library
+    match /cmsMedia/{mediaId} {
+      allow get: if isValidId(mediaId);
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(mediaId)
+        && isSuperAdmin()
+        && isValidCmsMedia(incoming())
+        && incoming().id == mediaId
+        && incoming().createdBy == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(mediaId) && isSuperAdmin();
     }
 
     // 19. Public membership / solidarity registrations.
@@ -842,7 +883,8 @@ service cloud.firestore {
         isSuperAdmin() ||
         isTrustedAdminEmail() ||
         staffHasPermission('canEditCases')
-      ) && request.resource.data.status in ['new', 'contacted', 'archived'];
+      ) && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'contacted', 'archived'];
 
       allow delete: if isSuperAdmin();
     }

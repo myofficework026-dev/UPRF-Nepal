@@ -1,7 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
+  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -50,7 +52,12 @@ import {
 } from './utils/rbac';
 import { enqueueMutation, processSyncQueue } from './utils/offlineSync';
 import { toDevanagariDigits } from './utils/bsDate';
-import { auth, googleProvider } from './firebase/config';
+import {
+  auth,
+  formatFirestoreFriendlyError,
+  getFriendlyGoogleAuthError,
+  googleProvider,
+} from './firebase/config';
 import {
   computeEmailInviteId,
   createOrUpdateStaffInviteInFirestore,
@@ -157,7 +164,8 @@ export default function App() {
   const [liveStaffProfile, setLiveStaffProfile] = useState<StaffUser | null>(null);
   const [authStatus, setAuthStatus] = useState<AuthStatus>('signed_out');
   const [authError, setAuthError] = useState<string>('');
-  const [fatalError, setFatalError] = useState<Error | null>(null);
+  const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const [portalError, setPortalError] = useState<string>('');
   const [viewMode, setViewMode] = useState<'home' | 'staff_login' | 'portal'>(
     () => (window.location.hash === '#staff-login' ? 'staff_login' : 'home')
   );
@@ -175,9 +183,13 @@ export default function App() {
   const { isOnline, simulatedOffline, setSimulatedOffline } = useOnlineStatus();
   const prevOnlineRef = useRef<boolean>(isOnline);
 
-  if (fatalError) {
-    throw fatalError;
-  }
+  const reportFirestoreError = useCallback(
+    (err: unknown) => {
+      const formatted = formatFirestoreFriendlyError(err, lang);
+      setPortalError(formatted.message);
+    },
+    [lang]
+  );
 
   const copy = t(lang);
   const isFirebaseLive = Boolean(authReady && firebaseUser?.emailVerified);
@@ -228,12 +240,21 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
+  // Handle redirect-based Google sign-in results on startup
+  useEffect(() => {
+    void getRedirectResult(auth).catch((err) => {
+      setAuthError(getFriendlyGoogleAuthError(err, lang));
+    });
+  }, [lang]);
+
   // Listen for Firebase Authentication state changes
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (user) => {
       setFirebaseUser(user);
       setAuthReady(true);
       if (user && user.emailVerified) {
+        setAuthError('');
+        setPortalError('');
         // Clear any synthetic preview data immediately on live auth
         setState((prev) => ({
           ...EMPTY_LIVE_STATE,
@@ -247,17 +268,26 @@ export default function App() {
             setViewMode('portal');
           }
         } catch (err) {
-          setFatalError(err instanceof Error ? err : new Error(String(err)));
+          const formatted = formatFirestoreFriendlyError(err, lang);
+          setAuthError(formatted.message);
+          setPortalError(formatted.message);
         }
       } else {
         setLiveStaffProfile(null);
         setAuthStatus('signed_out');
+        if (user && !user.emailVerified) {
+          setAuthError(
+            lang === 'ne'
+              ? 'तपाईंको Google खाताको इमेल प्रमाणित (verified) छैन। कृपया प्रमाणित Google खाता प्रयोग गर्नुहोस्।'
+              : 'Your Google account email is not verified. Please sign in with a verified Google account.'
+          );
+        }
         setViewMode((prev) => (prev === 'staff_login' ? 'staff_login' : 'home'));
         setState(loadLocalState());
       }
     });
     return () => unsub();
-  }, []);
+  }, [lang]);
 
   // Attach core Firestore real-time listeners for authorized active staff
   useEffect(() => {
@@ -268,34 +298,50 @@ export default function App() {
 
     try {
       unsubs.push(
-        subscribeToCases(uid, isBootstrappedAdmin, (cases) => {
-          setState((prev) => ({
-            ...prev,
-            cases,
-          }));
-        })
+        subscribeToCases(
+          uid,
+          isBootstrappedAdmin,
+          (cases) => {
+            setState((prev) => ({
+              ...prev,
+              cases,
+            }));
+          },
+          reportFirestoreError
+        )
       );
 
       unsubs.push(
-        subscribeToStaffUsers(uid, isBootstrappedAdmin, (staffUsers) => {
-          setState((prev) => ({ ...prev, staffUsers }));
-          const mine = staffUsers.find((s) => s.uid === uid);
-          if (mine) {
-            setLiveStaffProfile(mine);
-            if (!mine.active && !isBootstrappedAdmin) {
-              setAuthStatus('deactivated');
-            } else {
-              setAuthStatus('authorized');
+        subscribeToStaffUsers(
+          uid,
+          isBootstrappedAdmin,
+          (staffUsers) => {
+            setState((prev) => ({ ...prev, staffUsers }));
+            const mine = staffUsers.find((s) => s.uid === uid);
+            if (mine) {
+              setLiveStaffProfile(mine);
+              if (!mine.active && !isBootstrappedAdmin) {
+                setAuthStatus('deactivated');
+              } else {
+                setAuthStatus('authorized');
+              }
             }
-          }
-        })
+          },
+          reportFirestoreError
+        )
       );
     } catch (err) {
-      setFatalError(err instanceof Error ? err : new Error(String(err)));
+      reportFirestoreError(err);
     }
 
     return () => unsubs.forEach((fn) => fn());
-  }, [isFirebaseLive, authStatus, firebaseUser, isBootstrappedAdmin]);
+  }, [
+    isFirebaseLive,
+    authStatus,
+    firebaseUser,
+    isBootstrappedAdmin,
+    reportFirestoreError,
+  ]);
 
   // Attach Audit Log listener strictly when user has canViewAuditLogs
   useEffect(() => {
@@ -313,7 +359,8 @@ export default function App() {
       isBootstrappedAdmin,
       (auditLogs) => {
         setState((prev) => ({ ...prev, auditLogs }));
-      }
+      },
+      reportFirestoreError
     );
     return () => unsub();
   }, [
@@ -322,6 +369,7 @@ export default function App() {
     firebaseUser,
     isBootstrappedAdmin,
     canViewAuditLogs,
+    reportFirestoreError,
   ]);
 
   // Attach StaffInvites listener strictly when user has canManageUsers
@@ -340,7 +388,8 @@ export default function App() {
       isBootstrappedAdmin,
       (staffInvites) => {
         setState((prev) => ({ ...prev, staffInvites }));
-      }
+      },
+      reportFirestoreError
     );
     return () => unsub();
   }, [
@@ -349,6 +398,7 @@ export default function App() {
     firebaseUser,
     isBootstrappedAdmin,
     canManageUsers,
+    reportFirestoreError,
   ]);
 
   // Subscribe to subcollections when inspecting an individual case in live Firestore mode
@@ -407,6 +457,7 @@ export default function App() {
               ...items,
             ],
           })),
+        onError: reportFirestoreError,
       }
     );
 
@@ -417,6 +468,7 @@ export default function App() {
     firebaseUser,
     selectedCaseId,
     isBootstrappedAdmin,
+    reportFirestoreError,
   ]);
 
   // Scoped snapshot for UI views: enforces district & case isolation in live mode
@@ -448,13 +500,42 @@ export default function App() {
   }, [isFirebaseLive, authStatus, currentUser, state, canViewAuditLogs]);
 
   const handleSignInGoogle = async () => {
+    if (isSigningIn) return;
     setAuthError('');
+    setPortalError('');
+    setIsSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
     } catch (err) {
-      setAuthError(
-        err instanceof Error ? err.message : 'Google sign-in was cancelled.'
-      );
+      const code =
+        typeof err === 'object' && err !== null && 'code' in err
+          ? String((err as { code?: unknown }).code || '')
+          : '';
+      if (code === 'auth/popup-blocked') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return;
+        } catch (redirectErr) {
+          setAuthError(getFriendlyGoogleAuthError(redirectErr, lang));
+          return;
+        }
+      }
+      setAuthError(getFriendlyGoogleAuthError(err, lang));
+    } finally {
+      setIsSigningIn(false);
+    }
+  };
+
+  const handleSignInGoogleRedirect = async () => {
+    if (isSigningIn) return;
+    setAuthError('');
+    setPortalError('');
+    setIsSigningIn(true);
+    try {
+      await signInWithRedirect(auth, googleProvider);
+    } catch (err) {
+      setAuthError(getFriendlyGoogleAuthError(err, lang));
+      setIsSigningIn(false);
     }
   };
 
@@ -462,6 +543,8 @@ export default function App() {
     await signOut(auth);
     setLiveStaffProfile(null);
     setAuthStatus('signed_out');
+    setAuthError('');
+    setPortalError('');
     setViewMode('home');
     setSelectedCaseId(null);
     setState(loadLocalState());
@@ -564,7 +647,7 @@ export default function App() {
         };
       });
     } catch (err) {
-      setFatalError(err instanceof Error ? err : new Error(String(err)));
+      reportFirestoreError(err);
     } finally {
       setIsSyncing(false);
     }
@@ -577,6 +660,7 @@ export default function App() {
     isFirebaseLive,
     firebaseUser,
     mergedStaff,
+    reportFirestoreError,
   ]);
 
   // Automatically trigger safe sync when connectivity returns
@@ -656,7 +740,7 @@ export default function App() {
       void writeVictimCaseToFirestore(newCase, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
 
@@ -715,7 +799,7 @@ export default function App() {
       void updateVictimStageInFirestore(caseId, nextStage)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -774,7 +858,7 @@ export default function App() {
       void writeLenderToFirestore(newLender, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -837,7 +921,7 @@ export default function App() {
       void writeTransactionToFirestore(newTx, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -900,7 +984,7 @@ export default function App() {
       void writeCollateralToFirestore(newCol, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -970,7 +1054,7 @@ export default function App() {
       )
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -1029,7 +1113,7 @@ export default function App() {
       void writeDocumentMetaToFirestore(newDoc, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -1074,7 +1158,7 @@ export default function App() {
       void updateDocumentVerifyInFirestore(target.caseId, docId, nextVerified)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -1135,7 +1219,7 @@ export default function App() {
       void writeInvestigationToFirestore(newNote, firebaseUser.uid, authorizedUids)
         .then(() => persistAudit(auditEntry))
         .catch((err) =>
-          setFatalError(err instanceof Error ? err : new Error(String(err)))
+          reportFirestoreError(err)
         );
     }
   };
@@ -1381,7 +1465,7 @@ export default function App() {
     }));
     if (isOnline && isFirebaseLive && firebaseUser) {
       void persistAudit(auditEntry).catch((err) =>
-        setFatalError(err instanceof Error ? err : new Error(String(err)))
+        reportFirestoreError(err)
       );
     }
   };
@@ -1451,7 +1535,9 @@ export default function App() {
         firebaseUserEmail={firebaseUser?.email ?? null}
         authStatus={authStatus}
         authError={authError}
+        isSigningIn={isSigningIn}
         onSignInGoogle={() => void handleSignInGoogle()}
+        onSignInGoogleRedirect={() => void handleSignInGoogleRedirect()}
         onSignOut={() => void handleSignOut()}
         onEnterPortal={() => setViewMode('portal')}
         onBackHome={handleBackToPublicHome}
@@ -1698,9 +1784,41 @@ export default function App() {
         {authError && (
           <div
             role="alert"
-            className="border-b border-red-200 bg-red-50 px-6 py-2 text-xs font-medium text-red-700"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-red-200 bg-red-50 px-6 py-2 text-xs font-medium text-red-700"
           >
-            {authError}
+            <span>{authError}</span>
+            <button
+              type="button"
+              onClick={() => setAuthError('')}
+              className="font-semibold underline"
+            >
+              {lang === 'ne' ? 'बन्द गर्नुहोस्' : 'Dismiss'}
+            </button>
+          </div>
+        )}
+
+        {portalError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-6 py-2.5 text-xs font-medium text-amber-900"
+          >
+            <span>{portalError}</span>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => void handleSignInGoogle()}
+                className="font-semibold text-[#1e3a5f] underline"
+              >
+                {lang === 'ne' ? 'पुनः प्रमाणीकरण' : 'Re-sign in'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPortalError('')}
+                className="font-semibold underline"
+              >
+                {lang === 'ne' ? 'हटाउनुहोस्' : 'Dismiss'}
+              </button>
+            </div>
           </div>
         )}
 

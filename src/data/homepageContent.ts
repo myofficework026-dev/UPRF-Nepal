@@ -1,4 +1,3 @@
-import heroNepalSolidarityImg from '../assets/images/hero_nepal_solidarity_1794927851887.jpg';
 import activitiesFieldOutreachImg from '../assets/images/activities_field_outreach_1794927853187.jpg';
 
 export type ActivityCategory = 'all' | 'campaign' | 'program' | 'legal_aid';
@@ -119,9 +118,9 @@ export const HOMEPAGE_CONTENT: HomepageContentConfig = {
     // Official emblem only: transparent yellow fist/gear/wheat PNG.
     // (`/uprf_logo.png` never existed on disk — it rendered a broken <img>.)
     logoSrc: '/images/uprf-nepal-logo.png',
-    heroImageSrc: heroNepalSolidarityImg,
+    heroImageSrc: '/assets/aistudio/_DSC0097_1859ab61.JPG',
     heroImageAlt:
-      'संयुक्त जनअधिकार मोर्चा, नेपालका श्रमजीवी किसान, श्रमिक र नागरिकहरूको सामूहिक ऐक्यबद्धता दृश्य',
+      'मिटरब्याज तथा ठगीविरुद्ध किसान मजदुर संघर्ष समिति, नेपालको मेची–चितवन–काठमाडौं न्याय मार्च',
     aboutImageSrc: '/assets/aistudio/Untitled_Design_fcf2a95c.png',
     aboutImageAlt:
       'संयुक्त जनअधिकार मोर्चा, नेपाल र चार सम्बद्ध जनसंगठनहरूको आधिकारिक प्रतीक चिन्ह',

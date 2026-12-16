@@ -7,7 +7,9 @@ interface StaffLoginViewProps {
   firebaseUserEmail: string | null;
   authStatus: 'signed_out' | 'authorized' | 'not_invited' | 'deactivated';
   authError: string;
+  isSigningIn?: boolean;
   onSignInGoogle: () => void;
+  onSignInGoogleRedirect?: () => void;
   onSignOut: () => void;
   onEnterPortal: () => void;
   onBackHome: () => void;
@@ -19,7 +21,9 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
   firebaseUserEmail,
   authStatus,
   authError,
+  isSigningIn = false,
   onSignInGoogle,
+  onSignInGoogleRedirect,
   onSignOut,
   onEnterPortal,
   onBackHome,
@@ -72,7 +76,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
           {authError && (
             <div
               role="alert"
-              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800"
+              className="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800 leading-relaxed"
             >
               {authError}
             </div>
@@ -100,7 +104,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
               </div>
             )}
 
-          <div className="mt-6 space-y-3">
+          <div className="mt-6 space-y-2.5">
             {isAuthorizedStaff ? (
               <>
                 <button
@@ -120,14 +124,31 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                 </button>
               </>
             ) : (
-              <button
-                type="button"
-                onClick={onSignInGoogle}
-                className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#1e3a5f] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#162d4a]"
-              >
-                <LogIn className="h-4 w-4" aria-hidden="true" />
-                <span>Google बाट कर्मचारी लगइन गर्नुहोस्</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  disabled={isSigningIn}
+                  onClick={onSignInGoogle}
+                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#1e3a5f] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#162d4a] disabled:cursor-wait disabled:opacity-70"
+                >
+                  <LogIn className="h-4 w-4" aria-hidden="true" />
+                  <span>
+                    {isSigningIn
+                      ? 'Google प्रमाणीकरण हुँदैछ...'
+                      : 'Google बाट कर्मचारी लगइन गर्नुहोस्'}
+                  </span>
+                </button>
+                {onSignInGoogleRedirect && (
+                  <button
+                    type="button"
+                    disabled={isSigningIn}
+                    onClick={onSignInGoogleRedirect}
+                    className="inline-flex min-h-[38px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                  >
+                    पपअप खुलेन? वैकल्पिक Google Redirect लगइन प्रयोग गर्नुहोस्
+                  </button>
+                )}
+              </>
             )}
           </div>
         </div>

@@ -1,15 +1,50 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { deleteDoc, doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import { db } from '../firebase/config';
-import { HOMEPAGE_CONTENT } from '../data/homepageContent';
-import { CONSTITUENT_ORGANIZATIONS } from '../data/organizationsContent';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import {
-  DISTRICT_DIRECTORY,
-  GALLERY_ITEMS,
-  IDEOLOGY_CONTENT,
-  SITE_PUBLICATIONS,
-} from '../data/publicContent';
+  CheckCircle2,
+  Code2,
+  Eye,
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Layers,
+  MapPin,
+  Newspaper,
+  Palette,
+  Phone,
+  RotateCcw,
+  Save,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import { db, formatFirestoreFriendlyError } from '../firebase/config';
+import { normalizeSiteTheme } from '../data/siteTheme';
+import {
+  extractCmsMediaId,
+  listCmsMedia,
+  sanitizeSafeUrl,
+  type CmsMediaItem,
+} from '../services/cmsMedia';
+import {
+  DEFAULT_PUBLIC_SITE_CONTENT,
+  normalizePublicSiteContent,
+  type PublicPage,
+  type PublicPost,
+  type PublicSiteContent,
+} from '../services/publicSiteContent';
 import type { StaffUser } from '../types';
+import { CmsImagePicker, MediaLibraryManager } from './cms/CmsImagePicker';
+import { CmsStyleStudio } from './cms/CmsStyleStudio';
+import {
+  AboutVisualEditor,
+  ActivitiesVisualEditor,
+  ContactVisualEditor,
+  DirectoryVisualEditor,
+  IdentityHeroEditor,
+  IdeologyVisualEditor,
+  ObjectivesVisualEditor,
+  OrganizationVisualEditor,
+} from './cms/CmsSectionEditors';
 
 interface Props {
   currentUser: StaffUser | null;
@@ -17,50 +52,8 @@ interface Props {
   adminEmail: string | null;
 }
 
-type ContentItem = {
-  id: string;
-  title: string;
-  summary: string;
-  body: string;
-  category: 'news' | 'notice' | 'press_release' | 'event';
-  imageUrl: string;
-  status: 'draft' | 'published';
-  createdAt?: string;
-  /** Editorial flags shown on the public site. */
-  featured?: boolean;
-  popular?: boolean;
-  /** ISO date (YYYY-MM-DD) for `event` posts. */
-  eventDate?: string;
-  /** Curated social-media provenance. */
-  sourceLabel?: string;
-  sourceUrl?: string;
-};
-
-type ContentPage = {
-  id: string;
-  title: string;
-  slug: string;
-  body: string;
-  status: 'draft' | 'published';
-};
-
-type PublicationRecord = {
-  id: string;
-  title: string;
-  type: 'manifesto' | 'report' | 'pamphlet' | 'statement';
-  description: string;
-  fileUrl: string;
-  readUrl: string;
-  year: string;
-};
-
-type GalleryRecord = {
-  id: string;
-  kind: 'photo' | 'video';
-  src: string;
-  title: string;
-  caption: string;
-};
+type PublicationRecord = PublicSiteContent['publications'][number];
+type GalleryRecord = PublicSiteContent['gallery'][number];
 
 type SocialChannelRecord = {
   id: string;
@@ -68,31 +61,46 @@ type SocialChannelRecord = {
   url: string;
 };
 
-const DEFAULT_CONTENT = {
-  homepage: HOMEPAGE_CONTENT,
-  organizations: CONSTITUENT_ORGANIZATIONS,
-  posts: [] as ContentItem[],
-  pages: [] as ContentPage[],
-  publications: SITE_PUBLICATIONS as PublicationRecord[],
-  gallery: GALLERY_ITEMS as GalleryRecord[],
-  directory: DISTRICT_DIRECTORY,
-  ideology: IDEOLOGY_CONTENT,
-};
+type CmsTabId =
+  | 'style'
+  | 'posts'
+  | 'organization'
+  | 'about'
+  | 'objectives'
+  | 'activities'
+  | 'ideology'
+  | 'organizations'
+  | 'publications'
+  | 'gallery'
+  | 'pages'
+  | 'directory'
+  | 'contact'
+  | 'media'
+  | 'json';
 
-type Content = typeof DEFAULT_CONTENT;
+const CMS_TABS: {
+  id: CmsTabId;
+  label: string;
+  icon: React.ComponentType<{ className?: string }>;
+}[] = [
+  { id: 'style', label: 'रङ, फन्ट र स्टाइल', icon: Palette },
+  { id: 'posts', label: 'समाचार / सूचना / कार्यक्रम', icon: Newspaper },
+  { id: 'organization', label: 'परिचय, ब्यानर, लोगो र फुटर', icon: Globe },
+  { id: 'about', label: 'हाम्रो परिचय', icon: Sparkles },
+  { id: 'objectives', label: 'उद्देश्यहरू', icon: Layers },
+  { id: 'activities', label: 'गतिविधिहरू', icon: Layers },
+  { id: 'ideology', label: 'विचार र घोषणापत्र', icon: FileText },
+  { id: 'organizations', label: '४ जनसंगठनहरू', icon: Users },
+  { id: 'publications', label: 'प्रकाशनहरू', icon: FileText },
+  { id: 'gallery', label: 'फोटो र भिडियो ग्यालरी', icon: ImageIcon },
+  { id: 'pages', label: 'थप पेजहरू (Pages)', icon: FileText },
+  { id: 'directory', label: 'जिल्ला निर्देशिका', icon: MapPin },
+  { id: 'contact', label: 'सम्पर्क विवरण', icon: Phone },
+  { id: 'media', label: 'मिडिया लाइब्रेरी', icon: ImageIcon },
+  { id: 'json', label: 'Advanced JSON', icon: Code2 },
+];
 
-const homepageSections = [
-  ['organization', 'वेबसाइट परिचय'],
-  ['navigation', 'Navigation Menu'],
-  ['hero', 'Homepage Banner'],
-  ['about', 'हाम्रो परिचय'],
-  ['objectives', 'उद्देश्यहरू'],
-  ['activities', 'गतिविधिहरू'],
-  ['contact', 'सम्पर्क विवरण'],
-  ['footer', 'Footer'],
-] as const;
-
-const CATEGORY_OPTIONS: { value: ContentItem['category']; label: string }[] = [
+const CATEGORY_OPTIONS: { value: PublicPost['category']; label: string }[] = [
   { value: 'news', label: 'समाचार' },
   { value: 'notice', label: 'सूचना' },
   { value: 'press_release', label: 'प्रेस विज्ञप्ति' },
@@ -106,32 +114,17 @@ const PUBLICATION_TYPE_OPTIONS: PublicationRecord['type'][] = [
   'statement',
 ];
 
-/** Offline-safe merge of a saved draft over the current defaults. */
-function normalizeSavedContent(saved: Partial<Content> | null | undefined): Content {
-  if (!saved) return DEFAULT_CONTENT;
-  return {
-    homepage:
-      saved.homepage && typeof saved.homepage === 'object'
-        ? { ...HOMEPAGE_CONTENT, ...saved.homepage }
-        : DEFAULT_CONTENT.homepage,
-    organizations:
-      Array.isArray(saved.organizations) && saved.organizations.length === 4
-        ? saved.organizations
-        : DEFAULT_CONTENT.organizations,
-    posts: Array.isArray(saved.posts) ? saved.posts : [],
-    pages: Array.isArray(saved.pages) ? saved.pages : [],
-    publications: Array.isArray(saved.publications)
-      ? saved.publications
-      : DEFAULT_CONTENT.publications,
-    gallery: Array.isArray(saved.gallery) ? saved.gallery : DEFAULT_CONTENT.gallery,
-    directory: Array.isArray(saved.directory)
-      ? saved.directory
-      : DEFAULT_CONTENT.directory,
-    ideology:
-      saved.ideology && typeof saved.ideology === 'object'
-        ? { ...IDEOLOGY_CONTENT, ...saved.ideology }
-        : DEFAULT_CONTENT.ideology,
-  };
+function resolvePreviewThumb(
+  rawUrl: string,
+  mediaLibrary: CmsMediaItem[]
+): string {
+  const trimmed = (rawUrl || '').trim();
+  if (!trimmed) return '';
+  const id = extractCmsMediaId(trimmed);
+  if (id) {
+    return mediaLibrary.find((item) => item.id === id)?.dataUrl ?? '';
+  }
+  return sanitizeSafeUrl(trimmed, '');
 }
 
 export const WebsiteCmsView: React.FC<Props> = ({
@@ -139,31 +132,45 @@ export const WebsiteCmsView: React.FC<Props> = ({
   isAdmin,
   adminEmail,
 }) => {
-  const [content, setContent] = useState<Content>(DEFAULT_CONTENT);
-  const [section, setSection] = useState('organization');
+  const [content, setContent] = useState<PublicSiteContent>(
+    DEFAULT_PUBLIC_SITE_CONTENT
+  );
+  const [section, setSection] = useState<CmsTabId>('style');
   const [organizationIndex, setOrganizationIndex] = useState(0);
+
+  const [mediaLibrary, setMediaLibrary] = useState<CmsMediaItem[]>([]);
+  const [mediaLoading, setMediaLoading] = useState(false);
+
+  const [jsonTarget, setJsonTarget] = useState<'all' | 'homepage' | 'theme' | 'organizations' | 'posts' | 'ideology'>('all');
   const [editorText, setEditorText] = useState('');
+  const [editorError, setEditorError] = useState('');
+
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState('');
-  const [editorError, setEditorError] = useState('');
+  const [messageTone, setMessageTone] = useState<'info' | 'success' | 'error'>('info');
+  const [confirmAction, setConfirmAction] = useState<string | null>(null);
+
+  // Posts form state
   const [editingPostId, setEditingPostId] = useState<string | null>(null);
   const [postTitle, setPostTitle] = useState('');
   const [postSummary, setPostSummary] = useState('');
   const [postBody, setPostBody] = useState('');
   const [postImage, setPostImage] = useState('');
-  const [postCategory, setPostCategory] = useState<ContentItem['category']>('news');
+  const [postCategory, setPostCategory] = useState<PublicPost['category']>('news');
   const [postFeatured, setPostFeatured] = useState(false);
   const [postPopular, setPostPopular] = useState(false);
   const [postEventDate, setPostEventDate] = useState('');
   const [postSourceLabel, setPostSourceLabel] = useState('');
   const [postSourceUrl, setPostSourceUrl] = useState('');
 
+  // Pages form state
   const [editingPageId, setEditingPageId] = useState<string | null>(null);
   const [pageTitle, setPageTitle] = useState('');
   const [pageSlug, setPageSlug] = useState('');
   const [pageBody, setPageBody] = useState('');
 
+  // Publications form state
   const [editingPublicationId, setEditingPublicationId] = useState<string | null>(null);
   const [pubTitle, setPubTitle] = useState('');
   const [pubType, setPubType] = useState<PublicationRecord['type']>('statement');
@@ -172,25 +179,97 @@ export const WebsiteCmsView: React.FC<Props> = ({
   const [pubReadUrl, setPubReadUrl] = useState('');
   const [pubYear, setPubYear] = useState('');
 
+  // Gallery form state
   const [editingGalleryId, setEditingGalleryId] = useState<string | null>(null);
   const [galleryKind, setGalleryKind] = useState<GalleryRecord['kind']>('photo');
   const [gallerySrc, setGallerySrc] = useState('');
   const [galleryTitle, setGalleryTitle] = useState('');
   const [galleryCaption, setGalleryCaption] = useState('');
 
+  // Social channels state
   const [channelLabel, setChannelLabel] = useState('');
   const [channelUrl, setChannelUrl] = useState('');
-  const [confirmAction, setConfirmAction] = useState<string | null>(null);
+
+  const creatorUid = currentUser?.uid ?? adminEmail ?? 'admin';
+
+  const showNotice = useCallback(
+    (text: string, tone: 'info' | 'success' | 'error' = 'info') => {
+      setMessage(text);
+      setMessageTone(tone);
+    },
+    []
+  );
+
+  const loadMedia = useCallback(async () => {
+    if (!isAdmin) return;
+    setMediaLoading(true);
+    try {
+      const items = await listCmsMedia();
+      setMediaLibrary(items);
+    } catch (err) {
+      console.error('CMS media load error:', err);
+    } finally {
+      setMediaLoading(false);
+    }
+  }, [isAdmin]);
+
+  useEffect(() => {
+    if (!isAdmin) {
+      setLoading(false);
+      return;
+    }
+
+    let active = true;
+    const load = async () => {
+      try {
+        const snapshot = await getDoc(doc(db, 'publicSiteContent', 'draft'));
+        if (snapshot.exists() && snapshot.data().content) {
+          const saved = snapshot.data().content as Partial<PublicSiteContent>;
+          if (active) {
+            setContent(normalizePublicSiteContent(saved));
+          }
+        }
+      } catch (error) {
+        console.error('CMS load error:', error);
+        if (active) {
+          showNotice(
+            formatFirestoreFriendlyError(error, 'ne').message,
+            'error'
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void load();
+    void loadMedia();
+    return () => {
+      active = false;
+    };
+  }, [isAdmin, loadMedia, showNotice]);
+
+  // Keep JSON editor synced when user opens Advanced JSON tab or switches target
+  useEffect(() => {
+    if (section !== 'json') return;
+    const targetData =
+      jsonTarget === 'all'
+        ? content
+        : content[jsonTarget];
+    setEditorText(JSON.stringify(targetData, null, 2));
+    setEditorError('');
+  }, [section, jsonTarget, content]);
 
   const socialChannels = useMemo<SocialChannelRecord[]>(() => {
-    // Simple, stable storage inside the draft: channels live in the CMS
-    // JSON under `homepage._socialChannels` (editors can also edit JSON).
-    const raw = (content.homepage as unknown as {
-      _socialChannels?: SocialChannelRecord[];
-    })._socialChannels;
+    const raw = (
+      content.homepage as unknown as {
+        _socialChannels?: SocialChannelRecord[];
+      }
+    )._socialChannels;
     return Array.isArray(raw) ? raw : [];
   }, [content.homepage]);
 
+  // --- Pages handlers ---
   const resetPageForm = () => {
     setEditingPageId(null);
     setPageTitle('');
@@ -200,32 +279,34 @@ export const WebsiteCmsView: React.FC<Props> = ({
 
   const savePage = () => {
     if (!pageTitle.trim() || !pageSlug.trim() || !pageBody.trim()) {
-      setMessage('शीर्षक, URL नाम र विवरण अनिवार्य छन्।');
+      showNotice('शीर्षक, URL नाम र विवरण अनिवार्य छन्।', 'error');
       return;
     }
 
-    const item: ContentPage = {
+    const existing = editingPageId
+      ? content.pages.find((page) => page.id === editingPageId)
+      : undefined;
+
+    const item: PublicPage = {
       id: editingPageId ?? `page-${Date.now()}`,
       title: pageTitle.trim(),
       slug: pageSlug.trim().toLowerCase().replace(/\s+/g, '-'),
       body: pageBody.trim(),
-      status: editingPageId
-        ? content.pages.find((page) => page.id === editingPageId)?.status ?? 'draft'
-        : 'draft',
+      status: existing?.status ?? 'published',
     };
 
     setContent((previous) => ({
       ...previous,
       pages: editingPageId
-        ? previous.pages.map((page) => page.id === editingPageId ? item : page)
+        ? previous.pages.map((page) => (page.id === editingPageId ? item : page))
         : [item, ...previous.pages],
     }));
 
     resetPageForm();
-    setMessage('Page सूचीमा थपियो। परिवर्तन सुरक्षित गर्न Save Draft थिच्नुहोस्।');
+    showNotice('Page सूचीमा थपियो। सार्वजनिक साइटमा देखाउन Publish Website थिच्नुहोस्।', 'success');
   };
 
-  const editPage = (page: ContentPage) => {
+  const editPage = (page: PublicPage) => {
     setEditingPageId(page.id);
     setPageTitle(page.title);
     setPageSlug(page.slug);
@@ -237,13 +318,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
       ...previous,
       pages: previous.pages.filter((page) => page.id !== id),
     }));
-
     if (editingPageId === id) resetPageForm();
     setConfirmAction(null);
-    setMessage('Page हटाइयो। स्थायी रूपमा सुरक्षित गर्न Save Draft थिच्नुहोस्।');
+    showNotice('Page हटाइयो। सुरक्षित गर्न Save Draft वा Publish Website थिच्नुहोस्।');
   };
 
-
+  // --- Posts handlers ---
   const resetPostForm = () => {
     setEditingPostId(null);
     setPostTitle('');
@@ -260,12 +340,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
 
   const savePost = () => {
     if (!postTitle.trim() || !postBody.trim()) {
-      setMessage('शीर्षक र पूरा विवरण अनिवार्य छन्।');
+      showNotice('शीर्षक र पूरा विवरण अनिवार्य छन्।', 'error');
       return;
     }
 
     if (postCategory === 'event' && !postEventDate.trim()) {
-      setMessage('कार्यक्रम पोस्टका लागि मिति (YYYY-MM-DD) अनिवार्य छ।');
+      showNotice('कार्यक्रम पोस्टका लागि मिति (YYYY-MM-DD) अनिवार्य छ।', 'error');
       return;
     }
 
@@ -273,36 +353,41 @@ export const WebsiteCmsView: React.FC<Props> = ({
       ? content.posts.find((post) => post.id === editingPostId)
       : undefined;
 
-    const item: ContentItem = {
+    const safeImage = postImage.trim()
+      ? sanitizeSafeUrl(postImage.trim(), '')
+      : '';
+    const safeSource = postSourceUrl.trim()
+      ? sanitizeSafeUrl(postSourceUrl.trim(), '')
+      : '';
+
+    const item: PublicPost = {
       id: editingPostId ?? `post-${Date.now()}`,
       title: postTitle.trim(),
       summary: postSummary.trim(),
       body: postBody.trim(),
       category: postCategory,
-      imageUrl: postImage.trim(),
-      status: editingPostId
-        ? previousItem?.status ?? 'draft'
-        : 'draft',
+      imageUrl: safeImage,
+      status: previousItem?.status ?? 'published',
       featured: postFeatured,
       popular: postPopular,
       eventDate: postCategory === 'event' ? postEventDate.trim() : '',
       sourceLabel: postSourceLabel.trim(),
-      sourceUrl: postSourceUrl.trim(),
+      sourceUrl: safeSource,
       createdAt: previousItem?.createdAt ?? new Date().toISOString(),
     };
 
     setContent((previous) => ({
       ...previous,
       posts: editingPostId
-        ? previous.posts.map((post) => post.id === editingPostId ? item : post)
+        ? previous.posts.map((post) => (post.id === editingPostId ? item : post))
         : [item, ...previous.posts],
     }));
 
     resetPostForm();
-    setMessage('सामग्री सूचीमा थपियो। परिवर्तन सुरक्षित गर्न Save Draft थिच्नुहोस्।');
+    showNotice('सामग्री सूचीमा थपियो। वेबसाइटमा लाइभ गर्न Publish Website थिच्नुहोस्।', 'success');
   };
 
-  const editPost = (post: ContentItem) => {
+  const editPost = (post: PublicPost) => {
     setEditingPostId(post.id);
     setPostTitle(post.title);
     setPostSummary(post.summary);
@@ -323,24 +408,24 @@ export const WebsiteCmsView: React.FC<Props> = ({
     }));
     if (editingPostId === id) resetPostForm();
     setConfirmAction(null);
-    setMessage('सामग्री हटाइयो। स्थायी रूपमा सुरक्षित गर्न Save Draft थिच्नुहोस्।');
+    showNotice('सामग्री हटाइयो। सुरक्षित गर्न Save Draft वा Publish Website थिच्नुहोस्।');
   };
 
-  /** Per-post publish / unpublish without touching anything else. */
-  const setPostStatus = (id: string, status: ContentItem['status']) => {
+  const setPostStatus = (id: string, status: PublicPost['status']) => {
     setContent((previous) => ({
       ...previous,
       posts: previous.posts.map((post) =>
         post.id === id ? { ...post, status } : post
       ),
     }));
-    setMessage(
+    showNotice(
       status === 'published'
-        ? 'सामग्री Publish-का लागि चिन्हित भयो। Save Draft वा Publish Website थिच्नुहोस्।'
-        : 'सामग्री Draft मा फर्काइयो। Save Draft थिच्नुहोस्।'
+        ? 'सामग्री Publish-का लागि चिन्हित भयो। Publish Website थिच्नुहोस्।'
+        : 'सामग्री Draft मा राखियो। Save Draft थिच्नुहोस्।'
     );
   };
 
+  // --- Publications handlers ---
   const resetPublicationForm = () => {
     setEditingPublicationId(null);
     setPubTitle('');
@@ -353,7 +438,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
 
   const savePublication = () => {
     if (!pubTitle.trim() || !pubDescription.trim()) {
-      setMessage('प्रकाशनको शीर्षक र विवरण अनिवार्य छन्।');
+      showNotice('प्रकाशनको शीर्षक र विवरण अनिवार्य छन्।', 'error');
       return;
     }
 
@@ -362,20 +447,22 @@ export const WebsiteCmsView: React.FC<Props> = ({
       title: pubTitle.trim(),
       type: pubType,
       description: pubDescription.trim(),
-      fileUrl: pubFileUrl.trim(),
-      readUrl: pubReadUrl.trim(),
+      fileUrl: pubFileUrl.trim() ? sanitizeSafeUrl(pubFileUrl.trim(), '') : '',
+      readUrl: pubReadUrl.trim() ? sanitizeSafeUrl(pubReadUrl.trim(), '') : '',
       year: pubYear.trim(),
     };
 
     setContent((previous) => ({
       ...previous,
       publications: editingPublicationId
-        ? previous.publications.map((entry) => entry.id === editingPublicationId ? item : entry)
+        ? previous.publications.map((entry) =>
+            entry.id === editingPublicationId ? item : entry
+          )
         : [item, ...previous.publications],
     }));
 
     resetPublicationForm();
-    setMessage('प्रकाशन सूचीमा थपियो। Save Draft थिच्नुहोस्।');
+    showNotice('प्रकाशन सूचीमा थपियो। Publish Website थिच्नुहोस्।', 'success');
   };
 
   const editPublication = (entry: PublicationRecord) => {
@@ -395,9 +482,10 @@ export const WebsiteCmsView: React.FC<Props> = ({
     }));
     if (editingPublicationId === id) resetPublicationForm();
     setConfirmAction(null);
-    setMessage('प्रकाशन हटाइयो। Save Draft थिच्नुहोस्।');
+    showNotice('प्रकाशन हटाइयो। सुरक्षित गर्न Save Draft वा Publish Website थिच्नुहोस्।');
   };
 
+  // --- Gallery handlers ---
   const resetGalleryForm = () => {
     setEditingGalleryId(null);
     setGalleryKind('photo');
@@ -407,15 +495,16 @@ export const WebsiteCmsView: React.FC<Props> = ({
   };
 
   const saveGalleryItem = () => {
-    if (!gallerySrc.trim() || !galleryTitle.trim()) {
-      setMessage('ग्यालरी सामग्रीको URL र शीर्षक अनिवार्य छन्।');
+    const safeSrc = sanitizeSafeUrl(gallerySrc.trim(), '');
+    if (!safeSrc || !galleryTitle.trim()) {
+      showNotice('ग्यालरी सामग्रीको मान्य फोटो/भिडियो URL र शीर्षक अनिवार्य छन्।', 'error');
       return;
     }
 
     const item: GalleryRecord = {
       id: editingGalleryId ?? `gal-${Date.now()}`,
       kind: galleryKind,
-      src: gallerySrc.trim(),
+      src: safeSrc,
       title: galleryTitle.trim(),
       caption: galleryCaption.trim(),
     };
@@ -423,12 +512,14 @@ export const WebsiteCmsView: React.FC<Props> = ({
     setContent((previous) => ({
       ...previous,
       gallery: editingGalleryId
-        ? previous.gallery.map((entry) => entry.id === editingGalleryId ? item : entry)
+        ? previous.gallery.map((entry) =>
+            entry.id === editingGalleryId ? item : entry
+          )
         : [item, ...previous.gallery],
     }));
 
     resetGalleryForm();
-    setMessage('ग्यालरी सामग्री थपियो। Save Draft थिच्नुहोस्।');
+    showNotice('ग्यालरी सामग्री थपियो। Publish Website थिच्नुहोस्।', 'success');
   };
 
   const editGalleryItem = (entry: GalleryRecord) => {
@@ -446,18 +537,20 @@ export const WebsiteCmsView: React.FC<Props> = ({
     }));
     if (editingGalleryId === id) resetGalleryForm();
     setConfirmAction(null);
-    setMessage('ग्यालरी सामग्री हटाइयो। Save Draft थिच्नुहोस्।');
+    showNotice('ग्यालरी सामग्री हटाइयो। सुरक्षित गर्न Save Draft वा Publish Website थिच्नुहोस्।');
   };
 
+  // --- Social channels ---
   const addSocialChannel = () => {
-    if (!channelLabel.trim() || !channelUrl.trim()) {
-      setMessage('च्यानलको नाम र URL अनिवार्य छन्।');
+    const safeUrl = sanitizeSafeUrl(channelUrl.trim(), '');
+    if (!channelLabel.trim() || !safeUrl) {
+      showNotice('च्यानलको नाम र मान्य URL अनिवार्य छन्।', 'error');
       return;
     }
     const channel: SocialChannelRecord = {
       id: `ch-${Date.now()}`,
       label: channelLabel.trim(),
-      url: channelUrl.trim(),
+      url: safeUrl,
     };
     setContent((previous) => ({
       ...previous,
@@ -468,7 +561,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
     }));
     setChannelLabel('');
     setChannelUrl('');
-    setMessage('आधिकारिक च्यानल थपियो। Save Draft थिच्नुहोस्।');
+    showNotice('आधिकारिक च्यानल थपियो। Save Draft थिच्नुहोस्।', 'success');
   };
 
   const deleteSocialChannel = (id: string) => {
@@ -479,100 +572,44 @@ export const WebsiteCmsView: React.FC<Props> = ({
         _socialChannels: socialChannels.filter((channel) => channel.id !== id),
       } as typeof previous.homepage,
     }));
-    setMessage('च्यानल हटाइयो। Save Draft थिच्नुहोस्।');
+    showNotice('च्यानल हटाइयो। Save Draft थिच्नुहोस्।');
   };
 
-  const selectedOrganization = content.organizations[organizationIndex];
-
-  const isOrganizationSection = section === 'organizations';
-
-  const selectedValue = useMemo(() => {
-    if (isOrganizationSection) return selectedOrganization;
-    if (section === 'posts') return content.posts;
-    if (section === 'pages') return content.pages;
-    if (section === 'publications') return content.publications;
-    if (section === 'gallery') return content.gallery;
-    return content.homepage[section as keyof typeof content.homepage];
-  }, [content, section, isOrganizationSection, selectedOrganization]);
-
-  useEffect(() => {
-    if (!isAdmin) {
-      setLoading(false);
-      return;
-    }
-
-    let active = true;
-
-    const load = async () => {
-      try {
-        const snapshot = await getDoc(
-          doc(db, 'publicSiteContent', 'draft')
-        );
-
-        if (snapshot.exists() && snapshot.data().content) {
-          const saved = snapshot.data().content as Partial<Content>;
-          if (saved.homepage && Array.isArray(saved.organizations)) {
-            if (active) setContent(normalizeSavedContent(saved));
-          }
-        }
-      } catch (error) {
-        console.error('CMS load error:', error);
-        if (active) setMessage('Draft लोड भएन। Firestore Rules जाँच गर्नुहोस्।');
-      } finally {
-        if (active) setLoading(false);
-      }
-    };
-
-    void load();
-    return () => {
-      active = false;
-    };
-  }, [isAdmin]);
-
-  useEffect(() => {
-    setEditorText(JSON.stringify(selectedValue, null, 2));
-    setEditorError('');
-  }, [selectedValue]);
-
+  // --- Advanced JSON apply ---
   const applyEditor = () => {
     try {
       const parsed = JSON.parse(editorText);
-
-      if (section === 'posts') {
-        if (!Array.isArray(parsed)) throw new Error('समाचार सामग्री सूची हुनुपर्छ।');
-        setContent((previous) => ({ ...previous, posts: parsed }));
-      } else if (section === 'pages') {
-        if (!Array.isArray(parsed)) throw new Error('Pages सामग्री सूची हुनुपर्छ।');
-        setContent((previous) => ({ ...previous, pages: parsed }));
-      } else if (section === 'publications') {
-        if (!Array.isArray(parsed)) throw new Error('प्रकाशन सूची हुनुपर्छ।');
-        setContent((previous) => ({ ...previous, publications: parsed }));
-      } else if (section === 'gallery') {
-        if (!Array.isArray(parsed)) throw new Error('ग्यालरी सूची हुनुपर्छ।');
-        setContent((previous) => ({ ...previous, gallery: parsed }));
-      } else if (isOrganizationSection) {
-        setContent((previous) => {
-          const organizations = [...previous.organizations];
-          organizations[organizationIndex] = parsed;
-          return { ...previous, organizations };
-        });
-      } else {
-        setContent((previous) => ({
-          ...previous,
-          homepage: {
-            ...previous.homepage,
-            [section]: parsed,
-          },
-        }));
+      if (jsonTarget === 'all') {
+        setContent(normalizePublicSiteContent(parsed as Partial<PublicSiteContent>));
+      } else if (jsonTarget === 'theme') {
+        setContent((prev) => ({ ...prev, theme: normalizeSiteTheme(parsed) }));
+      } else if (jsonTarget === 'posts') {
+        if (!Array.isArray(parsed)) throw new Error('समाचार सूची Array हुनुपर्छ।');
+        setContent((prev) => ({ ...prev, posts: parsed }));
+      } else if (jsonTarget === 'organizations') {
+        if (!Array.isArray(parsed) || parsed.length !== 4) {
+          throw new Error('संगठन सूचीमा ४ वटा संगठन हुनैपर्छ।');
+        }
+        setContent((prev) => ({ ...prev, organizations: parsed }));
+      } else if (jsonTarget === 'homepage') {
+        setContent((prev) =>
+          normalizePublicSiteContent({ ...prev, homepage: parsed })
+        );
+      } else if (jsonTarget === 'ideology') {
+        setContent((prev) =>
+          normalizePublicSiteContent({ ...prev, ideology: parsed })
+        );
       }
-
       setEditorError('');
-      setMessage('Section परिवर्तन भयो। Draft Save गर्न नबिर्सनुहोस्।');
-    } catch {
-      setEditorError('JSON मिलेन। कृपया Syntax जाँच गर्नुहोस्।');
+      showNotice('JSON परिवर्तन लागू भयो। सुरक्षित गर्न Save Draft वा Publish Website थिच्नुहोस्।', 'success');
+    } catch (err) {
+      setEditorError(
+        err instanceof Error ? err.message : 'JSON मिलेन। कृपया Syntax जाँच गर्नुहोस्।'
+      );
     }
   };
 
+  // --- Save / Publish / Unpublish ---
   const saveContent = async (publish: boolean) => {
     if (!isAdmin || (!currentUser?.uid && !adminEmail)) return;
 
@@ -580,23 +617,30 @@ export const WebsiteCmsView: React.FC<Props> = ({
     setMessage('');
 
     try {
-      const serialized = JSON.stringify(content);
-      if (serialized.length > 800000) {
-        throw new Error('सामग्रीको आकार धेरै ठूलो भयो।');
+      const normalized = normalizePublicSiteContent({
+        ...content,
+        theme: normalizeSiteTheme(content.theme),
+      });
+
+      const serialized = JSON.stringify(normalized);
+      if (serialized.length > 850000) {
+        throw new Error(
+          'सामग्रीको टेक्स्ट आकार धेरै ठूलो भयो। कृपया सिधै ठूलो Data-URL को सट्टा फोटो अपलोड बटन प्रयोग गर्नुहोस्।'
+        );
       }
 
       if (
-        !content.homepage ||
-        !Array.isArray(content.organizations) ||
-        content.organizations.length !== 4
+        !normalized.homepage ||
+        !Array.isArray(normalized.organizations) ||
+        normalized.organizations.length !== 4
       ) {
         throw new Error('Homepage र चारवटै संगठनको सामग्री आवश्यक छ।');
       }
 
       const payload = {
-        content,
+        content: normalized,
         updatedAt: serverTimestamp(),
-        updatedBy: currentUser?.uid ?? adminEmail ?? 'admin',
+        updatedBy: creatorUid,
       };
 
       await setDoc(doc(db, 'publicSiteContent', 'draft'), {
@@ -605,15 +649,15 @@ export const WebsiteCmsView: React.FC<Props> = ({
       });
 
       if (publish) {
-        const publishedContent = {
-          ...content,
-          posts: (content.posts ?? []).map((post) => ({
+        const publishedContent: PublicSiteContent = {
+          ...normalized,
+          posts: (normalized.posts ?? []).map((post) => ({
             ...post,
-            status: 'published' as const,
+            status: post.status === 'draft' ? 'draft' : 'published',
           })),
-          pages: (content.pages ?? []).map((page) => ({
+          pages: (normalized.pages ?? []).map((page) => ({
             ...page,
-            status: 'published' as const,
+            status: page.status === 'draft' ? 'draft' : 'published',
           })),
         };
 
@@ -625,20 +669,21 @@ export const WebsiteCmsView: React.FC<Props> = ({
         });
       }
 
-      setMessage(publish ? 'वेबसाइट सामग्री Publish भयो।' : 'Draft सुरक्षित भयो।');
+      setContent(normalized);
+      showNotice(
+        publish
+          ? 'वेबसाइट सामग्री सफलतापूर्वक Publish भयो! सार्वजनिक वेबसाइटमा तुरुन्तै देखिनेछ।'
+          : 'Draft सुरक्षित भयो।',
+        'success'
+      );
     } catch (error) {
       console.error('CMS save error:', error);
-      setMessage(
-        error instanceof Error
-          ? error.message
-          : 'Save भएन। Firestore Rules अनुमति जाँच गर्नुहोस्।'
-      );
+      showNotice(formatFirestoreFriendlyError(error, 'ne').message, 'error');
     } finally {
       setSaving(false);
     }
   };
 
-  /** Take the whole public site back to the built-in defaults. */
   const unpublishWebsite = async () => {
     if (!isAdmin) return;
 
@@ -647,10 +692,13 @@ export const WebsiteCmsView: React.FC<Props> = ({
     setConfirmAction(null);
     try {
       await deleteDoc(doc(db, 'publicSiteContent', 'published'));
-      setMessage('वेबसाइट Unpublish भयो। सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिन्छ।');
+      showNotice(
+        'वेबसाइट Unpublish भयो। सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिन्छ।',
+        'info'
+      );
     } catch (error) {
       console.error('CMS unpublish error:', error);
-      setMessage('Unpublish भएन। Firestore Rules अनुमति जाँच गर्नुहोस्।');
+      showNotice(formatFirestoreFriendlyError(error, 'ne').message, 'error');
     } finally {
       setSaving(false);
     }
@@ -665,228 +713,220 @@ export const WebsiteCmsView: React.FC<Props> = ({
   }
 
   if (loading) {
-    return <p className="p-5 text-sm text-slate-500">CMS सामग्री लोड हुँदैछ...</p>;
+    return (
+      <p className="p-5 text-sm text-slate-500">
+        Website CMS सामग्री लोड हुँदैछ...
+      </p>
+    );
   }
 
   const editingPost = editingPostId
     ? content.posts.find((post) => post.id === editingPostId) ?? null
     : null;
+  const postPreviewThumb = resolvePreviewThumb(postImage, mediaLibrary);
 
   return (
     <section className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-900">
-          Website Content Management
-        </h2>
-        <p className="mt-1 text-sm text-slate-500">
-          वेबसाइटका विभिन्न Section छुट्टाछुट्टै सम्पादन र Publish गर्नुहोस्।
-        </p>
-      </div>
+      {/* Header & Top Action Bar */}
+      <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
+            Website CMS — सम्पूर्ण वेबसाइट सम्पादन केन्द्र
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 sm:text-sm">
+            कोड वा JSON नलेखी नै वेबसाइटका रङ, फन्ट, साइज, स्टाइल, तस्बिर, समाचार, पृष्ठ र संगठन सामग्री सम्पादन गरी Publish गर्नुहोस्।
+          </p>
+        </div>
 
-      <div className="flex flex-wrap gap-2">
-        {homepageSections.map(([key, label]) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setSection(key)}
-            className={`rounded-lg px-4 py-2 text-sm font-medium ${
-              section === key
-                ? 'bg-[#1e3a5f] text-white'
-                : 'border border-slate-300 bg-white text-slate-700'
-            }`}
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <a
+            href="#top"
+            onClick={() => window.open('#top', '_self')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            {label}
+            <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>सार्वजनिक साइट हेर्नुहोस्</span>
+          </a>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveContent(false)}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-50"
+          >
+            <Save className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{saving ? 'सुरक्षित हुँदै...' : 'Save Draft'}</span>
           </button>
-        ))}
-
-        <button
-          type="button"
-          onClick={() => setSection('posts')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            section === 'posts' ? 'bg-[#1e3a5f] text-white' : 'border border-slate-300 bg-white text-slate-700'
-          }`}
-        >
-          समाचार / सूचना / कार्यक्रम
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSection('pages')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            section === 'pages' ? 'bg-[#1e3a5f] text-white' : 'border border-slate-300 bg-white text-slate-700'
-          }`}
-        >
-          Website Pages
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSection('publications')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            section === 'publications' ? 'bg-[#1e3a5f] text-white' : 'border border-slate-300 bg-white text-slate-700'
-          }`}
-        >
-          प्रकाशन
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSection('gallery')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            section === 'gallery' ? 'bg-[#1e3a5f] text-white' : 'border border-slate-300 bg-white text-slate-700'
-          }`}
-        >
-          ग्यालरी
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSection('organizations')}
-          className={`rounded-lg px-4 py-2 text-sm font-medium ${
-            isOrganizationSection
-              ? 'bg-[#1e3a5f] text-white'
-              : 'border border-slate-300 bg-white text-slate-700'
-          }`}
-        >
-          संगठनहरू
-        </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveContent(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#991b1b] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{saving ? 'Publishing...' : 'Publish Website'}</span>
+          </button>
+        </div>
       </div>
 
-      {section === 'pages' && (
-        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="font-semibold text-slate-900">
-            {editingPageId ? 'Page सम्पादन' : 'नयाँ Website Page थप्नुहोस्'}
-          </h3>
-
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
-            Page शीर्षक *
-            <input
-              value={pageTitle}
-              onChange={(e) => setPageTitle(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="उदाहरण: हाम्रो बारेमा"
-            />
-          </label>
-
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
-            URL नाम (Slug) *
-            <input
-              value={pageSlug}
-              onChange={(e) => setPageSlug(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="उदाहरण: hamro-barema"
-            />
-          </label>
-
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
-            पूरा विवरण *
-            <textarea
-              value={pageBody}
-              onChange={(e) => setPageBody(e.target.value)}
-              rows={9}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="Page को पूरा विवरण..."
-            />
-          </label>
-
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={savePage}
-              className="rounded-lg bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white"
-            >
-              {editingPageId ? 'परिवर्तन लागू गर्नुहोस्' : 'Page थप्नुहोस्'}
-            </button>
-            {editingPageId && (
-              <button
-                type="button"
-                onClick={resetPageForm}
-                className="rounded-lg border border-slate-300 px-4 py-3 text-sm"
-              >
-                रद्द गर्नुहोस्
-              </button>
-            )}
-          </div>
-
-          <div className="space-y-2">
-            <h4 className="font-semibold text-slate-800">
-              थपिएका Pages ({content.pages.length})
-            </h4>
-            {content.pages.length === 0 && (
-              <p className="text-sm text-slate-500">अहिलेसम्म Page थपिएको छैन।</p>
-            )}
-            {content.pages.map((page) => (
-              <div key={page.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-                <div className="min-w-0">
-                  <p className="font-medium text-slate-900">{page.title}</p>
-                  <p className="text-xs text-slate-500">
-                    /{page.slug} · {page.status === 'published' ? 'Published' : 'Draft'}
-                  </p>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => editPage(page)}
-                    className="rounded-md border px-3 py-2 text-xs font-semibold"
-                  >
-                    सम्पादन
-                  </button>
-                  {confirmAction === `page:${page.id}` ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => deletePage(page.id)}
-                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
-                      >
-                        निश्चित हटाउनुहोस्
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmAction(null)}
-                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
-                      >
-                        रद्द
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setConfirmAction(`page:${page.id}`)}
-                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
-                    >
-                      हटाउनुहोस्
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))}
-          </div>
+      {message && (
+        <div
+          role="status"
+          className={`rounded-xl border p-3.5 text-sm font-medium ${
+            messageTone === 'error'
+              ? 'border-red-200 bg-red-50 text-red-800'
+              : messageTone === 'success'
+                ? 'border-emerald-200 bg-emerald-50 text-emerald-900'
+                : 'border-slate-200 bg-slate-100 text-slate-800'
+          }`}
+        >
+          {message}
         </div>
       )}
 
-      {isOrganizationSection && (
-        <div className="flex flex-wrap gap-2">
-          {content.organizations.map((org, index) => (
+      {/* Visual Section Tabs */}
+      <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
+        {CMS_TABS.map((tab) => {
+          const Icon = tab.icon;
+          const active = section === tab.id;
+          return (
             <button
-              key={org.slug}
+              key={tab.id}
               type="button"
-              onClick={() => setOrganizationIndex(index)}
-              className={`rounded-lg border px-3 py-2 text-sm ${
-                organizationIndex === index
-                  ? 'border-blue-700 bg-blue-50 text-blue-900'
-                  : 'border-slate-300 bg-white text-slate-700'
+              onClick={() => setSection(tab.id)}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+                active
+                  ? 'bg-[#1e3a5f] text-white shadow-sm'
+                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
               }`}
             >
-              {org.name}
+              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{tab.label}</span>
             </button>
-          ))}
-        </div>
+          );
+        })}
+      </div>
+
+      {/* TAB 1: Style & Theme Studio */}
+      {section === 'style' && (
+        <CmsStyleStudio
+          theme={content.theme}
+          onChange={(theme) => setContent((prev) => ({ ...prev, theme }))}
+        />
       )}
 
+      {/* TAB 2: Identity, Hero, Images, Nav & Footer */}
+      {section === 'organization' && (
+        <IdentityHeroEditor
+          homepage={content.homepage}
+          onChange={(homepage) => setContent((prev) => ({ ...prev, homepage }))}
+          creatorUid={creatorUid}
+          mediaLibrary={mediaLibrary}
+          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+        />
+      )}
+
+      {/* TAB 3: About Us */}
+      {section === 'about' && (
+        <AboutVisualEditor
+          about={content.homepage.about}
+          onChange={(about) =>
+            setContent((prev) => ({
+              ...prev,
+              homepage: { ...prev.homepage, about },
+            }))
+          }
+        />
+      )}
+
+      {/* TAB 4: Objectives */}
+      {section === 'objectives' && (
+        <ObjectivesVisualEditor
+          objectives={content.homepage.objectives}
+          onChange={(objectives) =>
+            setContent((prev) => ({
+              ...prev,
+              homepage: { ...prev.homepage, objectives },
+            }))
+          }
+        />
+      )}
+
+      {/* TAB 5: Activities */}
+      {section === 'activities' && (
+        <ActivitiesVisualEditor
+          activities={content.homepage.activities}
+          onChange={(activities) =>
+            setContent((prev) => ({
+              ...prev,
+              homepage: { ...prev.homepage, activities },
+            }))
+          }
+        />
+      )}
+
+      {/* TAB 6: Ideology */}
+      {section === 'ideology' && (
+        <IdeologyVisualEditor
+          ideology={content.ideology}
+          onChange={(ideology) => setContent((prev) => ({ ...prev, ideology }))}
+        />
+      )}
+
+      {/* TAB 7: 4 Constituent Organizations */}
+      {section === 'organizations' && (
+        <OrganizationVisualEditor
+          organizations={content.organizations}
+          selectedIndex={organizationIndex}
+          onSelectIndex={setOrganizationIndex}
+          onChange={(organizations) =>
+            setContent((prev) => ({ ...prev, organizations }))
+          }
+          creatorUid={creatorUid}
+          mediaLibrary={mediaLibrary}
+          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+        />
+      )}
+
+      {/* TAB 8: Contact & Social */}
+      {section === 'contact' && (
+        <ContactVisualEditor
+          contact={content.homepage.contact}
+          onChange={(contact) =>
+            setContent((prev) => ({
+              ...prev,
+              homepage: { ...prev.homepage, contact },
+            }))
+          }
+        />
+      )}
+
+      {/* TAB 9: District Directory */}
+      {section === 'directory' && (
+        <DirectoryVisualEditor
+          directory={content.directory}
+          onChange={(directory) => setContent((prev) => ({ ...prev, directory }))}
+        />
+      )}
+
+      {/* TAB 10: Media Library */}
+      {section === 'media' && (
+        <MediaLibraryManager
+          creatorUid={creatorUid}
+          mediaLibrary={mediaLibrary}
+          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+          onMediaDeleted={(id) =>
+            setMediaLibrary((prev) => prev.filter((item) => item.id !== id))
+          }
+          onReload={() => void loadMedia()}
+          loading={mediaLoading}
+        />
+      )}
+
+      {/* TAB 11: News / Notices / Press Releases / Events */}
       {section === 'posts' && (
-        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="font-semibold text-slate-900">
-            {editingPostId ? 'सामग्री सम्पादन' : 'नयाँ समाचार / सूचना थप्नुहोस्'}
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+          <h3 className="text-base font-bold text-slate-900">
+            {editingPostId ? 'सामग्री सम्पादन' : 'नयाँ समाचार / सूचना / कार्यक्रम थप्नुहोस्'}
           </h3>
 
           <div className="grid gap-3 sm:grid-cols-2">
@@ -894,7 +934,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
               सामग्रीको प्रकार
               <select
                 value={postCategory}
-                onChange={(e) => setPostCategory(e.target.value as ContentItem['category'])}
+                onChange={(e) =>
+                  setPostCategory(e.target.value as PublicPost['category'])
+                }
                 className="w-full rounded-lg border border-slate-300 p-3"
               >
                 {CATEGORY_OPTIONS.map((option) => (
@@ -983,17 +1025,16 @@ export const WebsiteCmsView: React.FC<Props> = ({
             />
           </label>
 
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
-            फोटो URL
-            <input
-              value={postImage}
-              onChange={(e) => setPostImage(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="https://..."
-            />
-          </label>
+          <CmsImagePicker
+            label="समाचारको फोटो (फोटो अपलोड वा लाइब्रेरीबाट छान्नुहोस्)"
+            value={postImage}
+            onChange={setPostImage}
+            creatorUid={creatorUid}
+            mediaLibrary={mediaLibrary}
+            onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+            helperText="यहाँबाट सीधै कम्प्युटर/मोबाइलको फोटो अपलोड गर्न वा बाह्य फोटो लिंक राख्न सकिन्छ।"
+          />
 
-          {/* Social-media curation fields */}
           <div className="space-y-3 rounded-lg border border-slate-200 p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h4 className="text-sm font-semibold text-slate-800">
@@ -1003,7 +1044,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
                 <select
                   value=""
                   onChange={(e) => {
-                    const channel = socialChannels.find((c) => c.id === e.target.value);
+                    const channel = socialChannels.find(
+                      (c) => c.id === e.target.value
+                    );
                     if (channel) {
                       setPostSourceLabel(channel.label);
                       setPostSourceUrl(channel.url);
@@ -1041,9 +1084,6 @@ export const WebsiteCmsView: React.FC<Props> = ({
                 />
               </label>
             </div>
-            <p className="text-xs text-slate-500">
-              स्रोत जानकारी सार्वजनिक कार्डमा सानो बैजका रूपमा देखिन्छ — आधिकारिक पृष्ठको पोस्ट पुनःप्रकाशन गर्दा पारदर्शिताका लागि।
-            </p>
           </div>
 
           <div className="flex flex-wrap gap-2">
@@ -1065,27 +1105,26 @@ export const WebsiteCmsView: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Live preview — how the card appears on the public site */}
           {(postTitle.trim() || editingPost) && (
             <div className="rounded-lg border border-dashed border-slate-300 p-4">
               <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Live Preview (सार्वजनिक कार्ड)
               </p>
               <div className="max-w-sm overflow-hidden rounded-xl border border-slate-200 bg-white">
-                {postImage.trim() && (
+                {postPreviewThumb && (
                   <img
-                    src={postImage.trim()}
+                    src={postPreviewThumb}
                     alt="preview"
                     className="h-36 w-full object-cover"
-                    onError={(e) => {
-                      (e.target as HTMLImageElement).style.display = 'none';
-                    }}
                   />
                 )}
                 <div className="space-y-2 p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="text-xs font-semibold uppercase text-[#B91C1C]">
-                      {CATEGORY_OPTIONS.find((o) => o.value === postCategory)?.label}
+                      {
+                        CATEGORY_OPTIONS.find((o) => o.value === postCategory)
+                          ?.label
+                      }
                     </p>
                     {postFeatured && (
                       <span className="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
@@ -1124,89 +1163,118 @@ export const WebsiteCmsView: React.FC<Props> = ({
               थपिएका सामग्री ({content.posts.length})
             </h4>
             {content.posts.length === 0 && (
-              <p className="text-sm text-slate-500">अहिलेसम्म सामग्री थपिएको छैन।</p>
+              <p className="text-sm text-slate-500">
+                अहिलेसम्म सामग्री थपिएको छैन।
+              </p>
             )}
-            {content.posts.map((post) => (
-              <div key={post.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-                <div className="min-w-0">
-                  <p className="font-medium text-slate-900">
-                    {post.title}
-                    {post.featured && (
-                      <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">★</span>
+            {content.posts.map((post) => {
+              const thumb = resolvePreviewThumb(post.imageUrl, mediaLibrary);
+              return (
+                <div
+                  key={post.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt={post.title}
+                        className="h-11 w-16 shrink-0 rounded object-cover"
+                      />
                     )}
-                    {post.popular && (
-                      <span className="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-800">P</span>
-                    )}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {post.category}
-                    {post.category === 'event' && post.eventDate ? ` · ${post.eventDate}` : ''}
-                    {' · '}
-                    {post.status === 'published' ? 'Published' : 'Draft'}
-                    {post.sourceLabel ? ` · स्रोत: ${post.sourceLabel}` : ''}
-                  </p>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => editPost(post)}
-                    className="rounded-md border px-3 py-2 text-xs font-semibold"
-                  >
-                    सम्पादन
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPostStatus(post.id, post.status === 'published' ? 'draft' : 'published')}
-                    className="rounded-md border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700"
-                  >
-                    {post.status === 'published' ? 'Unpublish' : 'Publish'}
-                  </button>
-                  {confirmAction === `post:${post.id}` ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => deletePost(post.id)}
-                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
-                      >
-                        निश्चित हटाउनुहोस्
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmAction(null)}
-                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
-                      >
-                        रद्द
-                      </button>
-                    </>
-                  ) : (
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900">
+                        {post.title}
+                        {post.featured && (
+                          <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">
+                            ★
+                          </span>
+                        )}
+                        {post.popular && (
+                          <span className="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-bold text-red-800">
+                            P
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {post.category}
+                        {post.category === 'event' && post.eventDate
+                          ? ` · ${post.eventDate}`
+                          : ''}
+                        {' · '}
+                        {post.status === 'published' ? 'Published' : 'Draft'}
+                        {post.sourceLabel ? ` · स्रोत: ${post.sourceLabel}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
                     <button
                       type="button"
-                      onClick={() => setConfirmAction(`post:${post.id}`)}
-                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                      onClick={() => editPost(post)}
+                      className="rounded-md border px-3 py-2 text-xs font-semibold"
                     >
-                      हटाउनुहोस्
+                      सम्पादन
                     </button>
-                  )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setPostStatus(
+                          post.id,
+                          post.status === 'published' ? 'draft' : 'published'
+                        )
+                      }
+                      className="rounded-md border border-emerald-200 px-3 py-2 text-xs font-semibold text-emerald-700"
+                    >
+                      {post.status === 'published' ? 'Draft बनाउनुहोस्' : 'Publish'}
+                    </button>
+                    {confirmAction === `post:${post.id}` ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => deletePost(post.id)}
+                          className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          निश्चित हटाउनुहोस्
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmAction(null)}
+                          className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                        >
+                          रद्द
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(`post:${post.id}`)}
+                        className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                      >
+                        हटाउनुहोस्
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
 
-          {/* Social channel registry */}
           <div className="space-y-3 rounded-lg border border-slate-200 p-4">
             <h4 className="text-sm font-semibold text-slate-800">
               आधिकारिक च्यानलहरू (सङ्कलन स्रोत)
             </h4>
-            {socialChannels.length === 0 && (
-              <p className="text-xs text-slate-500">
-                अझै च्यानल थपिएको छैन — आधिकारिक Facebook/YouTube पृष्ठ थप्नुहोस्।
-              </p>
-            )}
             {socialChannels.map((channel) => (
-              <div key={channel.id} className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2">
+              <div
+                key={channel.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded border border-slate-200 p-2"
+              >
                 <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900">{channel.label}</p>
-                  <p className="truncate text-xs text-slate-500">{channel.url}</p>
+                  <p className="text-sm font-medium text-slate-900">
+                    {channel.label}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">
+                    {channel.url}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -1242,9 +1310,131 @@ export const WebsiteCmsView: React.FC<Props> = ({
         </div>
       )}
 
+      {/* TAB 12: Custom Website Pages */}
+      {section === 'pages' && (
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+          <h3 className="text-base font-bold text-slate-900">
+            {editingPageId ? 'Page सम्पादन' : 'नयाँ Website Page थप्नुहोस्'}
+          </h3>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="block space-y-1 text-sm font-medium text-slate-700">
+              Page शीर्षक *
+              <input
+                value={pageTitle}
+                onChange={(e) => setPageTitle(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3"
+                placeholder="उदाहरण: हाम्रो विधान"
+              />
+            </label>
+
+            <label className="block space-y-1 text-sm font-medium text-slate-700">
+              URL नाम (Slug) *
+              <input
+                value={pageSlug}
+                onChange={(e) => setPageSlug(e.target.value)}
+                className="w-full rounded-lg border border-slate-300 p-3"
+                placeholder="उदाहरण: hamro-bidhan"
+              />
+            </label>
+          </div>
+
+          <label className="block space-y-1 text-sm font-medium text-slate-700">
+            पूरा विवरण *
+            <textarea
+              value={pageBody}
+              onChange={(e) => setPageBody(e.target.value)}
+              rows={9}
+              className="w-full rounded-lg border border-slate-300 p-3"
+              placeholder="Page को पूरा विवरण..."
+            />
+          </label>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={savePage}
+              className="rounded-lg bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white"
+            >
+              {editingPageId ? 'परिवर्तन लागू गर्नुहोस्' : 'Page थप्नुहोस्'}
+            </button>
+            {editingPageId && (
+              <button
+                type="button"
+                onClick={resetPageForm}
+                className="rounded-lg border border-slate-300 px-4 py-3 text-sm"
+              >
+                रद्द गर्नुहोस्
+              </button>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <h4 className="font-semibold text-slate-800">
+              थपिएका Pages ({content.pages.length})
+            </h4>
+            {content.pages.length === 0 && (
+              <p className="text-sm text-slate-500">
+                अहिलेसम्म Page थपिएको छैन।
+              </p>
+            )}
+            {content.pages.map((page) => (
+              <div
+                key={page.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
+              >
+                <div className="min-w-0">
+                  <p className="font-medium text-slate-900">{page.title}</p>
+                  <p className="text-xs text-slate-500">
+                    /{page.slug} ·{' '}
+                    {page.status === 'published' ? 'Published' : 'Draft'}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => editPage(page)}
+                    className="rounded-md border px-3 py-2 text-xs font-semibold"
+                  >
+                    सम्पादन
+                  </button>
+                  {confirmAction === `page:${page.id}` ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => deletePage(page.id)}
+                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                      >
+                        निश्चित हटाउनुहोस्
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(null)}
+                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                      >
+                        रद्द
+                      </button>
+                    </>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmAction(`page:${page.id}`)}
+                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                    >
+                      हटाउनुहोस्
+                    </button>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* TAB 13: Publications */}
       {section === 'publications' && (
-        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="font-semibold text-slate-900">
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+          <h3 className="text-base font-bold text-slate-900">
             {editingPublicationId ? 'प्रकाशन सम्पादन' : 'नयाँ प्रकाशन थप्नुहोस्'}
           </h3>
 
@@ -1253,11 +1443,15 @@ export const WebsiteCmsView: React.FC<Props> = ({
               प्रकाशनको प्रकार
               <select
                 value={pubType}
-                onChange={(e) => setPubType(e.target.value as PublicationRecord['type'])}
+                onChange={(e) =>
+                  setPubType(e.target.value as PublicationRecord['type'])
+                }
                 className="w-full rounded-lg border border-slate-300 p-3"
               >
                 {PUBLICATION_TYPE_OPTIONS.map((type) => (
-                  <option key={type} value={type}>{type}</option>
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
                 ))}
               </select>
             </label>
@@ -1337,11 +1531,15 @@ export const WebsiteCmsView: React.FC<Props> = ({
               प्रकाशनहरू ({content.publications.length})
             </h4>
             {content.publications.map((entry) => (
-              <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
+              <div
+                key={entry.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
+              >
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900">{entry.title}</p>
                   <p className="text-xs text-slate-500">
-                    {entry.type}{entry.year ? ` · ${entry.year}` : ''}
+                    {entry.type}
+                    {entry.year ? ` · ${entry.year}` : ''}
                     {entry.fileUrl ? ' · फाइल छ' : ' · साइटभित्र मात्र'}
                   </p>
                 </div>
@@ -1386,9 +1584,10 @@ export const WebsiteCmsView: React.FC<Props> = ({
         </div>
       )}
 
+      {/* TAB 14: Photo & Video Gallery */}
       {section === 'gallery' && (
-        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-4">
-          <h3 className="font-semibold text-slate-900">
+        <div className="space-y-5 rounded-xl border border-slate-200 bg-white p-5">
+          <h3 className="text-base font-bold text-slate-900">
             {editingGalleryId ? 'ग्यालरी सामग्री सम्पादन' : 'नयाँ ग्यालरी सामग्री थप्नुहोस्'}
           </h3>
 
@@ -1397,7 +1596,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
               प्रकार
               <select
                 value={galleryKind}
-                onChange={(e) => setGalleryKind(e.target.value as GalleryRecord['kind'])}
+                onChange={(e) =>
+                  setGalleryKind(e.target.value as GalleryRecord['kind'])
+                }
                 className="w-full rounded-lg border border-slate-300 p-3"
               >
                 <option value="photo">फोटो</option>
@@ -1415,15 +1616,15 @@ export const WebsiteCmsView: React.FC<Props> = ({
             </label>
           </div>
 
-          <label className="block space-y-1 text-sm font-medium text-slate-700">
-            URL (फोटो/भिडियो) *
-            <input
-              value={gallerySrc}
-              onChange={(e) => setGallerySrc(e.target.value)}
-              className="w-full rounded-lg border border-slate-300 p-3"
-              placeholder="/src/assets/images/... वा https://..."
-            />
-          </label>
+          <CmsImagePicker
+            label="फोटो अपलोड गर्नुहोस् वा फोटो/भिडियो लिंक छान्नुहोस् *"
+            value={gallerySrc}
+            onChange={setGallerySrc}
+            creatorUid={creatorUid}
+            mediaLibrary={mediaLibrary}
+            onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+            placeholder="/images/... वा https://..."
+          />
 
           <label className="block space-y-1 text-sm font-medium text-slate-700">
             विवरण
@@ -1459,127 +1660,160 @@ export const WebsiteCmsView: React.FC<Props> = ({
             <h4 className="font-semibold text-slate-800">
               ग्यालरी सामग्री ({content.gallery.length})
             </h4>
-            {content.gallery.map((entry) => (
-              <div key={entry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3">
-                <div className="flex min-w-0 items-center gap-3">
-                  {entry.kind === 'photo' && entry.src && (
-                    <img
-                      src={entry.src}
-                      alt={entry.title}
-                      className="h-10 w-16 shrink-0 rounded object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.visibility = 'hidden';
-                      }}
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <p className="font-medium text-slate-900">{entry.title}</p>
-                    <p className="text-xs text-slate-500">{entry.kind}</p>
+            {content.gallery.map((entry) => {
+              const thumb =
+                entry.kind === 'photo'
+                  ? resolvePreviewThumb(entry.src, mediaLibrary)
+                  : '';
+              return (
+                <div
+                  key={entry.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 p-3"
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    {thumb && (
+                      <img
+                        src={thumb}
+                        alt={entry.title}
+                        className="h-10 w-16 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900">{entry.title}</p>
+                      <p className="text-xs text-slate-500">{entry.kind}</p>
+                    </div>
                   </div>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
-                    onClick={() => editGalleryItem(entry)}
-                    className="rounded-md border px-3 py-2 text-xs font-semibold"
-                  >
-                    सम्पादन
-                  </button>
-                  {confirmAction === `gal:${entry.id}` ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => deleteGalleryItem(entry.id)}
-                        className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
-                      >
-                        निश्चित हटाउनुहोस्
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setConfirmAction(null)}
-                        className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
-                      >
-                        रद्द
-                      </button>
-                    </>
-                  ) : (
+                  <div className="flex gap-2">
                     <button
                       type="button"
-                      onClick={() => setConfirmAction(`gal:${entry.id}`)}
-                      className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                      onClick={() => editGalleryItem(entry)}
+                      className="rounded-md border px-3 py-2 text-xs font-semibold"
                     >
-                      हटाउनुहोस्
+                      सम्पादन
                     </button>
-                  )}
+                    {confirmAction === `gal:${entry.id}` ? (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => deleteGalleryItem(entry.id)}
+                          className="rounded-md bg-red-600 px-3 py-2 text-xs font-semibold text-white"
+                        >
+                          निश्चित हटाउनुहोस्
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmAction(null)}
+                          className="rounded-md border border-slate-300 px-3 py-2 text-xs font-semibold text-slate-700"
+                        >
+                          रद्द
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmAction(`gal:${entry.id}`)}
+                        className="rounded-md border border-red-200 px-3 py-2 text-xs font-semibold text-red-700"
+                      >
+                        हटाउनुहोस्
+                      </button>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-4">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-slate-900">
-            {isOrganizationSection
-              ? selectedOrganization?.name ?? 'संगठन विवरण'
-              : section === 'posts'
-              ? 'समाचार, सूचना, प्रेस विज्ञप्ति र कार्यक्रम'
-              : section === 'pages'
-                ? 'Website Pages'
-                : section === 'publications'
-                  ? 'प्रकाशन (Publications)'
-                  : section === 'gallery'
-                    ? 'ग्यालरी (Photo & Video)'
-                    : homepageSections.find(([key]) => key === section)?.[1]}
-          </h3>
-          <span className="text-xs text-slate-500">Section Editor</span>
+      {/* TAB 15: Optional Advanced JSON Editor */}
+      {section === 'json' && (
+        <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-bold text-slate-900">
+                Advanced Raw JSON Editor (वैकल्पिक)
+              </h3>
+              <p className="text-xs text-slate-500">
+                सामान्य सम्पादनका लागि माथिका Visual ट्याबहरू नै प्रयोग गर्नुहोस्। थोक ब्याकअप वा उन्नत सम्पादनका लागि मात्र यो प्रयोग गर्नुहोस्।
+              </p>
+            </div>
+            <select
+              value={jsonTarget}
+              onChange={(e) =>
+                setJsonTarget(e.target.value as typeof jsonTarget)
+              }
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700"
+            >
+              <option value="all">सम्पूर्ण वेबसाइट डेटा (Full Site JSON)</option>
+              <option value="theme">थिम र स्टाइल (Theme)</option>
+              <option value="homepage">गृहपृष्ठ सामग्री (Homepage)</option>
+              <option value="organizations">४ संगठन (Organizations)</option>
+              <option value="ideology">विचार र घोषणापत्र (Ideology)</option>
+              <option value="posts">समाचार र कार्यक्रम (Posts)</option>
+            </select>
+          </div>
+
+          <textarea
+            value={editorText}
+            onChange={(event) => setEditorText(event.target.value)}
+            spellCheck={false}
+            className="min-h-[420px] w-full rounded-lg border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-6 text-green-300 outline-none focus:border-blue-500"
+            aria-label="Advanced JSON editor"
+          />
+
+          {editorError && (
+            <p className="text-sm text-red-600">{editorError}</p>
+          )}
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={applyEditor}
+              className="rounded-lg bg-[#1e3a5f] px-4 py-2 text-sm font-semibold text-white hover:bg-[#162d4a]"
+            >
+              JSON परिवर्तन लागू गर्नुहोस्
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setContent(DEFAULT_PUBLIC_SITE_CONTENT);
+                showNotice('स्थानीय सम्पादन पूर्वनिर्धारित अवस्थामा रिसेट भयो।');
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Default मा रिसेट</span>
+            </button>
+          </div>
         </div>
+      )}
 
-        <textarea
-          value={editorText}
-          onChange={(event) => setEditorText(event.target.value)}
-          spellCheck={false}
-          className="min-h-[420px] w-full rounded-lg border border-slate-300 bg-slate-950 p-4 font-mono text-xs leading-6 text-green-300 outline-none focus:border-blue-500"
-          aria-label="Selected website section editor"
-        />
+      {/* Bottom Publish Controls */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+        <div className="flex flex-wrap gap-3">
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveContent(false)}
+            className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+          >
+            {saving ? 'Saving...' : 'Save Draft'}
+          </button>
 
-        {editorError && (
-          <p className="mt-2 text-sm text-red-600">{editorError}</p>
-        )}
-
-        <button
-          type="button"
-          onClick={applyEditor}
-          className="mt-3 rounded-lg border border-slate-300 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-        >
-          Apply Section Changes
-        </button>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void saveContent(false)}
-          className="rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-700 disabled:opacity-50"
-        >
-          {saving ? 'Saving...' : 'Save Draft'}
-        </button>
-
-        <button
-          type="button"
-          disabled={saving}
-          onClick={() => void saveContent(true)}
-          className="rounded-lg bg-[#1e3a5f] px-5 py-3 text-sm font-semibold text-white disabled:opacity-50"
-        >
-          Publish Website
-        </button>
+          <button
+            type="button"
+            disabled={saving}
+            onClick={() => void saveContent(true)}
+            className="rounded-lg bg-[#991b1b] px-5 py-3 text-sm font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+          >
+            {saving ? 'Publishing...' : 'Publish Website'}
+          </button>
+        </div>
 
         {confirmAction === 'unpublish' ? (
           <div className="flex flex-wrap items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2">
             <span className="text-xs font-medium text-red-800">
-              सार्वजनिक साइटमा पूर्वनिर्धारित सामग्री देखिनेछ:
+              सार्वजनिक साइट पूर्वनिर्धारित सामग्रीमा फर्किनेछ:
             </span>
             <button
               type="button"
@@ -1603,18 +1837,12 @@ export const WebsiteCmsView: React.FC<Props> = ({
             type="button"
             disabled={saving}
             onClick={() => setConfirmAction('unpublish')}
-            className="rounded-lg border border-red-300 bg-white px-5 py-3 text-sm font-semibold text-red-700 disabled:opacity-50"
+            className="rounded-lg border border-red-300 bg-white px-5 py-3 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50"
           >
             Unpublish Website
           </button>
         )}
       </div>
-
-      {message && (
-        <p className="rounded-lg bg-slate-100 p-3 text-sm text-slate-700">
-          {message}
-        </p>
-      )}
     </section>
   );
 };
