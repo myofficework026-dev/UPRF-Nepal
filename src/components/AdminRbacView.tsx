@@ -88,6 +88,9 @@ interface AdminRbacViewProps {
     allowedCaseIds: string[]
   ) => Promise<void>;
   onToggleUserActive: (member: StaffDirectoryMember) => Promise<void>;
+  hasMoreAuditLogs?: boolean;
+  loadingMoreAuditLogs?: boolean;
+  onLoadMoreAuditLogs?: () => void;
 }
 
 const ROLE_OPTIONS: UserRole[] = [
@@ -169,6 +172,9 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
   onToggleUserPermission,
   onUpdateDistrictAccess,
   onToggleUserActive,
+  hasMoreAuditLogs = false,
+  loadingMoreAuditLogs = false,
+  onLoadMoreAuditLogs,
 }) => {
   const copy = t(lang);
 
@@ -1302,6 +1308,25 @@ export const AdminRbacView: React.FC<AdminRbacViewProps> = ({
               </li>
             ))}
           </ul>
+        )}
+
+        {hasMoreAuditLogs && onLoadMoreAuditLogs && canViewAuditLogs && (
+          <div className="flex justify-center border-t border-slate-100 p-3">
+            <button
+              type="button"
+              disabled={loadingMoreAuditLogs}
+              onClick={onLoadMoreAuditLogs}
+              className="min-h-[38px] rounded-lg border border-slate-300 bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+            >
+              {loadingMoreAuditLogs
+                ? lang === 'ne'
+                  ? 'लोड हुँदै...'
+                  : 'Loading more...'
+                : lang === 'ne'
+                ? 'थप गतिविधि अभिलेख लोड गर्नुहोस्'
+                : 'Load More Activity Logs'}
+            </button>
+          </div>
         )}
       </section>
     </div>

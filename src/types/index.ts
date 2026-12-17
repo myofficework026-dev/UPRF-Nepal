@@ -93,6 +93,13 @@ export interface VictimCase {
   assignedOfficerName: string;
   ownerId?: string;
   authorizedUids?: string[];
+  lenderCount?: number;
+  totalPrincipalNpr?: number;
+  totalClaimedNpr?: number;
+  totalRepaidNpr?: number;
+  totalCollateralValueNpr?: number;
+  seizedCollateralCount?: number;
+  deedTransferredCount?: number;
   createdAt: string;
   updatedAt: string;
   syncStatus: SyncStatus;

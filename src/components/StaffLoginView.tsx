@@ -1,5 +1,11 @@
 import React from 'react';
-import { ArrowLeft, LogIn, LogOut, ShieldCheck } from 'lucide-react';
+import {
+  ArrowLeft,
+  ExternalLink,
+  LogIn,
+  LogOut,
+  ShieldCheck,
+} from 'lucide-react';
 
 interface StaffLoginViewProps {
   isSignedIn: boolean;
@@ -8,10 +14,12 @@ interface StaffLoginViewProps {
   authStatus: 'signed_out' | 'authorized' | 'not_invited' | 'deactivated';
   authError: string;
   isSigningIn?: boolean;
+  isEmbeddedFrame?: boolean;
+  popupBlocked?: boolean;
   onSignInGoogle: () => void;
-  onSignInGoogleRedirect?: () => void;
   onSignOut: () => void;
   onEnterPortal: () => void;
+  onEnterWebsiteCms?: () => void;
   onBackHome: () => void;
 }
 
@@ -22,12 +30,19 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
   authStatus,
   authError,
   isSigningIn = false,
+  isEmbeddedFrame = false,
+  popupBlocked = false,
   onSignInGoogle,
-  onSignInGoogleRedirect,
   onSignOut,
   onEnterPortal,
+  onEnterWebsiteCms,
   onBackHome,
 }) => {
+  const staffLoginTabUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}${window.location.pathname}${window.location.search}#staff-login`
+      : '#staff-login';
+
   return (
     <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12">
       <div className="mx-auto w-full max-w-md">
@@ -52,13 +67,13 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                 संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal)
               </p>
               <h1 className="font-display text-lg font-bold text-slate-950">
-                आन्तरिक कर्मचारी प्रवेश
+                कर्मचारी पोर्टल र Website CMS प्रवेश
               </h1>
             </div>
           </div>
 
           <p className="mt-4 text-xs sm:text-sm leading-relaxed text-slate-600">
-            पीडित अभिलेख, वित्तीय कारोबार, धितो तथा अनुसन्धान व्यवस्थापन प्रणालीमा प्रवेश गर्न अधिकृत कार्यालय Google खाताबाट प्रमाणित गर्नुहोस्।
+            पीडित अभिलेख डेटाबेस तथा सार्वजनिक वेबसाइट सम्पादन केन्द्र (Website CMS — समाचार, रङ, फन्ट, तस्बिर, पृष्ठ) मा प्रवेश गर्न अधिकृत Google खाताबाट लगइन गर्नुहोस्।
           </p>
 
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
@@ -68,7 +83,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                 aria-hidden="true"
               />
               <p className="leading-relaxed">
-                सबै अभिलेखहरू Firebase Authentication, Cloud Firestore Security Rules तथा भूमिका र जिल्ला–आधारित अनुमतिद्वारा सुरक्षित छन्। अप्राधिकृत खातालाई पहुँच दिइँदैन।
+                सबै अभिलेख तथा CMS परिवर्तनहरू Firebase Authentication र Cloud Firestore Security Rules द्वारा सुरक्षित छन्।
               </p>
             </div>
           </div>
@@ -114,6 +129,15 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                 >
                   <span>व्यवस्थापन ड्यासबोर्ड खोल्नुहोस्</span>
                 </button>
+                {onEnterWebsiteCms && (
+                  <button
+                    type="button"
+                    onClick={onEnterWebsiteCms}
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#991b1b] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#7f1d1d]"
+                  >
+                    <span>Website CMS खोल्नुहोस्</span>
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={onSignOut}
@@ -138,15 +162,16 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                       : 'Google बाट कर्मचारी लगइन गर्नुहोस्'}
                   </span>
                 </button>
-                {onSignInGoogleRedirect && (
-                  <button
-                    type="button"
-                    disabled={isSigningIn}
-                    onClick={onSignInGoogleRedirect}
-                    className="inline-flex min-h-[38px] w-full items-center justify-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50 disabled:opacity-60"
+                {(isEmbeddedFrame || popupBlocked || Boolean(authError)) && (
+                  <a
+                    href={staffLoginTabUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-[40px] w-full items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-50"
                   >
-                    पपअप खुलेन? वैकल्पिक Google Redirect लगइन प्रयोग गर्नुहोस्
-                  </button>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>नयाँ ब्राउजर ट्याबमा खोलेर लगइन गर्नुहोस्</span>
+                  </a>
                 )}
               </>
             )}

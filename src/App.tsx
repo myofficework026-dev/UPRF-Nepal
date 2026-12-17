@@ -3,7 +3,6 @@ import {
   getRedirectResult,
   onAuthStateChanged,
   signInWithPopup,
-  signInWithRedirect,
   signOut,
   type User,
 } from 'firebase/auth';
@@ -63,6 +62,8 @@ import {
   createOrUpdateStaffInviteInFirestore,
   dispatchOfflineSyncItemToFirestore,
   ensureStaffUserProfile,
+  fetchMoreAuditLogsPage,
+  fetchMoreCasesPage,
   subscribeToAuditLogs,
   subscribeToCases,
   subscribeToCaseSubcollections,
@@ -80,6 +81,7 @@ import {
   writeLenderToFirestore,
   writeTransactionToFirestore,
   writeVictimCaseToFirestore,
+  type FirestoreCursor,
 } from './services/firestoreSync';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import { DashboardView } from './components/DashboardView';
@@ -165,7 +167,23 @@ export default function App() {
   const [authStatus, setAuthStatus] = useState<AuthStatus>('signed_out');
   const [authError, setAuthError] = useState<string>('');
   const [isSigningIn, setIsSigningIn] = useState<boolean>(false);
+  const [popupBlocked, setPopupBlocked] = useState<boolean>(false);
   const [portalError, setPortalError] = useState<string>('');
+  const isEmbeddedFrame = useMemo(() => {
+    try {
+      return typeof window !== 'undefined' && window.self !== window.top;
+    } catch {
+      return true;
+    }
+  }, []);
+  const [casesCursor, setCasesCursor] = useState<FirestoreCursor>(null);
+  const [hasMoreCases, setHasMoreCases] = useState<boolean>(false);
+  const [loadingMoreCases, setLoadingMoreCases] = useState<boolean>(false);
+  const casesExtraPagesRef = useRef<VictimCase[]>([]);
+  const [auditCursor, setAuditCursor] = useState<FirestoreCursor>(null);
+  const [hasMoreAuditLogs, setHasMoreAuditLogs] = useState<boolean>(false);
+  const [loadingMoreAuditLogs, setLoadingMoreAuditLogs] = useState<boolean>(false);
+  const auditExtraPagesRef = useRef<AppStateSnapshot['auditLogs']>([]);
   const [viewMode, setViewMode] = useState<'home' | 'staff_login' | 'portal'>(
     () => (window.location.hash === '#staff-login' ? 'staff_login' : 'home')
   );
@@ -240,12 +258,13 @@ export default function App() {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
-  // Handle redirect-based Google sign-in results on startup
+  // Handle redirect-based Google sign-in results outside embedded frames
   useEffect(() => {
+    if (isEmbeddedFrame) return;
     void getRedirectResult(auth).catch((err) => {
       setAuthError(getFriendlyGoogleAuthError(err, lang));
     });
-  }, [lang]);
+  }, [lang, isEmbeddedFrame]);
 
   // Listen for Firebase Authentication state changes
   useEffect(() => {
@@ -291,7 +310,12 @@ export default function App() {
 
   // Attach core Firestore real-time listeners for authorized active staff
   useEffect(() => {
-    if (!isFirebaseLive || authStatus !== 'authorized' || !firebaseUser) return;
+    if (!isFirebaseLive || authStatus !== 'authorized' || !firebaseUser) {
+      casesExtraPagesRef.current = [];
+      setCasesCursor(null);
+      setHasMoreCases(false);
+      return;
+    }
 
     const uid = firebaseUser.uid;
     const unsubs: (() => void)[] = [];
@@ -301,11 +325,20 @@ export default function App() {
         subscribeToCases(
           uid,
           isBootstrappedAdmin,
-          (cases) => {
+          (casesPage, meta) => {
+            const pageIds = new Set(casesPage.map((c) => c.id));
+            const merged = [
+              ...casesPage,
+              ...casesExtraPagesRef.current.filter((c) => !pageIds.has(c.id)),
+            ];
             setState((prev) => ({
               ...prev,
-              cases,
+              cases: merged,
             }));
+            if (casesExtraPagesRef.current.length === 0) {
+              setCasesCursor(meta.lastDoc);
+              setHasMoreCases(meta.hasMore);
+            }
           },
           reportFirestoreError
         )
@@ -351,14 +384,26 @@ export default function App() {
       !firebaseUser ||
       !(isBootstrappedAdmin || canViewAuditLogs)
     ) {
+      auditExtraPagesRef.current = [];
+      setAuditCursor(null);
+      setHasMoreAuditLogs(false);
       return;
     }
 
     const unsub = subscribeToAuditLogs(
       firebaseUser.uid,
       isBootstrappedAdmin,
-      (auditLogs) => {
-        setState((prev) => ({ ...prev, auditLogs }));
+      (auditPage, meta) => {
+        const pageIds = new Set(auditPage.map((l) => l.id));
+        const merged = [
+          ...auditPage,
+          ...auditExtraPagesRef.current.filter((l) => !pageIds.has(l.id)),
+        ];
+        setState((prev) => ({ ...prev, auditLogs: merged }));
+        if (auditExtraPagesRef.current.length === 0) {
+          setAuditCursor(meta.lastDoc);
+          setHasMoreAuditLogs(meta.hasMore);
+        }
       },
       reportFirestoreError
     );
@@ -503,6 +548,7 @@ export default function App() {
     if (isSigningIn) return;
     setAuthError('');
     setPortalError('');
+    setPopupBlocked(false);
     setIsSigningIn(true);
     try {
       await signInWithPopup(auth, googleProvider);
@@ -512,13 +558,7 @@ export default function App() {
           ? String((err as { code?: unknown }).code || '')
           : '';
       if (code === 'auth/popup-blocked') {
-        try {
-          await signInWithRedirect(auth, googleProvider);
-          return;
-        } catch (redirectErr) {
-          setAuthError(getFriendlyGoogleAuthError(redirectErr, lang));
-          return;
-        }
+        setPopupBlocked(true);
       }
       setAuthError(getFriendlyGoogleAuthError(err, lang));
     } finally {
@@ -526,29 +566,114 @@ export default function App() {
     }
   };
 
-  const handleSignInGoogleRedirect = async () => {
-    if (isSigningIn) return;
-    setAuthError('');
-    setPortalError('');
-    setIsSigningIn(true);
-    try {
-      await signInWithRedirect(auth, googleProvider);
-    } catch (err) {
-      setAuthError(getFriendlyGoogleAuthError(err, lang));
-      setIsSigningIn(false);
-    }
-  };
-
   const handleSignOut = async () => {
     await signOut(auth);
+    casesExtraPagesRef.current = [];
+    auditExtraPagesRef.current = [];
+    setCasesCursor(null);
+    setHasMoreCases(false);
+    setAuditCursor(null);
+    setHasMoreAuditLogs(false);
     setLiveStaffProfile(null);
     setAuthStatus('signed_out');
     setAuthError('');
+    setPopupBlocked(false);
     setPortalError('');
     setViewMode('home');
     setSelectedCaseId(null);
     setState(loadLocalState());
   };
+
+  const handleLoadMoreCases = useCallback(async () => {
+    if (
+      !isFirebaseLive ||
+      authStatus !== 'authorized' ||
+      !firebaseUser ||
+      !casesCursor ||
+      loadingMoreCases
+    ) {
+      return;
+    }
+    setLoadingMoreCases(true);
+    try {
+      const res = await fetchMoreCasesPage(
+        firebaseUser.uid,
+        isBootstrappedAdmin,
+        casesCursor
+      );
+      const existingExtraIds = new Set(casesExtraPagesRef.current.map((c) => c.id));
+      const newExtras = res.cases.filter((c) => !existingExtraIds.has(c.id));
+      casesExtraPagesRef.current = [...casesExtraPagesRef.current, ...newExtras];
+      setCasesCursor(res.meta.lastDoc);
+      setHasMoreCases(res.meta.hasMore);
+      setState((prev) => {
+        const seen = new Set(prev.cases.map((c) => c.id));
+        return {
+          ...prev,
+          cases: [...prev.cases, ...newExtras.filter((c) => !seen.has(c.id))],
+        };
+      });
+    } catch (err) {
+      reportFirestoreError(err);
+    } finally {
+      setLoadingMoreCases(false);
+    }
+  }, [
+    isFirebaseLive,
+    authStatus,
+    firebaseUser,
+    casesCursor,
+    loadingMoreCases,
+    isBootstrappedAdmin,
+    reportFirestoreError,
+  ]);
+
+  const handleLoadMoreAuditLogs = useCallback(async () => {
+    if (
+      !isFirebaseLive ||
+      authStatus !== 'authorized' ||
+      !firebaseUser ||
+      !auditCursor ||
+      loadingMoreAuditLogs
+    ) {
+      return;
+    }
+    setLoadingMoreAuditLogs(true);
+    try {
+      const res = await fetchMoreAuditLogsPage(
+        firebaseUser.uid,
+        isBootstrappedAdmin,
+        auditCursor
+      );
+      const existingExtraIds = new Set(auditExtraPagesRef.current.map((l) => l.id));
+      const newExtras = res.logs.filter((l) => !existingExtraIds.has(l.id));
+      auditExtraPagesRef.current = [...auditExtraPagesRef.current, ...newExtras];
+      setAuditCursor(res.meta.lastDoc);
+      setHasMoreAuditLogs(res.meta.hasMore);
+      setState((prev) => {
+        const seen = new Set(prev.auditLogs.map((l) => l.id));
+        return {
+          ...prev,
+          auditLogs: [
+            ...prev.auditLogs,
+            ...newExtras.filter((l) => !seen.has(l.id)),
+          ],
+        };
+      });
+    } catch (err) {
+      reportFirestoreError(err);
+    } finally {
+      setLoadingMoreAuditLogs(false);
+    }
+  }, [
+    isFirebaseLive,
+    authStatus,
+    firebaseUser,
+    auditCursor,
+    loadingMoreAuditLogs,
+    isBootstrappedAdmin,
+    reportFirestoreError,
+  ]);
 
   const persistAudit = useCallback(
     async (entry: ReturnType<typeof createAuditEntry>) => {
@@ -737,11 +862,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeVictimCaseToFirestore(newCase, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeVictimCaseToFirestore(
+        newCase,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
 
     setSelectedCaseId(newCase.id);
@@ -796,11 +922,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void updateVictimStageInFirestore(caseId, nextStage)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void updateVictimStageInFirestore(
+        caseId,
+        nextStage,
+        auditEntry,
+        firebaseUser.uid
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -855,11 +982,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeLenderToFirestore(newLender, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeLenderToFirestore(
+        newLender,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -918,11 +1046,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeTransactionToFirestore(newTx, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeTransactionToFirestore(
+        newTx,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -981,11 +1110,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeCollateralToFirestore(newCol, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeCollateralToFirestore(
+        newCol,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -1050,12 +1180,16 @@ export default function App() {
         target.caseId,
         colId,
         status,
-        deedTransferred
-      )
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+        deedTransferred,
+        {
+          prevStatus: target.encumbranceStatus,
+          prevDeedTransferred: target.deedTransferred,
+          currentSeizedCount: targetCase.seizedCollateralCount ?? 0,
+          currentDeedCount: targetCase.deedTransferredCount ?? 0,
+          auditEntry,
+          actorUid: firebaseUser.uid,
+        }
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -1110,11 +1244,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeDocumentMetaToFirestore(newDoc, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeDocumentMetaToFirestore(
+        newDoc,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -1155,11 +1290,13 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void updateDocumentVerifyInFirestore(target.caseId, docId, nextVerified)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void updateDocumentVerifyInFirestore(
+        target.caseId,
+        docId,
+        nextVerified,
+        auditEntry,
+        firebaseUser.uid
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -1216,11 +1353,12 @@ export default function App() {
     }));
 
     if (isOnline) {
-      void writeInvestigationToFirestore(newNote, firebaseUser.uid, authorizedUids)
-        .then(() => persistAudit(auditEntry))
-        .catch((err) =>
-          reportFirestoreError(err)
-        );
+      void writeInvestigationToFirestore(
+        newNote,
+        firebaseUser.uid,
+        authorizedUids,
+        auditEntry
+      ).catch((err) => reportFirestoreError(err));
     }
   };
 
@@ -1270,8 +1408,6 @@ export default function App() {
       updatedAtIso: nowIso,
     };
 
-    await createOrUpdateStaffInviteInFirestore({ invite });
-
     const auditEntry = createAuditEntry({
       actor: currentUser,
       action: 'ADD_STAFF_INVITE',
@@ -1285,7 +1421,12 @@ export default function App() {
         false
       ),
     });
-    await persistAudit(auditEntry);
+
+    await createOrUpdateStaffInviteInFirestore({
+      invite,
+      auditEntry,
+      actorUid: firebaseUser.uid,
+    });
   };
 
   const applyStaffChangeAndSyncCases = async (
@@ -1325,21 +1466,6 @@ export default function App() {
         : [];
     const nextActive = updates.active ?? member.active;
 
-    await updateStaffAccountInFirestore({
-      staffCode: member.staffCode,
-      name: member.name,
-      nameNe: member.nameNe,
-      role: nextRole,
-      districtAccessMode: nextMode,
-      allowedDistricts: nextDistricts,
-      allowedCaseIds: nextCaseIds,
-      permissions: nextPermissions,
-      active: nextActive,
-      inviteId: member.inviteId,
-      linkedUid: member.linkedUid,
-      visibleToUids: getManagerVisibleUids(),
-    });
-
     const nextMergedStaff = mergedStaff.map((s) =>
       s.uid === member.linkedUid
         ? {
@@ -1354,15 +1480,6 @@ export default function App() {
         : s
     );
 
-    if (member.linkedUid) {
-      await syncAuthorizedUidsAcrossCasesInFirestore({
-        cases: state.cases,
-        staffMembers: nextMergedStaff,
-        fallbackUid: firebaseUser.uid,
-        isSuperAdminActor: currentUser.role === 'super_admin',
-      });
-    }
-
     const auditEntry = createAuditEntry({
       actor: currentUser,
       action: auditAction,
@@ -1376,7 +1493,32 @@ export default function App() {
         false
       ),
     });
-    await persistAudit(auditEntry);
+
+    await updateStaffAccountInFirestore({
+      staffCode: member.staffCode,
+      name: member.name,
+      nameNe: member.nameNe,
+      role: nextRole,
+      districtAccessMode: nextMode,
+      allowedDistricts: nextDistricts,
+      allowedCaseIds: nextCaseIds,
+      permissions: nextPermissions,
+      active: nextActive,
+      inviteId: member.inviteId,
+      linkedUid: member.linkedUid,
+      visibleToUids: getManagerVisibleUids(),
+      auditEntry,
+      actorUid: firebaseUser.uid,
+    });
+
+    if (member.linkedUid) {
+      await syncAuthorizedUidsAcrossCasesInFirestore({
+        cases: state.cases,
+        staffMembers: nextMergedStaff,
+        fallbackUid: firebaseUser.uid,
+        isSuperAdminActor: currentUser.role === 'super_admin',
+      });
+    }
   };
 
   const handleChangeUserRole = async (
@@ -1536,10 +1678,19 @@ export default function App() {
         authStatus={authStatus}
         authError={authError}
         isSigningIn={isSigningIn}
+        isEmbeddedFrame={isEmbeddedFrame}
+        popupBlocked={popupBlocked}
         onSignInGoogle={() => void handleSignInGoogle()}
-        onSignInGoogleRedirect={() => void handleSignInGoogleRedirect()}
         onSignOut={() => void handleSignOut()}
         onEnterPortal={() => setViewMode('portal')}
+        onEnterWebsiteCms={
+          isBootstrappedAdmin || currentUser?.role === 'super_admin'
+            ? () => {
+                setActiveNav('website');
+                setViewMode('portal');
+              }
+            : undefined
+        }
         onBackHome={handleBackToPublicHome}
       />
     );
@@ -1901,6 +2052,9 @@ export default function App() {
               onSelectCase={(id) => setSelectedCaseId(id)}
               onOpenRegister={() => setIsRegisterOpen(true)}
               canRegister={canRegister}
+              hasMoreCases={hasMoreCases}
+              loadingMoreCases={loadingMoreCases}
+              onLoadMoreCases={() => void handleLoadMoreCases()}
             />
           )}
 
@@ -1939,6 +2093,7 @@ export default function App() {
               currentUser={currentUser}
               isAdmin={currentUser?.role === 'super_admin' || firebaseUser?.email?.toLowerCase() === BOOTSTRAPPED_ADMIN_EMAIL}
               adminEmail={firebaseUser?.email ?? null}
+              onPreviewSite={handleBackToPublicHome}
             />
           )}
 
@@ -1958,6 +2113,9 @@ export default function App() {
               onToggleUserPermission={handleToggleUserPermission}
               onUpdateDistrictAccess={handleUpdateDistrictAccess}
               onToggleUserActive={handleToggleUserActive}
+              hasMoreAuditLogs={hasMoreAuditLogs}
+              loadingMoreAuditLogs={loadingMoreAuditLogs}
+              onLoadMoreAuditLogs={() => void handleLoadMoreAuditLogs()}
             />
           )}
         </main>

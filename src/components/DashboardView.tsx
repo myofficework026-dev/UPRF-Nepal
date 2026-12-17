@@ -16,9 +16,9 @@ import type {
 import { RISK_LABELS, STAGE_LABELS, t } from '../i18n/translations';
 import { formatCompactDate, toDevanagariDigits } from '../utils/bsDate';
 import {
-  calculateCaseFinancials,
-  calculateCollateralSummary,
   formatNpr,
+  getCaseSummaryCollateral,
+  getCaseSummaryFinancials,
 } from '../utils/finance';
 
 interface DashboardViewProps {
@@ -62,8 +62,37 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 }) => {
   const copy = t(lang);
 
-  const financials = calculateCaseFinancials(state.transactions);
-  const collateralSummary = calculateCollateralSummary(state.collaterals);
+  const financials = state.cases.reduce(
+    (acc, vc) => {
+      const caseFin = getCaseSummaryFinancials(
+        vc,
+        state.transactions.filter((tx) => tx.caseId === vc.id)
+      );
+      return {
+        totalPrincipalNpr: acc.totalPrincipalNpr + caseFin.totalPrincipalNpr,
+        totalClaimedNpr: acc.totalClaimedNpr + caseFin.totalClaimedNpr,
+        totalRepaidNpr: acc.totalRepaidNpr + caseFin.totalRepaidNpr,
+      };
+    },
+    { totalPrincipalNpr: 0, totalClaimedNpr: 0, totalRepaidNpr: 0 }
+  );
+
+  const collateralSummary = state.cases.reduce(
+    (acc, vc) => {
+      const caseCol = getCaseSummaryCollateral(
+        vc,
+        state.collaterals.filter((col) => col.caseId === vc.id)
+      );
+      return {
+        totalEstimatedValueNpr:
+          acc.totalEstimatedValueNpr + caseCol.totalEstimatedValueNpr,
+        seizedCount: acc.seizedCount + caseCol.seizedCount,
+        deedTransferredCount:
+          acc.deedTransferredCount + caseCol.deedTransferredCount,
+      };
+    },
+    { totalEstimatedValueNpr: 0, seizedCount: 0, deedTransferredCount: 0 }
+  );
 
   const activeCasesCount = state.cases.filter((c) => c.stage !== 'resolved').length;
   const criticalCases = state.cases.filter(
@@ -250,8 +279,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <ul className="divide-y divide-slate-100">
                 {criticalCases.map((vc) => {
                   const caseLenders = state.lenders.filter((l) => l.caseId === vc.id);
+                  const lenderCount =
+                    caseLenders.length > 0 ? caseLenders.length : (vc.lenderCount ?? 0);
                   const caseTxs = state.transactions.filter((tx) => tx.caseId === vc.id);
-                  const caseFin = calculateCaseFinancials(caseTxs);
+                  const caseFin = getCaseSummaryFinancials(vc, caseTxs);
                   return (
                     <li key={vc.id}>
                       <button
@@ -291,10 +322,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                           <span>{STAGE_LABELS[vc.stage][lang]}</span>
                           <span aria-hidden="true">·</span>
                           <span>
-                            {formatNum(caseLenders.length)}{' '}
+                            {formatNum(lenderCount)}{' '}
                             {lang === 'ne'
                               ? 'साहु'
-                              : caseLenders.length === 1
+                              : lenderCount === 1
                               ? 'lender'
                               : 'lenders'}
                           </span>

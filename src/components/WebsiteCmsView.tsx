@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { deleteDoc, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
+import {
+  deleteDoc,
+  doc,
+  getDoc,
+  serverTimestamp,
+  writeBatch,
+  type DocumentData,
+  type QueryDocumentSnapshot,
+} from 'firebase/firestore';
 import {
   CheckCircle2,
   Code2,
@@ -17,11 +25,11 @@ import {
   Sparkles,
   Users,
 } from 'lucide-react';
-import { db, formatFirestoreFriendlyError } from '../firebase/config';
+import { auth, db, formatFirestoreFriendlyError } from '../firebase/config';
 import { normalizeSiteTheme } from '../data/siteTheme';
 import {
   extractCmsMediaId,
-  listCmsMedia,
+  listCmsMediaPage,
   sanitizeSafeUrl,
   type CmsMediaItem,
 } from '../services/cmsMedia';
@@ -50,6 +58,7 @@ interface Props {
   currentUser: StaffUser | null;
   isAdmin: boolean;
   adminEmail: string | null;
+  onPreviewSite?: () => void;
 }
 
 type PublicationRecord = PublicSiteContent['publications'][number];
@@ -131,6 +140,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
   currentUser,
   isAdmin,
   adminEmail,
+  onPreviewSite,
 }) => {
   const [content, setContent] = useState<PublicSiteContent>(
     DEFAULT_PUBLIC_SITE_CONTENT
@@ -139,6 +149,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
   const [organizationIndex, setOrganizationIndex] = useState(0);
 
   const [mediaLibrary, setMediaLibrary] = useState<CmsMediaItem[]>([]);
+  const [mediaCursor, setMediaCursor] =
+    useState<QueryDocumentSnapshot<DocumentData> | null>(null);
+  const [hasMoreMedia, setHasMoreMedia] = useState(false);
   const [mediaLoading, setMediaLoading] = useState(false);
 
   const [jsonTarget, setJsonTarget] = useState<'all' | 'homepage' | 'theme' | 'organizations' | 'posts' | 'ideology'>('all');
@@ -190,7 +203,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
   const [channelLabel, setChannelLabel] = useState('');
   const [channelUrl, setChannelUrl] = useState('');
 
-  const creatorUid = currentUser?.uid ?? adminEmail ?? 'admin';
+  const creatorUid = auth.currentUser?.uid ?? currentUser?.uid ?? '';
 
   const showNotice = useCallback(
     (text: string, tone: 'info' | 'success' | 'error' = 'info') => {
@@ -204,14 +217,35 @@ export const WebsiteCmsView: React.FC<Props> = ({
     if (!isAdmin) return;
     setMediaLoading(true);
     try {
-      const items = await listCmsMedia();
-      setMediaLibrary(items);
+      const page = await listCmsMediaPage(null);
+      setMediaLibrary(page.items);
+      setMediaCursor(page.lastDoc);
+      setHasMoreMedia(page.hasMore);
     } catch (err) {
       console.error('CMS media load error:', err);
     } finally {
       setMediaLoading(false);
     }
   }, [isAdmin]);
+
+  const loadMoreMedia = useCallback(async () => {
+    if (!isAdmin || !mediaCursor || mediaLoading) return;
+    setMediaLoading(true);
+    try {
+      const page = await listCmsMediaPage(mediaCursor);
+      setMediaLibrary((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        const extra = page.items.filter((m) => !seen.has(m.id));
+        return [...prev, ...extra];
+      });
+      setMediaCursor(page.lastDoc);
+      setHasMoreMedia(page.hasMore);
+    } catch (err) {
+      console.error('CMS media pagination error:', err);
+    } finally {
+      setMediaLoading(false);
+    }
+  }, [isAdmin, mediaCursor, mediaLoading]);
 
   useEffect(() => {
     if (!isAdmin) {
@@ -222,8 +256,11 @@ export const WebsiteCmsView: React.FC<Props> = ({
     let active = true;
     const load = async () => {
       try {
-        const snapshot = await getDoc(doc(db, 'publicSiteContent', 'draft'));
-        if (snapshot.exists() && snapshot.data().content) {
+        let snapshot = await getDoc(doc(db, 'publicSiteContent', 'draft'));
+        if (!snapshot.exists() || !snapshot.data()?.content) {
+          snapshot = await getDoc(doc(db, 'publicSiteContent', 'published'));
+        }
+        if (snapshot.exists() && snapshot.data()?.content) {
           const saved = snapshot.data().content as Partial<PublicSiteContent>;
           if (active) {
             setContent(normalizePublicSiteContent(saved));
@@ -643,7 +680,8 @@ export const WebsiteCmsView: React.FC<Props> = ({
         updatedBy: creatorUid,
       };
 
-      await setDoc(doc(db, 'publicSiteContent', 'draft'), {
+      const batch = writeBatch(db);
+      batch.set(doc(db, 'publicSiteContent', 'draft'), {
         ...payload,
         status: 'draft',
       });
@@ -661,13 +699,15 @@ export const WebsiteCmsView: React.FC<Props> = ({
           })),
         };
 
-        await setDoc(doc(db, 'publicSiteContent', 'published'), {
+        batch.set(doc(db, 'publicSiteContent', 'published'), {
           ...payload,
           content: publishedContent,
           status: 'published',
           publishedAt: serverTimestamp(),
         });
       }
+
+      await batch.commit();
 
       setContent(normalized);
       showNotice(
@@ -739,14 +779,20 @@ export const WebsiteCmsView: React.FC<Props> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <a
-            href="#top"
-            onClick={() => window.open('#top', '_self')}
+          <button
+            type="button"
+            onClick={() => {
+              if (onPreviewSite) {
+                onPreviewSite();
+              } else {
+                window.location.hash = '#top';
+              }
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <Eye className="h-3.5 w-3.5" aria-hidden="true" />
             <span>सार्वजनिक साइट हेर्नुहोस्</span>
-          </a>
+          </button>
           <button
             type="button"
             disabled={saving}
@@ -919,6 +965,8 @@ export const WebsiteCmsView: React.FC<Props> = ({
           }
           onReload={() => void loadMedia()}
           loading={mediaLoading}
+          hasMore={hasMoreMedia}
+          onLoadMore={() => void loadMoreMedia()}
         />
       )}
 

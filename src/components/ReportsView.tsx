@@ -9,7 +9,11 @@ import type {
 } from '../types';
 import { NEPAL_DISTRICTS, STAGE_LABELS, t } from '../i18n/translations';
 import { formatCompactDate, toDevanagariDigits } from '../utils/bsDate';
-import { calculateCaseFinancials, formatNpr } from '../utils/finance';
+import {
+  formatNpr,
+  getCaseSummaryCollateral,
+  getCaseSummaryFinancials,
+} from '../utils/finance';
 import { filterCasesForUser, hasPermission } from '../utils/rbac';
 
 interface ReportsViewProps {
@@ -71,11 +75,13 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
         collateralValue: 0,
       };
       const cTxs = state.transactions.filter((tx) => tx.caseId === vc.id);
-      const fin = calculateCaseFinancials(cTxs);
-      const cLenders = state.lenders.filter((l) => l.caseId === vc.id).length;
-      const cCols = state.collaterals
-        .filter((col) => col.caseId === vc.id)
-        .reduce((acc, item) => acc + item.estimatedValueNpr, 0);
+      const fin = getCaseSummaryFinancials(vc, cTxs);
+      const loadedLenders = state.lenders.filter((l) => l.caseId === vc.id).length;
+      const cLenders = loadedLenders > 0 ? loadedLenders : (vc.lenderCount ?? 0);
+      const cColSum = getCaseSummaryCollateral(
+        vc,
+        state.collaterals.filter((col) => col.caseId === vc.id)
+      );
 
       existing.cases += 1;
       existing.lenders += cLenders;
@@ -83,7 +89,7 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       existing.claimed += fin.totalClaimedNpr;
       existing.excess += fin.predatoryExcessNpr;
       existing.repaid += fin.totalRepaidNpr;
-      existing.collateralValue += cCols;
+      existing.collateralValue += cColSum.totalEstimatedValueNpr;
       map.set(vc.district, existing);
     }
 
@@ -107,10 +113,12 @@ export const ReportsView: React.FC<ReportsViewProps> = ({
       'RepaidNPR',
     ];
     const rows = scopedCases.map((vc) => {
-      const fin = calculateCaseFinancials(
+      const fin = getCaseSummaryFinancials(
+        vc,
         state.transactions.filter((tx) => tx.caseId === vc.id)
       );
-      const lenderCount = state.lenders.filter((l) => l.caseId === vc.id).length;
+      const loadedLenders = state.lenders.filter((l) => l.caseId === vc.id).length;
+      const lenderCount = loadedLenders > 0 ? loadedLenders : (vc.lenderCount ?? 0);
       return [
         vc.caseNumber,
         vc.pseudonymCode,

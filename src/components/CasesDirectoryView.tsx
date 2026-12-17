@@ -14,7 +14,7 @@ import {
   t,
 } from '../i18n/translations';
 import { formatCompactDate, toDevanagariDigits } from '../utils/bsDate';
-import { calculateCaseFinancials, formatNpr } from '../utils/finance';
+import { formatNpr, getCaseSummaryFinancials } from '../utils/finance';
 
 interface CasesDirectoryViewProps {
   state: AppStateSnapshot;
@@ -23,6 +23,9 @@ interface CasesDirectoryViewProps {
   onSelectCase: (caseId: string) => void;
   onOpenRegister: () => void;
   canRegister: boolean;
+  hasMoreCases?: boolean;
+  loadingMoreCases?: boolean;
+  onLoadMoreCases?: () => void;
 }
 
 export const CasesDirectoryView: React.FC<CasesDirectoryViewProps> = ({
@@ -32,6 +35,9 @@ export const CasesDirectoryView: React.FC<CasesDirectoryViewProps> = ({
   onSelectCase,
   onOpenRegister,
   canRegister,
+  hasMoreCases = false,
+  loadingMoreCases = false,
+  onLoadMoreCases,
 }) => {
   const copy = t(lang);
   const [searchQuery, setSearchQuery] = useState('');
@@ -198,10 +204,13 @@ export const CasesDirectoryView: React.FC<CasesDirectoryViewProps> = ({
                 </thead>
                 <tbody className="divide-y divide-slate-100">
                   {filteredCases.map((vc) => {
-                    const lenderCount = state.lenders.filter(
+                    const loadedLenders = state.lenders.filter(
                       (l) => l.caseId === vc.id
                     ).length;
-                    const fin = calculateCaseFinancials(
+                    const lenderCount =
+                      loadedLenders > 0 ? loadedLenders : (vc.lenderCount ?? 0);
+                    const fin = getCaseSummaryFinancials(
+                      vc,
                       state.transactions.filter((tx) => tx.caseId === vc.id)
                     );
                     return (
@@ -289,10 +298,13 @@ export const CasesDirectoryView: React.FC<CasesDirectoryViewProps> = ({
           {/* Mobile Touch Card List */}
           <ul className="space-y-3 md:hidden">
             {filteredCases.map((vc) => {
-              const lenderCount = state.lenders.filter(
+              const loadedLenders = state.lenders.filter(
                 (l) => l.caseId === vc.id
               ).length;
-              const fin = calculateCaseFinancials(
+              const lenderCount =
+                loadedLenders > 0 ? loadedLenders : (vc.lenderCount ?? 0);
+              const fin = getCaseSummaryFinancials(
+                vc,
                 state.transactions.filter((tx) => tx.caseId === vc.id)
               );
               return (
@@ -338,6 +350,25 @@ export const CasesDirectoryView: React.FC<CasesDirectoryViewProps> = ({
               );
             })}
           </ul>
+
+          {hasMoreCases && onLoadMoreCases && (
+            <div className="flex justify-center pt-2">
+              <button
+                type="button"
+                disabled={loadingMoreCases}
+                onClick={onLoadMoreCases}
+                className="min-h-[40px] rounded-lg border border-slate-300 bg-white px-5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+              >
+                {loadingMoreCases
+                  ? lang === 'ne'
+                    ? 'लोड हुँदै...'
+                    : 'Loading more...'
+                  : lang === 'ne'
+                  ? 'थप मुद्दाहरू लोड गर्नुहोस्'
+                  : 'Load More Cases'}
+              </button>
+            </div>
+          )}
         </>
       )}
     </div>

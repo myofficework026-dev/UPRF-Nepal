@@ -129,3 +129,47 @@ test('firestore.rules enforces 4 canonical roles, 12 permissions, and anti-escal
   assert.ok(blueprint.entities.CmsMedia);
   assert.ok(blueprint.entities.MembershipRequest);
 });
+
+test('firestore.rules enforces ownership, non-admin authorizedUids lock, batch atomicity, and composite indexes', () => {
+  // Non-admin case edit block must NOT permit modifying authorizedUids
+  const nonAdminCaseEditMatch = rulesText.match(
+    /staffHasPermission\('canEditCases'\)\s*&&\s*staffCanAccessCase\(caseId,\s*existing\(\)\.district\)\s*&&\s*incoming\(\)\.diff\(existing\(\)\)\.affectedKeys\(\)\.hasOnly\(\[([^\]]+)\]\)/
+  );
+  assert.ok(nonAdminCaseEditMatch, 'Non-admin case edit affectedKeys block missing');
+  assert.equal(nonAdminCaseEditMatch[1].includes("'authorizedUids'"), false);
+
+  // Private PII doc locked to 'info'
+  assert.ok(rulesText.includes("docId == 'info'"));
+
+  // Ownership checks on subcollection updates & case membership
+  assert.ok(rulesText.includes('existing().ownerId == request.auth.uid'));
+  assert.ok(
+    rulesText.includes(
+      'getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time'
+    )
+  );
+
+  // CMS author check & membershipRequests ID guard
+  assert.ok(rulesText.includes('data.updatedBy == request.auth.uid'));
+  assert.ok(rulesText.includes('isValidMembershipRequestCreate(incoming())'));
+
+  // Composite indexes exist and cover filtered + paginated queries
+  const indexes = JSON.parse(
+    fs.readFileSync(path.resolve(process.cwd(), 'firestore.indexes.json'), 'utf8')
+  );
+  assert.ok(Array.isArray(indexes.indexes) && indexes.indexes.length >= 10);
+  const hasCasesComposite = indexes.indexes.some(
+    (idx: { collectionGroup: string; fields: { fieldPath: string }[] }) =>
+      idx.collectionGroup === 'cases' &&
+      idx.fields.some((f) => f.fieldPath === 'authorizedUids') &&
+      idx.fields.some((f) => f.fieldPath === 'updatedAt')
+  );
+  const hasAuditComposite = indexes.indexes.some(
+    (idx: { collectionGroup: string; fields: { fieldPath: string }[] }) =>
+      idx.collectionGroup === 'auditLogs' &&
+      idx.fields.some((f) => f.fieldPath === 'visibleToUids') &&
+      idx.fields.some((f) => f.fieldPath === 'timestamp')
+  );
+  assert.ok(hasCasesComposite, 'Missing composite index for cases');
+  assert.ok(hasAuditComposite, 'Missing composite index for auditLogs');
+});

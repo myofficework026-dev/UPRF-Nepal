@@ -11,8 +11,10 @@
    - Staff with `districtAccessMode == 'selected_districts'` may only access cases whose `district` is in `allowedDistricts`.
    - Staff with `districtAccessMode == 'selected_cases'` may only access cases whose `caseId` is in `allowedCaseIds`.
    - Subcollections (`/lenders`, `/transactions`, `/collaterals`, `/documents`, `/investigations`) enforce the parent case's `authorizedUids` + district/case scope + specific granular permission (`canManageLenders`, `canRecordTransactions`, `canManageCollateral`, `canUploadDocuments`, `canVerifyFinancialDocs`, `canUpdateInvestigation`).
-5. **PII Isolation**: Staff emails are never stored on `/staffUsers/{uid}`. Emails live only in `/staffUsers/{uid}/private/info` (readable only by owner or staff manager) and `/staffInvites/{inviteId}` (listable only by staff managers; single `get` allowed only for the matching verified email).
+5. **PII Isolation**: Staff emails are never stored on `/staffUsers/{uid}`. Emails live only in `/staffUsers/{uid}/private/info` (`docId == 'info'`, readable only by owner or staff manager) and `/staffInvites/{inviteId}` (listable only by staff managers; single `get` allowed only for the matching verified email).
 6. **Immutable Audit Trail**: `/auditLogs/{logId}` enforces `allow update, delete: if false;` for all users including Super Admins, and `actorId == request.auth.uid` on create.
+7. **Strict Ownership & Membership Locking**: Non-manager staff cannot modify `authorizedUids` on `/cases/{caseId}`. Non-admin updates to subcollection records (`/lenders`, `/collaterals`) are restricted to the original record creator (`existing().ownerId == request.auth.uid`), and subcollection writes must atomically update parent `/cases/{caseId}` summary counters and `updatedAt` in the same `writeBatch`.
+8. **CMS & Membership Isolation**: `/publicSiteContent/{docId}` enforces `updatedBy == request.auth.uid` and `updatedAt == request.time` for Super Admins; `/membershipRequests/{requestId}` enforces `isValidId(requestId)` and restricts staff triage/reads to Super Admins or `canEditCases` staff.
 
 ## 2. "Dirty Dozen" Adversarial Payloads (Must Return PERMISSION_DENIED)
 1. **Self-Role Escalation**: `data_entry_officer` sends `update` to `/staffUsers/{ownUid}` setting `role: 'super_admin'` and `permissions.canManageUsers: true`.

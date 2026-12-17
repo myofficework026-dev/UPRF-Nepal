@@ -241,6 +241,8 @@ interface MediaLibraryManagerProps {
   onMediaDeleted: (id: string) => void;
   onReload: () => void;
   loading: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
 }
 
 export const MediaLibraryManager: React.FC<MediaLibraryManagerProps> = ({
@@ -250,6 +252,8 @@ export const MediaLibraryManager: React.FC<MediaLibraryManagerProps> = ({
   onMediaDeleted,
   onReload,
   loading,
+  hasMore = false,
+  onLoadMore,
 }) => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [uploading, setUploading] = useState(false);
@@ -394,6 +398,19 @@ export const MediaLibraryManager: React.FC<MediaLibraryManagerProps> = ({
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {hasMore && onLoadMore && (
+        <div className="flex justify-center pt-2">
+          <button
+            type="button"
+            disabled={loading}
+            onClick={onLoadMore}
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
+          >
+            {loading ? 'लोड हुँदै...' : 'थप तस्बिर लोड गर्नुहोस्'}
+          </button>
         </div>
       )}
     </div>

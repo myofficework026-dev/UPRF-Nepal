@@ -2,6 +2,7 @@ import {
   collection,
   deleteDoc,
   doc,
+  documentId,
   getDoc,
   getDocs,
   limit,
@@ -9,8 +10,13 @@ import {
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
+  type DocumentData,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
+
+export const CMS_MEDIA_PAGE_SIZE = 20;
 
 export interface CmsMediaItem {
   id: string;
@@ -213,15 +219,35 @@ export async function uploadCmsMedia(
   };
 }
 
-export async function listCmsMedia(): Promise<CmsMediaItem[]> {
+export async function listCmsMediaPage(
+  cursor?: QueryDocumentSnapshot<DocumentData> | null,
+  pageSize = CMS_MEDIA_PAGE_SIZE
+): Promise<{
+  items: CmsMediaItem[];
+  lastDoc: QueryDocumentSnapshot<DocumentData> | null;
+  hasMore: boolean;
+}> {
   try {
-    const q = query(
-      collection(db, 'cmsMedia'),
-      orderBy('createdAt', 'desc'),
-      limit(60)
-    );
+    const colRef = collection(db, 'cmsMedia');
+    const q = cursor
+      ? query(
+          colRef,
+          orderBy('createdAt', 'desc'),
+          orderBy(documentId(), 'desc'),
+          startAfter(cursor),
+          limit(pageSize + 1)
+        )
+      : query(
+          colRef,
+          orderBy('createdAt', 'desc'),
+          orderBy(documentId(), 'desc'),
+          limit(pageSize + 1)
+        );
     const snap = await getDocs(q);
-    return snap.docs.map((d) => {
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+    const items = pageDocs.map((d) => {
       const data = d.data() as Record<string, unknown>;
       const dataUrl = String(data.dataUrl || '');
       if (dataUrl) {
@@ -243,9 +269,15 @@ export async function listCmsMedia(): Promise<CmsMediaItem[]> {
           : new Date().toISOString(),
       };
     });
+    return { items, lastDoc, hasMore };
   } catch (error) {
     handleFirestoreError(error, OperationType.LIST, 'cmsMedia');
   }
+}
+
+export async function listCmsMedia(): Promise<CmsMediaItem[]> {
+  const { items } = await listCmsMediaPage(null, CMS_MEDIA_PAGE_SIZE);
+  return items;
 }
 
 export async function deleteCmsMedia(mediaId: string): Promise<void> {

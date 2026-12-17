@@ -90,6 +90,13 @@
         "primaryIssueSummaryNe": { "type": "string", "minLength": 3, "maxLength": 1000 },
         "assignedOfficerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "assignedOfficerName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "lenderCount": { "type": "integer", "description": "Denormalized count of linked moneylender records." },
+        "totalPrincipalNpr": { "type": "number", "description": "Denormalized sum of disbursed loan principal (NPR)." },
+        "totalClaimedNpr": { "type": "number", "description": "Denormalized sum of claimed loan and interest demands (NPR)." },
+        "totalRepaidNpr": { "type": "number", "description": "Denormalized sum of documented repayments and settlements (NPR)." },
+        "totalCollateralValueNpr": { "type": "number", "description": "Denormalized estimated collateral value exposed (NPR)." },
+        "seizedCollateralCount": { "type": "integer", "description": "Denormalized count of seized collateral assets." },
+        "deedTransferredCount": { "type": "integer", "description": "Denormalized count of deed-transferred collateral assets." },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },

@@ -163,6 +163,7 @@ service cloud.firestore {
 
     function isCaseMemberData(data) {
       return isVerifiedUser() && (
+        data.ownerId == request.auth.uid ||
         request.auth.uid in data.authorizedUids
       );
     }
@@ -279,6 +280,8 @@ service cloud.firestore {
           'district', 'municipality', 'wardNo', 'age', 'gender',
           'registeredDateAd', 'stage', 'riskLevel', 'primaryIssueSummary',
           'primaryIssueSummaryNe', 'assignedOfficerId', 'assignedOfficerName',
+          'lenderCount', 'totalPrincipalNpr', 'totalClaimedNpr', 'totalRepaidNpr',
+          'totalCollateralValueNpr', 'seizedCollateralCount', 'deedTransferredCount',
           'createdAt', 'updatedAt'
         ])
         && isValidId(data.id)
@@ -302,6 +305,13 @@ service cloud.firestore {
         && data.primaryIssueSummaryNe is string && data.primaryIssueSummaryNe.size() >= 3 && data.primaryIssueSummaryNe.size() <= 1000
         && isValidId(data.assignedOfficerId)
         && data.assignedOfficerName is string && data.assignedOfficerName.size() >= 1 && data.assignedOfficerName.size() <= 120
+        && (!('lenderCount' in data) || (data.lenderCount is int && data.lenderCount >= 0))
+        && (!('totalPrincipalNpr' in data) || (data.totalPrincipalNpr is number && data.totalPrincipalNpr >= 0))
+        && (!('totalClaimedNpr' in data) || (data.totalClaimedNpr is number && data.totalClaimedNpr >= 0))
+        && (!('totalRepaidNpr' in data) || (data.totalRepaidNpr is number && data.totalRepaidNpr >= 0))
+        && (!('totalCollateralValueNpr' in data) || (data.totalCollateralValueNpr is number && data.totalCollateralValueNpr >= 0))
+        && (!('seizedCollateralCount' in data) || (data.seizedCollateralCount is int && data.seizedCollateralCount >= 0))
+        && (!('deedTransferredCount' in data) || (data.deedTransferredCount is int && data.deedTransferredCount >= 0))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -501,7 +511,10 @@ service cloud.firestore {
         && isVerifiedUser()
         && isValidStaffUser(incoming())
         && incoming().uid == existing().uid
-        && ((!('createdAt' in existing()) && incoming().createdAt == request.time) || ('createdAt' in existing() && incoming().createdAt == existing().createdAt))
+        && (
+          ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time) ||
+          (('createdAt' in existing()) && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt)
+        )
         && incoming().updatedAt == request.time
         && (
           (
@@ -511,7 +524,8 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
               'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
-              'inviteId', 'createdAt', 'updatedAt', 'districtScope'
+              'inviteId', 'createdAt', 'updatedAt',
+              'districtScope', 'email', 'displayName', 'photoURL'
             ])
           ) ||
           (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameNe', 'updatedAt']))
@@ -519,17 +533,17 @@ service cloud.firestore {
 
       allow delete: if false;
 
-      // Isolated PII subcollection (email)
+      // Isolated PII subcollection (email) locked strictly to the 'info' document
       match /private/{docId} {
-        allow get: if isValidId(userId) && isValidId(docId) && isVerifiedUser() && (isOwner(userId) || isStaffManager());
+        allow get: if isValidId(userId) && docId == 'info' && isVerifiedUser() && (isOwner(userId) || isStaffManager());
         allow list: if false;
-        allow create: if isValidId(userId) && isValidId(docId)
+        allow create: if isValidId(userId) && docId == 'info'
           && isVerifiedUser()
           && isValidStaffPrivateInfo(incoming())
           && incoming().uid == userId
           && incoming().updatedAt == request.time
           && (isOwner(userId) || isStaffManager());
-        allow update: if isValidId(userId) && isValidId(docId)
+        allow update: if isValidId(userId) && docId == 'info'
           && isVerifiedUser()
           && isValidStaffPrivateInfo(incoming())
           && incoming().uid == existing().uid
@@ -543,7 +557,7 @@ service cloud.firestore {
     match /staffInvites/{inviteId} {
       allow get: if isValidId(inviteId) && isVerifiedUser() && (
         isStaffManager() ||
-        (('email' in request.auth.token) && existing().email == request.auth.token.email.lower())
+        (resource != null && ('email' in request.auth.token) && existing().email == request.auth.token.email.lower())
       );
       allow list: if isVerifiedUser() && (
         isTrustedAdminEmail() || request.auth.uid in existing().visibleToUids
@@ -631,7 +645,25 @@ service cloud.firestore {
             staffCanAccessCase(caseId, existing().district) &&
             incoming().diff(existing()).affectedKeys().hasOnly([
               'stage', 'riskLevel', 'primaryIssueSummary', 'primaryIssueSummaryNe',
-              'assignedOfficerId', 'assignedOfficerName', 'authorizedUids', 'updatedAt'
+              'assignedOfficerId', 'assignedOfficerName', 'updatedAt'
+            ])
+          ) ||
+          (
+            isCaseMemberData(existing()) &&
+            existing().stage != 'resolved' &&
+            staffCanAccessCase(caseId, existing().district) &&
+            (
+              staffHasPermission('canManageLenders') ||
+              staffHasPermission('canRecordTransactions') ||
+              staffHasPermission('canManageCollateral') ||
+              staffHasPermission('canUploadDocuments') ||
+              staffHasPermission('canVerifyFinancialDocs') ||
+              staffHasPermission('canUpdateInvestigation')
+            ) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'lenderCount', 'totalPrincipalNpr', 'totalClaimedNpr', 'totalRepaidNpr',
+              'totalCollateralValueNpr', 'seizedCollateralCount', 'deedTransferredCount',
+              'updatedAt'
             ])
           )
         );
@@ -650,6 +682,8 @@ service cloud.firestore {
           && incoming().ownerId == request.auth.uid
           && request.auth.uid in incoming().authorizedUids
           && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time
           && hasCaseAccess(caseId)
           && (isSuperAdmin() || staffHasPermission('canManageLenders'));
 
@@ -663,9 +697,13 @@ service cloud.firestore {
           && hasCaseAccess(caseId)
           && (
             isSuperAdmin() ||
-            (staffHasPermission('canManageLenders') && incoming().diff(existing()).affectedKeys().hasOnly([
-              'lenderName', 'lenderNameNe', 'lenderType', 'contactMasked', 'coercedInstrument', 'notes'
-            ]))
+            (
+              existing().ownerId == request.auth.uid &&
+              staffHasPermission('canManageLenders') &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'lenderName', 'lenderNameNe', 'lenderType', 'contactMasked', 'coercedInstrument', 'notes'
+              ])
+            )
           );
 
         allow delete: if isValidId(caseId) && isValidId(lenderId) && isSuperAdmin();
@@ -683,6 +721,8 @@ service cloud.firestore {
           && incoming().ownerId == request.auth.uid
           && request.auth.uid in incoming().authorizedUids
           && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time
           && hasCaseAccess(caseId)
           && (isSuperAdmin() || staffHasPermission('canRecordTransactions'));
 
@@ -710,6 +750,8 @@ service cloud.firestore {
           && request.auth.uid in incoming().authorizedUids
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time
           && hasCaseAccess(caseId)
           && (isSuperAdmin() || staffHasPermission('canManageCollateral'));
 
@@ -724,9 +766,13 @@ service cloud.firestore {
           && hasCaseAccess(caseId)
           && (
             isSuperAdmin() ||
-            (staffHasPermission('canManageCollateral') && incoming().diff(existing()).affectedKeys().hasOnly([
-              'encumbranceStatus', 'deedTransferred', 'notes', 'updatedAt'
-            ]))
+            (
+              existing().ownerId == request.auth.uid &&
+              staffHasPermission('canManageCollateral') &&
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'encumbranceStatus', 'deedTransferred', 'notes', 'updatedAt'
+              ])
+            )
           );
 
         allow delete: if isValidId(caseId) && isValidId(colId) && isSuperAdmin();
@@ -745,6 +791,8 @@ service cloud.firestore {
           && request.auth.uid in incoming().authorizedUids
           && incoming().createdAt == request.time
           && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time
           && hasCaseAccess(caseId)
           && (isSuperAdmin() || staffHasPermission('canUploadDocuments'));
 
@@ -777,6 +825,8 @@ service cloud.firestore {
           && incoming().ownerId == request.auth.uid
           && request.auth.uid in incoming().authorizedUids
           && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/cases/$(caseId))
+          && getAfter(/databases/$(database)/documents/cases/$(caseId)).data.updatedAt == request.time
           && hasCaseAccess(caseId)
           && (isSuperAdmin() || staffHasPermission('canUpdateInvestigation'));
 
@@ -792,12 +842,12 @@ service cloud.firestore {
     }
 
     function isValidPublicSiteContent(data, docId) {
-      return data.keys().hasAll(['status', 'content'])
+      return data.keys().hasAll(['status', 'content', 'updatedBy', 'updatedAt'])
         && data.keys().hasOnly(['status', 'content', 'updatedBy', 'updatedAt', 'publishedAt'])
         && data.status == (docId == 'published' ? 'published' : 'draft')
         && data.content is map
-        && (!('updatedBy' in data) || (data.updatedBy is string && data.updatedBy.size() <= 180))
-        && (!('updatedAt' in data) || data.updatedAt == request.time || data.updatedAt is timestamp)
+        && data.updatedBy is string && data.updatedBy == request.auth.uid && data.updatedBy.size() <= 128
+        && data.updatedAt == request.time
         && (!('publishedAt' in data) || data.publishedAt == request.time || data.publishedAt is timestamp);
     }
 
@@ -820,7 +870,7 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
-    // Public website CMS: published content is public; drafts are admin-only.
+    // Public website CMS: published content is public; drafts and writes are super-admin only.
     match /publicSiteContent/{docId} {
       allow get: if isSuperAdmin() ||
         (docId == 'published' && (resource == null || resource.data.status == 'published'));
@@ -849,44 +899,67 @@ service cloud.firestore {
     }
 
     // 19. Public membership / solidarity registrations.
-    //     Anonymous visitors may CREATE only (validated shape, status locked
-    //     to 'new', server timestamp). These records are standalone and are
-    //     never linked to victim cases. Triage updates are limited to
-    //     admins/staff; delete is super-admin only.
-    function isValidMembershipRequest(data) {
-      return data.keys().hasOnly(['refId', 'name', 'contact', 'district',
-        'province', 'interest', 'message', 'status', 'source', 'createdAt'])
-        && data.refId is string && data.refId.size() >= 4 && data.refId.size() <= 64
+    function isValidMembershipRequestBase(data) {
+      return data.keys().hasAll([
+        'refId', 'name', 'contact', 'district', 'province',
+        'interest', 'message', 'status', 'source', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'refId', 'name', 'contact', 'district', 'province',
+          'interest', 'message', 'status', 'source', 'createdAt'
+        ])
+        && isValidId(data.refId) && data.refId.size() >= 4 && data.refId.size() <= 64
         && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
         && data.contact is string && data.contact.size() >= 7 && data.contact.size() <= 160
         && data.district is string && data.district.size() <= 80
         && data.province is string && data.province.size() <= 40
         && data.interest is string && data.interest.size() <= 60
         && data.message is string && data.message.size() <= 2000
-        && data.status == 'new'
         && data.source == 'public-website'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMembershipRequestCreate(data) {
+      return isValidMembershipRequestBase(data)
+        && data.status == 'new'
         && data.createdAt == request.time;
     }
 
+    function isValidMembershipRequestUpdate(data) {
+      return isValidMembershipRequestBase(data)
+        && data.status in ['new', 'contacted', 'archived'];
+    }
+
     match /membershipRequests/{requestId} {
-      allow get, list: if isVerifiedUser() && (
+      allow get: if isValidId(requestId) && isVerifiedUser() && (
         isSuperAdmin() ||
         isTrustedAdminEmail() ||
-        staffHasPermission('canViewVictims') ||
         staffHasPermission('canEditCases')
       );
 
-      allow create: if isValidMembershipRequest(incoming())
-        && request.resource.data.refId == requestId;
-
-      allow update: if isVerifiedUser() && (
-        isSuperAdmin() ||
+      allow list: if isVerifiedUser() && (
         isTrustedAdminEmail() ||
+        isSuperAdmin() ||
         staffHasPermission('canEditCases')
-      ) && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
-        && request.resource.data.status in ['new', 'contacted', 'archived'];
+      );
 
-      allow delete: if isSuperAdmin();
+      allow create: if isValidId(requestId)
+        && isValidMembershipRequestCreate(incoming())
+        && incoming().refId == requestId;
+
+      allow update: if isValidId(requestId)
+        && isVerifiedUser()
+        && isValidMembershipRequestUpdate(incoming())
+        && incoming().refId == existing().refId
+        && incoming().createdAt == existing().createdAt
+        && (
+          isSuperAdmin() ||
+          isTrustedAdminEmail() ||
+          staffHasPermission('canEditCases')
+        )
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status']);
+
+      allow delete: if isValidId(requestId) && isSuperAdmin();
     }
 
     match /auditLogs/{logId} {
@@ -898,6 +971,7 @@ service cloud.firestore {
       );
       allow list: if isVerifiedUser() && (
         isTrustedAdminEmail() ||
+        existing().actorId == request.auth.uid ||
         request.auth.uid in existing().visibleToUids
       );
 

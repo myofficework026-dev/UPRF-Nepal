@@ -826,12 +826,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     const refId = `UPRF-${Date.now().toString(36).toUpperCase()}`;
     const record = {
       refId,
-      name: cleanName,
-      contact: cleanContact,
-      district: cleanDistrict,
-      province: memberProvince,
-      interest: memberInterest,
-      message: cleanMessage,
+      name: cleanName.slice(0, 120),
+      contact: cleanContact.slice(0, 160),
+      district: cleanDistrict.slice(0, 80),
+      province: String(memberProvince || '').slice(0, 40),
+      interest: String(memberInterest || '').slice(0, 60),
+      message: cleanMessage.slice(0, 2000),
       status: 'new',
       source: 'public-website',
       createdAt: serverTimestamp(),

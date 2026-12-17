@@ -75,22 +75,24 @@ export function getFriendlyGoogleAuthError(
       ? window.location.hostname
       : 'this domain';
 
-  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+  const lower = msg.toLowerCase();
+
+  if (code === 'auth/popup-blocked' || lower.includes('popup-blocked')) {
     return lang === 'ne'
-      ? 'ब्राउजरले Google लगइन पपअप रोक्यो। कृपया पपअप अनुमति दिनुहोस् वा तलको वैकल्पिक Redirect लगइन बटन प्रयोग गर्नुहोस्।'
-      : 'The browser blocked the Google sign-in popup. Please allow popups or use the Redirect sign-in button below.';
+      ? 'ब्राउजर वा एम्बेडेड प्रिभ्यूले Google लगइन पपअप रोक्यो। कृपया पपअप अनुमति दिनुहोस् वा तलको "नयाँ ब्राउजर ट्याबमा खोलेर लगइन गर्नुहोस्" बटन प्रयोग गर्नुहोस्।'
+      : 'The browser blocked the Google sign-in popup. Please allow popups for this site or click "Open Staff Login in New Browser Tab" below.';
   }
   if (
     code === 'auth/popup-closed-by-user' ||
-    msg.includes('popup-closed-by-user')
+    lower.includes('popup-closed-by-user')
   ) {
     return lang === 'ne'
-      ? 'Google लगइन पपअप पूरा हुनुअघि नै बन्द भयो। पुनः प्रयास गर्नुहोस् वा Redirect लगइन प्रयोग गर्नुहोस्।'
-      : 'The Google sign-in popup was closed before completing. Please try again or use Redirect sign-in.';
+      ? 'Google लगइन पपअप पूरा हुनुअघि नै बन्द भयो। कृपया पुनः प्रयास गर्नुहोस्।'
+      : 'The Google sign-in popup was closed before completing. Please try again.';
   }
   if (
     code === 'auth/cancelled-popup-request' ||
-    msg.includes('cancelled-popup-request')
+    lower.includes('cancelled-popup-request')
   ) {
     return lang === 'ne'
       ? 'अर्को लगइन अनुरोध पहिले नै सक्रिय छ। एकछिन पर्खेर पुनः प्रयास गर्नुहोस्।'
@@ -98,15 +100,27 @@ export function getFriendlyGoogleAuthError(
   }
   if (
     code === 'auth/unauthorized-domain' ||
-    msg.includes('unauthorized-domain')
+    lower.includes('unauthorized-domain')
   ) {
     return lang === 'ne'
       ? `यो डोमेन (${host}) Firebase Authentication मा अधिकृत छैन। Firebase Console → Authentication → Settings → Authorized domains मा "${host}" थप्नुहोस्।`
       : `Domain "${host}" is not authorized for Google Sign-In. Add "${host}" in Firebase Console → Authentication → Settings → Authorized domains.`;
   }
   if (
+    lower.includes('disallowed_useragent') ||
+    lower.includes('403') ||
+    lower.includes('requests-from-referer') ||
+    lower.includes('access_denied') ||
+    lower.includes('admin_policy_enforced') ||
+    lower.includes('org_internal')
+  ) {
+    return lang === 'ne'
+      ? 'Google ले यो एम्बेडेड फ्रेम वा इन-एप ब्राउजरबाट लगइन रोक्यो (Error 403)। कृपया तलको बटन थिचेर Staff Login लाई Chrome/Safari को नयाँ ट्याबमा खोल्नुहोस्।'
+      : 'Google blocked sign-in inside this embedded frame or in-app browser (Error 403). Please open Staff Login in a new Chrome/Safari browser tab using the button below.';
+  }
+  if (
     code === 'auth/operation-not-allowed' ||
-    msg.includes('operation-not-allowed')
+    lower.includes('operation-not-allowed')
   ) {
     return lang === 'ne'
       ? 'Firebase Authentication मा Google Sign-In प्रदायक सक्षम गरिएको छैन। कृपया Firebase Console मा Google प्रदायक अन गर्नुहोस्।'
@@ -114,7 +128,7 @@ export function getFriendlyGoogleAuthError(
   }
   if (
     code === 'auth/network-request-failed' ||
-    msg.includes('network-request-failed')
+    lower.includes('network-request-failed')
   ) {
     return lang === 'ne'
       ? 'इन्टरनेट वा नेटवर्क जडान असफल भयो। कृपया जडान जाँच गरेर पुनः प्रयास गर्नुहोस्।'
@@ -122,7 +136,7 @@ export function getFriendlyGoogleAuthError(
   }
   if (
     code === 'auth/account-exists-with-different-credential' ||
-    msg.includes('account-exists-with-different-credential')
+    lower.includes('account-exists-with-different-credential')
   ) {
     return lang === 'ne'
       ? 'यो इमेल अर्को लगइन विधिसँग पहिले नै दर्ता छ। कृपया त्यही विधिबाट प्रवेश गर्नुहोस्।'

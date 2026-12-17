@@ -19,7 +19,8 @@
   "firestore": [
     {
       "database": "ai-studio-uprfvictimrecord-4d979434-991d-4157-9137-ec53f9bc45de",
-      "rules": "firestore.rules"
+      "rules": "firestore.rules",
+      "indexes": "firestore.indexes.json"
     }
   ]
 }

@@ -161,8 +161,8 @@ const STRINGS: Record<StringKey, Record<PublicLang, string>> = {
     en: "People's rights, social justice and the liberation of the working class.",
   },
   staffAccess: {
-    ne: 'आन्तरिक प्रवेश',
-    en: 'Internal Access',
+    ne: 'पोर्टल / CMS लगइन',
+    en: 'Portal & CMS',
   },
   navHome: { ne: 'गृहपृष्ठ', en: 'Home' },
   navAbout: { ne: 'हाम्रो बारेमा', en: 'About Us' },

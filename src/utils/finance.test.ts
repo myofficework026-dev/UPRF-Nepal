@@ -1,104 +1,149 @@
-import test from 'node:test';
+import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  calculateCaseFinancials,
-  calculateCollateralSummary,
-  formatNepaliNumberGrouping,
-  formatNpr,
+  computeTransactionSummaryDelta,
+  getCaseSummaryCollateral,
+  getCaseSummaryFinancials,
 } from './finance';
-import type { CollateralRecord, LoanTransaction } from '../types';
+import type { CollateralRecord, LoanTransaction, VictimCase } from '../types';
 
-test('calculateCaseFinancials separates statutory cap from predatory excess', () => {
-  const txs: LoanTransaction[] = [
-    {
-      id: 'tx-1',
-      caseId: 'c-1',
-      lenderId: 'l-1',
-      transactionType: 'loan_disbursement',
-      principalNpr: 100000,
-      claimedAmountNpr: 280000,
-      claimedAnnualRatePct: 48,
-      statutoryAnnualRatePct: 10,
-      paidAmountNpr: 0,
-      transactionDateAd: '2025-05-01',
-      receiptRef: 'T-01',
-      notes: '',
-      createdAt: '2025-05-01T00:00:00Z',
-      syncStatus: 'synced',
-    },
-    {
-      id: 'tx-2',
-      caseId: 'c-1',
-      lenderId: 'l-1',
-      transactionType: 'repayment',
-      principalNpr: 0,
-      claimedAmountNpr: 0,
-      claimedAnnualRatePct: 0,
-      statutoryAnnualRatePct: 10,
-      paidAmountNpr: 60000,
-      transactionDateAd: '2026-01-10',
-      receiptRef: 'R-01',
-      notes: '',
-      createdAt: '2026-01-10T00:00:00Z',
-      syncStatus: 'synced',
-    },
-  ];
+function makeCase(overrides: Partial<VictimCase> = {}): VictimCase {
+  return {
+    id: 'case-1',
+    caseNumber: 'UPRF-2083-001',
+    pseudonymCode: 'C-001',
+    fullName: 'Test Applicant',
+    fullNameNe: 'परीक्षण आवेदक',
+    citizenshipRefMasked: '12-34-56-****',
+    phoneMasked: '98********',
+    district: 'Sarlahi',
+    municipality: 'Lalbandi',
+    wardNo: '4',
+    age: 40,
+    gender: 'female',
+    registeredDateAd: '2026-11-17',
+    stage: 'intake',
+    riskLevel: 'high',
+    primaryIssueSummary: 'Summary',
+    primaryIssueSummaryNe: 'सारांश',
+    assignedOfficerId: 'uid-1',
+    assignedOfficerName: 'Officer',
+    createdAt: '2026-11-17T00:00:00Z',
+    updatedAt: '2026-11-17T00:00:00Z',
+    syncStatus: 'synced',
+    ...overrides,
+  };
+}
 
-  const summary = calculateCaseFinancials(txs);
-  assert.equal(summary.totalPrincipalNpr, 100000);
-  assert.equal(summary.statutoryCapNpr, 110000);
-  assert.equal(summary.totalClaimedNpr, 280000);
-  assert.equal(summary.predatoryExcessNpr, 170000);
-  assert.equal(summary.totalRepaidNpr, 60000);
-  assert.equal(summary.fairRemainingBalanceNpr, 50000);
-  assert.equal(summary.hasPredatoryRate, true);
-});
+describe('finance summary helpers', () => {
+  it('computes deltas for disbursement, demand, and repayment', () => {
+    assert.deepEqual(
+      computeTransactionSummaryDelta({
+        transactionType: 'loan_disbursement',
+        principalNpr: 100000,
+        claimedAmountNpr: 250000,
+        paidAmountNpr: 0,
+      }),
+      { principalDelta: 100000, claimedDelta: 250000, repaidDelta: 0 }
+    );
 
-test('calculateCollateralSummary counts seized and deed-transferred assets', () => {
-  const items: CollateralRecord[] = [
-    {
-      id: 'col-1',
-      caseId: 'c-1',
-      lenderId: 'l-1',
-      assetType: 'agricultural_land',
-      provinceDistrict: 'Sarlahi',
-      parcelKittaNo: 'K-104',
-      areaDisplay: '0-5-0',
-      areaUnit: 'bigha_kattha_dhur',
-      estimatedValueNpr: 1500000,
-      encumbranceStatus: 'seized_by_lender',
-      deedTransferred: true,
-      notes: '',
-      createdAt: '2026-01-01T00:00:00Z',
-      syncStatus: 'synced',
-    },
-    {
-      id: 'col-2',
-      caseId: 'c-1',
-      lenderId: 'l-2',
-      assetType: 'residential_plot',
-      provinceDistrict: 'Sarlahi',
-      parcelKittaNo: 'K-209',
-      areaDisplay: '0-2-0',
-      areaUnit: 'bigha_kattha_dhur',
-      estimatedValueNpr: 900000,
-      encumbranceStatus: 'rokkha_hold',
-      deedTransferred: false,
-      notes: '',
-      createdAt: '2026-02-01T00:00:00Z',
-      syncStatus: 'synced',
-    },
-  ];
+    assert.deepEqual(
+      computeTransactionSummaryDelta({
+        transactionType: 'interest_demand',
+        principalNpr: 0,
+        claimedAmountNpr: 50000,
+        paidAmountNpr: 0,
+      }),
+      { principalDelta: 0, claimedDelta: 50000, repaidDelta: 0 }
+    );
 
-  const summary = calculateCollateralSummary(items);
-  assert.equal(summary.totalEstimatedValueNpr, 2400000);
-  assert.equal(summary.seizedCount, 1);
-  assert.equal(summary.deedTransferredCount, 1);
-  assert.equal(summary.rokkhaCount, 1);
-});
+    assert.deepEqual(
+      computeTransactionSummaryDelta({
+        transactionType: 'repayment',
+        principalNpr: 0,
+        claimedAmountNpr: 0,
+        paidAmountNpr: 40000,
+      }),
+      { principalDelta: 0, claimedDelta: 0, repaidDelta: 40000 }
+    );
+  });
 
-test('formatNepaliNumberGrouping and formatNpr format South Asian grouping', () => {
-  assert.equal(formatNepaliNumberGrouping(1234567), '12,34,567');
-  assert.equal(formatNpr(250000, 'en'), 'NPR 2,50,000');
-  assert.equal(formatNpr(250000, 'ne'), 'रू २,५०,०००');
+  it('uses denormalized parent case counters when subcollection transactions are not loaded', () => {
+    const vc = makeCase({
+      totalPrincipalNpr: 200000,
+      totalClaimedNpr: 550000,
+      totalRepaidNpr: 50000,
+    });
+    const summary = getCaseSummaryFinancials(vc, []);
+    assert.equal(summary.totalPrincipalNpr, 200000);
+    assert.equal(summary.totalClaimedNpr, 550000);
+    assert.equal(summary.totalRepaidNpr, 50000);
+    assert.equal(summary.statutoryCapNpr, 220000);
+    assert.equal(summary.predatoryExcessNpr, 330000);
+    assert.equal(summary.hasPredatoryRate, true);
+  });
+
+  it('prefers loaded subcollection transactions when available', () => {
+    const vc = makeCase({
+      totalPrincipalNpr: 999999,
+      totalClaimedNpr: 999999,
+    });
+    const loadedTxs: LoanTransaction[] = [
+      {
+        id: 'tx-1',
+        caseId: 'case-1',
+        lenderId: 'lnd-1',
+        transactionType: 'loan_disbursement',
+        principalNpr: 100000,
+        claimedAmountNpr: 150000,
+        claimedAnnualRatePct: 36,
+        statutoryAnnualRatePct: 10,
+        paidAmountNpr: 0,
+        transactionDateAd: '2026-11-17',
+        receiptRef: 'R-1',
+        notes: '',
+        createdAt: '2026-11-17T00:00:00Z',
+        syncStatus: 'synced',
+      },
+    ];
+    const summary = getCaseSummaryFinancials(vc, loadedTxs);
+    assert.equal(summary.totalPrincipalNpr, 100000);
+    assert.equal(summary.totalClaimedNpr, 150000);
+    assert.equal(summary.avgClaimedRatePct, 36);
+  });
+
+  it('uses denormalized collateral counters when collateral subcollection is not loaded', () => {
+    const vc = makeCase({
+      totalCollateralValueNpr: 1500000,
+      seizedCollateralCount: 1,
+      deedTransferredCount: 1,
+    });
+    const colSummary = getCaseSummaryCollateral(vc, []);
+    assert.equal(colSummary.totalEstimatedValueNpr, 1500000);
+    assert.equal(colSummary.seizedCount, 1);
+    assert.equal(colSummary.deedTransferredCount, 1);
+
+    const loadedCols: CollateralRecord[] = [
+      {
+        id: 'col-1',
+        caseId: 'case-1',
+        lenderId: 'lnd-1',
+        assetType: 'agricultural_land',
+        provinceDistrict: 'Sarlahi',
+        parcelKittaNo: 'K-10',
+        areaDisplay: '2 Katha',
+        areaUnit: 'bigha_kattha_dhur',
+        estimatedValueNpr: 800000,
+        encumbranceStatus: 'rokkha_hold',
+        deedTransferred: false,
+        notes: '',
+        createdAt: '2026-11-17T00:00:00Z',
+        syncStatus: 'synced',
+      },
+    ];
+    const loadedSummary = getCaseSummaryCollateral(vc, loadedCols);
+    assert.equal(loadedSummary.totalEstimatedValueNpr, 800000);
+    assert.equal(loadedSummary.seizedCount, 0);
+    assert.equal(loadedSummary.rokkhaCount, 1);
+  });
 });

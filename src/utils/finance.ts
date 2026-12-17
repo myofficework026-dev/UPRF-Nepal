@@ -1,4 +1,10 @@
-import type { CollateralRecord, Language, LoanTransaction } from '../types';
+import type {
+  CollateralRecord,
+  Language,
+  LoanTransaction,
+  TransactionType,
+  VictimCase,
+} from '../types';
 import { toDevanagariDigits } from './bsDate';
 
 export const STATUTORY_ANNUAL_RATE_PCT = 10; // Nepal Muluki Civil Code statutory cap reference (10% p.a.)
@@ -66,6 +72,66 @@ export function calculateCaseFinancials(
   };
 }
 
+export function computeTransactionSummaryDelta(tx: {
+  transactionType: TransactionType;
+  principalNpr: number;
+  claimedAmountNpr: number;
+  paidAmountNpr: number;
+}): {
+  principalDelta: number;
+  claimedDelta: number;
+  repaidDelta: number;
+} {
+  if (tx.transactionType === 'loan_disbursement') {
+    return {
+      principalDelta: Math.max(0, Number(tx.principalNpr || 0)),
+      claimedDelta: Math.max(0, Number(tx.claimedAmountNpr || 0)),
+      repaidDelta: 0,
+    };
+  }
+  if (
+    tx.transactionType === 'interest_demand' ||
+    tx.transactionType === 'penalty_charge'
+  ) {
+    return {
+      principalDelta: 0,
+      claimedDelta: Math.max(0, Number(tx.claimedAmountNpr || 0)),
+      repaidDelta: 0,
+    };
+  }
+  return {
+    principalDelta: 0,
+    claimedDelta: 0,
+    repaidDelta: Math.max(0, Number(tx.paidAmountNpr || 0)),
+  };
+}
+
+export function getCaseSummaryFinancials(
+  vc: VictimCase,
+  loadedCaseTransactions: LoanTransaction[]
+): FinancialSummary {
+  if (loadedCaseTransactions.length > 0) {
+    return calculateCaseFinancials(loadedCaseTransactions);
+  }
+  const totalPrincipalNpr = Math.max(0, vc.totalPrincipalNpr ?? 0);
+  const totalClaimedNpr = Math.max(0, vc.totalClaimedNpr ?? 0);
+  const totalRepaidNpr = Math.max(0, vc.totalRepaidNpr ?? 0);
+  const statutoryCapNpr =
+    totalPrincipalNpr + Math.round(totalPrincipalNpr * (STATUTORY_ANNUAL_RATE_PCT / 100));
+  const predatoryExcessNpr = Math.max(0, totalClaimedNpr - statutoryCapNpr);
+  const fairRemainingBalanceNpr = Math.max(0, statutoryCapNpr - totalRepaidNpr);
+  return {
+    totalPrincipalNpr,
+    totalClaimedNpr,
+    totalRepaidNpr,
+    statutoryCapNpr,
+    predatoryExcessNpr,
+    fairRemainingBalanceNpr,
+    avgClaimedRatePct: 0,
+    hasPredatoryRate: predatoryExcessNpr > 0,
+  };
+}
+
 export interface CollateralSummary {
   totalEstimatedValueNpr: number;
   seizedCount: number;
@@ -93,6 +159,21 @@ export function calculateCollateralSummary(
     seizedCount,
     deedTransferredCount,
     rokkhaCount,
+  };
+}
+
+export function getCaseSummaryCollateral(
+  vc: VictimCase,
+  loadedCaseCollaterals: CollateralRecord[]
+): CollateralSummary {
+  if (loadedCaseCollaterals.length > 0) {
+    return calculateCollateralSummary(loadedCaseCollaterals);
+  }
+  return {
+    totalEstimatedValueNpr: Math.max(0, vc.totalCollateralValueNpr ?? 0),
+    seizedCount: Math.max(0, vc.seizedCollateralCount ?? 0),
+    deedTransferredCount: Math.max(0, vc.deedTransferredCount ?? 0),
+    rokkhaCount: 0,
   };
 }
 

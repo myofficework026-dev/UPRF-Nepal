@@ -4,17 +4,24 @@ import {
   deleteDoc,
   deleteField,
   doc,
+  documentId,
   getDoc,
   getDocs,
+  increment,
+  limit,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   setDoc,
+  startAfter,
   Timestamp,
-  updateDoc,
   where,
+  writeBatch,
+  type DocumentData,
+  type QueryDocumentSnapshot,
   type Unsubscribe,
+  type WriteBatch,
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import type {
@@ -34,6 +41,7 @@ import type {
   UserRole,
   VictimCase,
 } from '../types';
+import { computeTransactionSummaryDelta } from '../utils/finance';
 import {
   ROLE_PRESETS,
   computeAuthorizedUidsForCase,
@@ -43,6 +51,19 @@ import {
 } from '../utils/rbac';
 
 const BOOTSTRAPPED_ADMIN_EMAIL = 'myofficework026@gmail.com';
+
+export const CASES_PAGE_SIZE = 25;
+export const AUDIT_LOGS_PAGE_SIZE = 25;
+export const STAFF_PAGE_SIZE = 50;
+export const CASE_SUBCOLLECTION_PAGE_SIZE = 50;
+const BATCH_CHUNK_LIMIT = 400;
+
+export type FirestoreCursor = QueryDocumentSnapshot<DocumentData> | null;
+
+export interface PageMeta {
+  lastDoc: FirestoreCursor;
+  hasMore: boolean;
+}
 
 function sanitizeId(raw: string): string {
   const cleaned = raw.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 128);
@@ -83,6 +104,100 @@ function toStringArray(val: unknown): string[] {
   return val.filter((item): item is string => typeof item === 'string');
 }
 
+function optionalNonNegInt(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val)
+    ? Math.max(0, Math.round(val))
+    : undefined;
+}
+
+function optionalNonNegNum(val: unknown): number | undefined {
+  return typeof val === 'number' && Number.isFinite(val)
+    ? Math.max(0, val)
+    : undefined;
+}
+
+function mapDocToVictimCase(
+  d: QueryDocumentSnapshot<DocumentData>,
+  fallbackUid: string
+): VictimCase {
+  const data = d.data();
+  return {
+    id: d.id,
+    caseNumber: String(data.caseNumber || d.id),
+    pseudonymCode: String(data.pseudonymCode || 'CASE'),
+    fullName: String(data.fullName || ''),
+    fullNameNe: String(data.fullNameNe || ''),
+    citizenshipRefMasked: String(data.citizenshipRefMasked || ''),
+    phoneMasked: String(data.phoneMasked || ''),
+    district: String(data.district || ''),
+    municipality: String(data.municipality || ''),
+    wardNo: String(data.wardNo || '1'),
+    age: Number(data.age || 35),
+    gender: (data.gender as 'female' | 'male' | 'other') || 'female',
+    registeredDateAd: String(data.registeredDateAd || '2026-11-17'),
+    stage: (data.stage as CaseStage) || 'intake',
+    riskLevel: (data.riskLevel as VictimCase['riskLevel']) || 'moderate',
+    primaryIssueSummary: String(data.primaryIssueSummary || ''),
+    primaryIssueSummaryNe: String(data.primaryIssueSummaryNe || ''),
+    assignedOfficerId: String(data.assignedOfficerId || fallbackUid),
+    assignedOfficerName: String(data.assignedOfficerName || ''),
+    ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
+    authorizedUids: toStringArray(data.authorizedUids),
+    lenderCount: optionalNonNegInt(data.lenderCount),
+    totalPrincipalNpr: optionalNonNegNum(data.totalPrincipalNpr),
+    totalClaimedNpr: optionalNonNegNum(data.totalClaimedNpr),
+    totalRepaidNpr: optionalNonNegNum(data.totalRepaidNpr),
+    totalCollateralValueNpr: optionalNonNegNum(data.totalCollateralValueNpr),
+    seizedCollateralCount: optionalNonNegInt(data.seizedCollateralCount),
+    deedTransferredCount: optionalNonNegInt(data.deedTransferredCount),
+    createdAt: toIsoString(data.createdAt),
+    updatedAt: toIsoString(data.updatedAt),
+    syncStatus: 'synced' as const,
+  };
+}
+
+function mapDocToAuditLog(d: QueryDocumentSnapshot<DocumentData>): AuditLogEntry {
+  const data = d.data();
+  return {
+    id: d.id,
+    timestampIso: toIsoString(data.timestamp),
+    actorId: String(data.actorId || ''),
+    actorName: String(data.actorName || ''),
+    actorRole: normalizeLegacyRole(data.actorRole),
+    action: String(data.action || ''),
+    entityType: (data.entityType as AuditLogEntry['entityType']) || 'victim_case',
+    entityId: String(data.entityId || ''),
+    summary: String(data.summary || ''),
+    offlineOrigin: Boolean(data.offlineOrigin),
+    visibleToUids: toStringArray(data.visibleToUids),
+  };
+}
+
+function addAuditLogToBatch(
+  batch: WriteBatch,
+  entry: AuditLogEntry,
+  actorUid: string
+): void {
+  const id = sanitizeId(entry.id);
+  const visibleToUids =
+    entry.visibleToUids && entry.visibleToUids.length > 0
+      ? entry.visibleToUids.slice(0, 20)
+      : [actorUid];
+  batch.set(doc(db, 'auditLogs', id), {
+    id,
+    timestamp: serverTimestamp(),
+    actorId: actorUid,
+    actorName: clamp(entry.actorName, 120),
+    actorRole: entry.actorRole,
+    action: clamp(entry.action, 64),
+    entityType: entry.entityType,
+    entityId: clamp(entry.entityId, 128),
+    summary: clamp(entry.summary, 240),
+    offlineOrigin: Boolean(entry.offlineOrigin),
+    visibleToUids,
+  });
+}
+
 export async function computeEmailInviteId(email: string): Promise<string> {
   const normalized = email.trim().toLowerCase();
   if (typeof crypto !== 'undefined' && crypto.subtle) {
@@ -94,7 +209,6 @@ export async function computeEmailInviteId(email: string): Promise<string> {
       .slice(0, 32);
     return `inv-${hex}`;
   }
-  // Deterministic fallback for restricted environments
   let hash = 0;
   for (let i = 0; i < normalized.length; i += 1) {
     hash = (hash * 31 + normalized.charCodeAt(i)) >>> 0;
@@ -133,30 +247,74 @@ function mapStaffDocToUser(
   };
 }
 
-async function syncStaffPrivateInfo(
+async function queueStaffPrivateInfoWrite(
+  batch: WriteBatch,
   uid: string,
   emailLower: string
-): Promise<void> {
-  const privPath = `staffUsers/${uid}/private/info`;
+): Promise<boolean> {
   const privRef = doc(db, 'staffUsers', uid, 'private', 'info');
   const safeEmail = clamp(emailLower || 'staff@example.org', 180);
   try {
     const privSnap = await getDoc(privRef);
     if (!privSnap.exists()) {
-      await setDoc(privRef, {
+      batch.set(privRef, {
         uid,
         email: safeEmail,
         updatedAt: serverTimestamp(),
       });
-    } else if (privSnap.data()?.email !== safeEmail) {
-      await updateDoc(privRef, {
+      return true;
+    }
+    if (privSnap.data()?.email !== safeEmail) {
+      batch.update(privRef, {
         email: safeEmail,
         updatedAt: serverTimestamp(),
       });
+      return true;
     }
+    return false;
   } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, privPath);
+    handleFirestoreError(error, OperationType.GET, `staffUsers/${uid}/private/info`);
   }
+}
+
+async function queueBootAdminInviteIfMissing(
+  batch: WriteBatch,
+  uid: string,
+  inviteId: string,
+  profile: StaffUser,
+  emailLower: string
+): Promise<boolean> {
+  if (!inviteId) return false;
+  const invRef = doc(db, 'staffInvites', inviteId);
+  let invExists = false;
+  try {
+    const invSnap = await getDoc(invRef);
+    invExists = invSnap.exists();
+  } catch {
+    invExists = false;
+  }
+  if (!invExists) {
+    batch.set(invRef, {
+      id: inviteId,
+      staffCode: profile.staffCode,
+      email: clamp(emailLower, 180),
+      name: clamp(profile.name, 120),
+      nameNe: clamp(profile.nameNe, 120),
+      role: 'super_admin',
+      districtAccessMode: 'all',
+      allowedDistricts: [],
+      allowedCaseIds: [],
+      permissions: { ...ROLE_PRESETS.super_admin },
+      active: true,
+      linkedUid: uid,
+      visibleToUids: [uid],
+      createdBy: uid,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return true;
+  }
+  return false;
 }
 
 async function ensureAdminBootstrapAnchor(
@@ -180,48 +338,6 @@ async function ensureAdminBootstrapAnchor(
     return true;
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, bootPath);
-  }
-}
-
-async function ensureBootAdminInviteEntry(
-  uid: string,
-  inviteId: string,
-  profile: StaffUser,
-  emailLower: string
-): Promise<void> {
-  if (!inviteId) return;
-  const invPath = `staffInvites/${inviteId}`;
-  const invRef = doc(db, 'staffInvites', inviteId);
-  try {
-    let invExists = false;
-    try {
-      const invSnap = await getDoc(invRef);
-      invExists = invSnap.exists();
-    } catch {
-      invExists = false;
-    }
-    if (!invExists) {
-      await setDoc(invRef, {
-        id: inviteId,
-        staffCode: profile.staffCode,
-        email: clamp(emailLower, 180),
-        name: clamp(profile.name, 120),
-        nameNe: clamp(profile.nameNe, 120),
-        role: 'super_admin',
-        districtAccessMode: 'all',
-        allowedDistricts: [],
-        allowedCaseIds: [],
-        permissions: { ...ROLE_PRESETS.super_admin },
-        active: true,
-        linkedUid: uid,
-        visibleToUids: [uid],
-        createdBy: uid,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
-    }
-  } catch (error) {
-    handleFirestoreError(error, OperationType.WRITE, invPath);
   }
 }
 
@@ -258,17 +374,44 @@ export async function ensureStaffUserProfile(
     const data = snap.data() as Record<string, unknown>;
     let profile = mapStaffDocToUser(uid, data, emailLower);
 
+    const ALLOWED_STAFF_USER_KEYS = new Set([
+      'uid',
+      'staffCode',
+      'name',
+      'nameNe',
+      'role',
+      'districtAccessMode',
+      'allowedDistricts',
+      'allowedCaseIds',
+      'permissions',
+      'active',
+      'inviteId',
+      'createdAt',
+      'updatedAt',
+    ]);
+    const extraKeys = Object.keys(data).filter(
+      (k) => !ALLOWED_STAFF_USER_KEYS.has(k)
+    );
+
+    const hasValidCreatedAt =
+      data.createdAt instanceof Timestamp ||
+      typeof (data.createdAt as { toDate?: unknown } | undefined)?.toDate ===
+        'function';
+
     const needsLegacyUpgrade =
       isBootAdmin &&
       (data.role !== 'super_admin' ||
-        'districtScope' in data ||
+        extraKeys.length > 0 ||
         !data.staffCode ||
         !data.districtAccessMode ||
         !data.inviteId ||
-        !data.createdAt ||
+        !hasValidCreatedAt ||
         data.permissions === undefined ||
         (data.permissions as Record<string, unknown>)?.canVerifyFinancialDocs ===
           undefined);
+
+    const batch = writeBatch(db);
+    let hasWrites = false;
 
     if (needsLegacyUpgrade) {
       const resolvedName = clamp(
@@ -306,25 +449,38 @@ export async function ensureStaffUserProfile(
         inviteId,
         updatedAt: serverTimestamp(),
       };
-      if ('districtScope' in data) {
-        updatePayload.districtScope = deleteField();
+      for (const extraKey of extraKeys) {
+        updatePayload[extraKey] = deleteField();
       }
-      if (!data.createdAt) {
+      if (!hasValidCreatedAt) {
         updatePayload.createdAt = serverTimestamp();
       }
-      try {
-        await updateDoc(doc(db, 'staffUsers', uid), updatePayload);
-      } catch (error) {
-        handleFirestoreError(error, OperationType.UPDATE, staffPath);
-      }
+      batch.update(doc(db, 'staffUsers', uid), updatePayload);
+      hasWrites = true;
       profile = upgraded;
     }
 
     if (isBootAdmin) {
-      await ensureBootAdminInviteEntry(uid, inviteId, profile, emailLower);
+      const addedInvite = await queueBootAdminInviteIfMissing(
+        batch,
+        uid,
+        inviteId,
+        profile,
+        emailLower
+      );
+      hasWrites = hasWrites || addedInvite;
     }
 
-    await syncStaffPrivateInfo(uid, emailLower);
+    const addedPrivate = await queueStaffPrivateInfoWrite(batch, uid, emailLower);
+    hasWrites = hasWrites || addedPrivate;
+
+    if (hasWrites) {
+      try {
+        await batch.commit();
+      } catch (error) {
+        handleFirestoreError(error, OperationType.WRITE, staffPath);
+      }
+    }
 
     if (!profile.active && !isBootAdmin) {
       return { profile, authStatus: 'deactivated' };
@@ -350,28 +506,34 @@ export async function ensureStaffUserProfile(
       inviteId,
     };
 
+    const batch = writeBatch(db);
+    batch.set(doc(db, 'staffUsers', uid), {
+      uid: profile.uid,
+      staffCode: profile.staffCode,
+      name: profile.name,
+      nameNe: profile.nameNe,
+      role: profile.role,
+      districtAccessMode: profile.districtAccessMode,
+      allowedDistricts: [],
+      allowedCaseIds: [],
+      permissions: profile.permissions,
+      active: true,
+      inviteId,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.set(doc(db, 'staffUsers', uid, 'private', 'info'), {
+      uid,
+      email: clamp(emailLower || 'staff@example.org', 180),
+      updatedAt: serverTimestamp(),
+    });
+    await queueBootAdminInviteIfMissing(batch, uid, inviteId, profile, emailLower);
+
     try {
-      await setDoc(doc(db, 'staffUsers', uid), {
-        uid: profile.uid,
-        staffCode: profile.staffCode,
-        name: profile.name,
-        nameNe: profile.nameNe,
-        role: profile.role,
-        districtAccessMode: profile.districtAccessMode,
-        allowedDistricts: [],
-        allowedCaseIds: [],
-        permissions: profile.permissions,
-        active: true,
-        inviteId,
-        createdAt: serverTimestamp(),
-        updatedAt: serverTimestamp(),
-      });
+      await batch.commit();
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, staffPath);
     }
-
-    await syncStaffPrivateInfo(uid, emailLower);
-    await ensureBootAdminInviteEntry(uid, inviteId, profile, emailLower);
 
     return { profile, authStatus: 'authorized' };
   }
@@ -388,7 +550,6 @@ export async function ensureStaffUserProfile(
       invData = inviteSnap.data() as Record<string, unknown>;
     }
   } catch {
-    // Uninvited users get permission-denied on non-existent staffInvites doc
     return { profile: null, authStatus: 'not_invited' };
   }
 
@@ -434,41 +595,38 @@ export async function ensureStaffUserProfile(
     inviteId,
   };
 
-  try {
-    await setDoc(doc(db, 'staffUsers', uid), {
-      uid,
-      staffCode,
-      name,
-      nameNe,
-      role,
-      districtAccessMode,
-      allowedDistricts,
-      allowedCaseIds,
-      permissions,
-      active: true,
-      inviteId,
-      createdAt: serverTimestamp(),
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'staffUsers', uid), {
+    uid,
+    staffCode,
+    name,
+    nameNe,
+    role,
+    districtAccessMode,
+    allowedDistricts,
+    allowedCaseIds,
+    permissions,
+    active: true,
+    inviteId,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.set(doc(db, 'staffUsers', uid, 'private', 'info'), {
+    uid,
+    email: clamp(emailLower || 'staff@example.org', 180),
+    updatedAt: serverTimestamp(),
+  });
+  if (!invData.linkedUid) {
+    batch.update(doc(db, 'staffInvites', inviteId), {
+      linkedUid: uid,
       updatedAt: serverTimestamp(),
     });
-  } catch (error) {
-    handleFirestoreError(error, OperationType.CREATE, staffPath);
   }
 
-  await syncStaffPrivateInfo(uid, emailLower);
-
-  if (!invData.linkedUid) {
-    try {
-      await updateDoc(doc(db, 'staffInvites', inviteId), {
-        linkedUid: uid,
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(
-        error,
-        OperationType.UPDATE,
-        `staffInvites/${inviteId}`
-      );
-    }
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.CREATE, staffPath);
   }
 
   return { profile, authStatus: 'authorized' };
@@ -477,49 +635,34 @@ export async function ensureStaffUserProfile(
 export function subscribeToCases(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (cases: VictimCase[]) => void,
-  onError?: (err: Error) => void
+  onData: (cases: VictimCase[], meta: PageMeta) => void,
+  onError?: (err: Error) => void,
+  pageSize = CASES_PAGE_SIZE
 ): Unsubscribe {
   const casesRef = collection(db, 'cases');
   const q = isBootstrappedAdmin
-    ? query(casesRef, orderBy('updatedAt', 'desc'))
-    : query(casesRef, where('authorizedUids', 'array-contains', uid));
+    ? query(
+        casesRef,
+        orderBy('updatedAt', 'desc'),
+        orderBy(documentId(), 'desc'),
+        limit(pageSize + 1)
+      )
+    : query(
+        casesRef,
+        where('authorizedUids', 'array-contains', uid),
+        orderBy('updatedAt', 'desc'),
+        orderBy(documentId(), 'desc'),
+        limit(pageSize + 1)
+      );
 
   return onSnapshot(
     q,
     (snapshot) => {
-      const next: VictimCase[] = snapshot.docs
-        .map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            caseNumber: String(data.caseNumber || d.id),
-            pseudonymCode: String(data.pseudonymCode || 'CASE'),
-            fullName: String(data.fullName || ''),
-            fullNameNe: String(data.fullNameNe || ''),
-            citizenshipRefMasked: String(data.citizenshipRefMasked || ''),
-            phoneMasked: String(data.phoneMasked || ''),
-            district: String(data.district || ''),
-            municipality: String(data.municipality || ''),
-            wardNo: String(data.wardNo || '1'),
-            age: Number(data.age || 35),
-            gender: (data.gender as 'female' | 'male' | 'other') || 'female',
-            registeredDateAd: String(data.registeredDateAd || '2026-11-17'),
-            stage: (data.stage as CaseStage) || 'intake',
-            riskLevel: (data.riskLevel as VictimCase['riskLevel']) || 'moderate',
-            primaryIssueSummary: String(data.primaryIssueSummary || ''),
-            primaryIssueSummaryNe: String(data.primaryIssueSummaryNe || ''),
-            assignedOfficerId: String(data.assignedOfficerId || uid),
-            assignedOfficerName: String(data.assignedOfficerName || ''),
-            ownerId: typeof data.ownerId === 'string' ? data.ownerId : undefined,
-            authorizedUids: toStringArray(data.authorizedUids),
-            createdAt: toIsoString(data.createdAt),
-            updatedAt: toIsoString(data.updatedAt),
-            syncStatus: 'synced' as const,
-          };
-        })
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-      onData(next);
+      const hasMore = snapshot.docs.length > pageSize;
+      const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
+      const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+      const next = pageDocs.map((d) => mapDocToVictimCase(d, uid));
+      onData(next, { lastDoc, hasMore });
     },
     (error) => {
       emitListenerError(error, OperationType.LIST, 'cases', onError);
@@ -527,44 +670,118 @@ export function subscribeToCases(
   );
 }
 
+export async function fetchMoreCasesPage(
+  uid: string,
+  isBootstrappedAdmin: boolean,
+  cursorDoc: QueryDocumentSnapshot<DocumentData>,
+  pageSize = CASES_PAGE_SIZE
+): Promise<{ cases: VictimCase[]; meta: PageMeta }> {
+  const casesRef = collection(db, 'cases');
+  const q = isBootstrappedAdmin
+    ? query(
+        casesRef,
+        orderBy('updatedAt', 'desc'),
+        orderBy(documentId(), 'desc'),
+        startAfter(cursorDoc),
+        limit(pageSize + 1)
+      )
+    : query(
+        casesRef,
+        where('authorizedUids', 'array-contains', uid),
+        orderBy('updatedAt', 'desc'),
+        orderBy(documentId(), 'desc'),
+        startAfter(cursorDoc),
+        limit(pageSize + 1)
+      );
+
+  try {
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+    return {
+      cases: pageDocs.map((d) => mapDocToVictimCase(d, uid)),
+      meta: { lastDoc, hasMore },
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'cases');
+  }
+}
+
 export function subscribeToAuditLogs(
   uid: string,
   isBootstrappedAdmin: boolean,
-  onData: (logs: AuditLogEntry[]) => void,
-  onError?: (err: Error) => void
+  onData: (logs: AuditLogEntry[], meta: PageMeta) => void,
+  onError?: (err: Error) => void,
+  pageSize = AUDIT_LOGS_PAGE_SIZE
 ): Unsubscribe {
   const logsRef = collection(db, 'auditLogs');
   const q = isBootstrappedAdmin
-    ? query(logsRef, orderBy('timestamp', 'desc'))
-    : query(logsRef, where('visibleToUids', 'array-contains', uid));
+    ? query(
+        logsRef,
+        orderBy('timestamp', 'desc'),
+        orderBy(documentId(), 'desc'),
+        limit(pageSize + 1)
+      )
+    : query(
+        logsRef,
+        where('visibleToUids', 'array-contains', uid),
+        orderBy('timestamp', 'desc'),
+        orderBy(documentId(), 'desc'),
+        limit(pageSize + 1)
+      );
 
   return onSnapshot(
     q,
     (snapshot) => {
-      const next: AuditLogEntry[] = snapshot.docs
-        .map((d) => {
-          const data = d.data();
-          return {
-            id: d.id,
-            timestampIso: toIsoString(data.timestamp),
-            actorId: String(data.actorId || ''),
-            actorName: String(data.actorName || ''),
-            actorRole: normalizeLegacyRole(data.actorRole),
-            action: String(data.action || ''),
-            entityType: (data.entityType as AuditLogEntry['entityType']) || 'victim_case',
-            entityId: String(data.entityId || ''),
-            summary: String(data.summary || ''),
-            offlineOrigin: Boolean(data.offlineOrigin),
-            visibleToUids: toStringArray(data.visibleToUids),
-          };
-        })
-        .sort((a, b) => b.timestampIso.localeCompare(a.timestampIso));
-      onData(next);
+      const hasMore = snapshot.docs.length > pageSize;
+      const pageDocs = hasMore ? snapshot.docs.slice(0, pageSize) : snapshot.docs;
+      const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+      const next = pageDocs.map(mapDocToAuditLog);
+      onData(next, { lastDoc, hasMore });
     },
     (error) => {
       emitListenerError(error, OperationType.LIST, 'auditLogs', onError);
     }
   );
+}
+
+export async function fetchMoreAuditLogsPage(
+  uid: string,
+  isBootstrappedAdmin: boolean,
+  cursorDoc: QueryDocumentSnapshot<DocumentData>,
+  pageSize = AUDIT_LOGS_PAGE_SIZE
+): Promise<{ logs: AuditLogEntry[]; meta: PageMeta }> {
+  const logsRef = collection(db, 'auditLogs');
+  const q = isBootstrappedAdmin
+    ? query(
+        logsRef,
+        orderBy('timestamp', 'desc'),
+        orderBy(documentId(), 'desc'),
+        startAfter(cursorDoc),
+        limit(pageSize + 1)
+      )
+    : query(
+        logsRef,
+        where('visibleToUids', 'array-contains', uid),
+        orderBy('timestamp', 'desc'),
+        orderBy(documentId(), 'desc'),
+        startAfter(cursorDoc),
+        limit(pageSize + 1)
+      );
+
+  try {
+    const snap = await getDocs(q);
+    const hasMore = snap.docs.length > pageSize;
+    const pageDocs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
+    const lastDoc = pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null;
+    return {
+      logs: pageDocs.map(mapDocToAuditLog),
+      meta: { lastDoc, hasMore },
+    };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.LIST, 'auditLogs');
+  }
 }
 
 export function subscribeToStaffUsers(
@@ -575,8 +792,13 @@ export function subscribeToStaffUsers(
 ): Unsubscribe {
   const usersRef = collection(db, 'staffUsers');
   const q = isBootstrappedAdmin
-    ? query(usersRef)
-    : query(usersRef, where('uid', '==', uid));
+    ? query(
+        usersRef,
+        orderBy('staffCode', 'asc'),
+        orderBy(documentId(), 'asc'),
+        limit(STAFF_PAGE_SIZE)
+      )
+    : query(usersRef, where('uid', '==', uid), limit(1));
 
   return onSnapshot(
     q,
@@ -600,8 +822,19 @@ export function subscribeToStaffInvites(
 ): Unsubscribe {
   const invitesRef = collection(db, 'staffInvites');
   const q = isBootstrappedAdmin
-    ? query(invitesRef)
-    : query(invitesRef, where('visibleToUids', 'array-contains', uid));
+    ? query(
+        invitesRef,
+        orderBy('staffCode', 'asc'),
+        orderBy(documentId(), 'asc'),
+        limit(STAFF_PAGE_SIZE)
+      )
+    : query(
+        invitesRef,
+        where('visibleToUids', 'array-contains', uid),
+        orderBy('staffCode', 'asc'),
+        orderBy(documentId(), 'asc'),
+        limit(STAFF_PAGE_SIZE)
+      );
 
   return onSnapshot(
     q,
@@ -657,8 +890,19 @@ export function subscribeToCaseSubcollections(
   const makeQuery = (sub: string) => {
     const ref = collection(db, 'cases', caseId, sub);
     return isBootstrappedAdmin
-      ? query(ref)
-      : query(ref, where('authorizedUids', 'array-contains', uid));
+      ? query(
+          ref,
+          orderBy('createdAt', 'desc'),
+          orderBy(documentId(), 'desc'),
+          limit(CASE_SUBCOLLECTION_PAGE_SIZE)
+        )
+      : query(
+          ref,
+          where('authorizedUids', 'array-contains', uid),
+          orderBy('createdAt', 'desc'),
+          orderBy(documentId(), 'desc'),
+          limit(CASE_SUBCOLLECTION_PAGE_SIZE)
+        );
   };
 
   const unsubs: Unsubscribe[] = [
@@ -827,7 +1071,8 @@ export function subscribeToCaseSubcollections(
 export async function writeVictimCaseToFirestore(
   vc: VictimCase,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const id = sanitizeId(vc.id);
   const path = `cases/${id}`;
@@ -835,32 +1080,44 @@ export async function writeVictimCaseToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', id), {
+    id,
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    caseNumber: clamp(vc.caseNumber, 40),
+    pseudonymCode: clamp(vc.pseudonymCode, 40),
+    fullName: clamp(vc.fullName, 140),
+    fullNameNe: clamp(vc.fullNameNe, 140),
+    citizenshipRefMasked: clamp(vc.citizenshipRefMasked, 64),
+    phoneMasked: clamp(vc.phoneMasked, 32),
+    district: clamp(vc.district, 64),
+    municipality: clamp(vc.municipality, 100),
+    wardNo: clamp(vc.wardNo, 12),
+    age: Math.max(18, Math.min(120, Math.round(vc.age))),
+    gender: vc.gender,
+    registeredDateAd: vc.registeredDateAd,
+    stage: vc.stage,
+    riskLevel: vc.riskLevel,
+    primaryIssueSummary: clamp(vc.primaryIssueSummary, 1000),
+    primaryIssueSummaryNe: clamp(vc.primaryIssueSummaryNe, 1000),
+    assignedOfficerId: sanitizeId(vc.assignedOfficerId || ownerUid),
+    assignedOfficerName: clamp(vc.assignedOfficerName, 120),
+    lenderCount: 0,
+    totalPrincipalNpr: 0,
+    totalClaimedNpr: 0,
+    totalRepaidNpr: 0,
+    totalCollateralValueNpr: 0,
+    seizedCollateralCount: 0,
+    deedTransferredCount: 0,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    await setDoc(doc(db, 'cases', id), {
-      id,
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      caseNumber: clamp(vc.caseNumber, 40),
-      pseudonymCode: clamp(vc.pseudonymCode, 40),
-      fullName: clamp(vc.fullName, 140),
-      fullNameNe: clamp(vc.fullNameNe, 140),
-      citizenshipRefMasked: clamp(vc.citizenshipRefMasked, 64),
-      phoneMasked: clamp(vc.phoneMasked, 32),
-      district: clamp(vc.district, 64),
-      municipality: clamp(vc.municipality, 100),
-      wardNo: clamp(vc.wardNo, 12),
-      age: Math.max(18, Math.min(120, Math.round(vc.age))),
-      gender: vc.gender,
-      registeredDateAd: vc.registeredDateAd,
-      stage: vc.stage,
-      riskLevel: vc.riskLevel,
-      primaryIssueSummary: clamp(vc.primaryIssueSummary, 1000),
-      primaryIssueSummaryNe: clamp(vc.primaryIssueSummaryNe, 1000),
-      assignedOfficerId: sanitizeId(vc.assignedOfficerId || ownerUid),
-      assignedOfficerName: clamp(vc.assignedOfficerName, 120),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -868,15 +1125,22 @@ export async function writeVictimCaseToFirestore(
 
 export async function updateVictimStageInFirestore(
   caseId: string,
-  stage: CaseStage
+  stage: CaseStage,
+  auditEntry?: AuditLogEntry,
+  actorUid?: string
 ): Promise<void> {
   const id = sanitizeId(caseId);
   const path = `cases/${id}`;
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'cases', id), {
+    stage,
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry && actorUid) {
+    addAuditLogToBatch(batch, auditEntry, actorUid);
+  }
   try {
-    await updateDoc(doc(db, 'cases', id), {
-      stage,
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -885,7 +1149,8 @@ export async function updateVictimStageInFirestore(
 export async function writeLenderToFirestore(
   lnd: LenderRecord,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const caseId = sanitizeId(lnd.caseId);
   const id = sanitizeId(lnd.id);
@@ -894,21 +1159,30 @@ export async function writeLenderToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', caseId, 'lenders', id), {
+    id,
+    caseId,
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    lenderName: clamp(lnd.lenderName, 140),
+    lenderNameNe: clamp(lnd.lenderNameNe, 140),
+    lenderType: lnd.lenderType,
+    district: clamp(lnd.district, 64),
+    contactMasked: clamp(lnd.contactMasked, 40),
+    coercedInstrument: lnd.coercedInstrument,
+    notes: clamp(lnd.notes, 600),
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', caseId), {
+    lenderCount: increment(1),
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    await setDoc(doc(db, 'cases', caseId, 'lenders', id), {
-      id,
-      caseId,
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      lenderName: clamp(lnd.lenderName, 140),
-      lenderNameNe: clamp(lnd.lenderNameNe, 140),
-      lenderType: lnd.lenderType,
-      district: clamp(lnd.district, 64),
-      contactMasked: clamp(lnd.contactMasked, 40),
-      coercedInstrument: lnd.coercedInstrument,
-      notes: clamp(lnd.notes, 600),
-      createdAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -917,7 +1191,8 @@ export async function writeLenderToFirestore(
 export async function writeTransactionToFirestore(
   tx: LoanTransaction,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const caseId = sanitizeId(tx.caseId);
   const id = sanitizeId(tx.id);
@@ -926,24 +1201,44 @@ export async function writeTransactionToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const delta = computeTransactionSummaryDelta(tx);
+  const caseUpdate: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (delta.principalDelta > 0) {
+    caseUpdate.totalPrincipalNpr = increment(delta.principalDelta);
+  }
+  if (delta.claimedDelta > 0) {
+    caseUpdate.totalClaimedNpr = increment(delta.claimedDelta);
+  }
+  if (delta.repaidDelta > 0) {
+    caseUpdate.totalRepaidNpr = increment(delta.repaidDelta);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', caseId, 'transactions', id), {
+    id,
+    caseId,
+    lenderId: sanitizeId(tx.lenderId),
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    transactionType: tx.transactionType,
+    principalNpr: Math.max(0, Number(tx.principalNpr)),
+    claimedAmountNpr: Math.max(0, Number(tx.claimedAmountNpr)),
+    claimedAnnualRatePct: Math.max(0, Math.min(500, Number(tx.claimedAnnualRatePct))),
+    statutoryAnnualRatePct: Math.max(0, Math.min(25, Number(tx.statutoryAnnualRatePct))),
+    paidAmountNpr: Math.max(0, Number(tx.paidAmountNpr)),
+    transactionDateAd: tx.transactionDateAd,
+    receiptRef: clamp(tx.receiptRef, 64),
+    notes: clamp(tx.notes, 600),
+    createdAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', caseId), caseUpdate);
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    await setDoc(doc(db, 'cases', caseId, 'transactions', id), {
-      id,
-      caseId,
-      lenderId: sanitizeId(tx.lenderId),
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      transactionType: tx.transactionType,
-      principalNpr: Math.max(0, Number(tx.principalNpr)),
-      claimedAmountNpr: Math.max(0, Number(tx.claimedAmountNpr)),
-      claimedAnnualRatePct: Math.max(0, Math.min(500, Number(tx.claimedAnnualRatePct))),
-      statutoryAnnualRatePct: Math.max(0, Math.min(25, Number(tx.statutoryAnnualRatePct))),
-      paidAmountNpr: Math.max(0, Number(tx.paidAmountNpr)),
-      transactionDateAd: tx.transactionDateAd,
-      receiptRef: clamp(tx.receiptRef, 64),
-      notes: clamp(tx.notes, 600),
-      createdAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -952,7 +1247,8 @@ export async function writeTransactionToFirestore(
 export async function writeCollateralToFirestore(
   col: CollateralRecord,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const caseId = sanitizeId(col.caseId);
   const id = sanitizeId(col.id);
@@ -961,25 +1257,45 @@ export async function writeCollateralToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const value = Math.max(0, Number(col.estimatedValueNpr));
+  const caseUpdate: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+  if (value > 0) {
+    caseUpdate.totalCollateralValueNpr = increment(value);
+  }
+  if (col.encumbranceStatus === 'seized_by_lender') {
+    caseUpdate.seizedCollateralCount = increment(1);
+  }
+  if (col.deedTransferred) {
+    caseUpdate.deedTransferredCount = increment(1);
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', caseId, 'collaterals', id), {
+    id,
+    caseId,
+    lenderId: sanitizeId(col.lenderId || 'unassigned'),
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    assetType: col.assetType,
+    provinceDistrict: clamp(col.provinceDistrict, 100),
+    parcelKittaNo: clamp(col.parcelKittaNo, 64),
+    areaDisplay: clamp(col.areaDisplay, 40),
+    areaUnit: col.areaUnit,
+    estimatedValueNpr: value,
+    encumbranceStatus: col.encumbranceStatus,
+    deedTransferred: Boolean(col.deedTransferred),
+    notes: clamp(col.notes, 600),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', caseId), caseUpdate);
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    await setDoc(doc(db, 'cases', caseId, 'collaterals', id), {
-      id,
-      caseId,
-      lenderId: sanitizeId(col.lenderId || 'unassigned'),
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      assetType: col.assetType,
-      provinceDistrict: clamp(col.provinceDistrict, 100),
-      parcelKittaNo: clamp(col.parcelKittaNo, 64),
-      areaDisplay: clamp(col.areaDisplay, 40),
-      areaUnit: col.areaUnit,
-      estimatedValueNpr: Math.max(0, Number(col.estimatedValueNpr)),
-      encumbranceStatus: col.encumbranceStatus,
-      deedTransferred: Boolean(col.deedTransferred),
-      notes: clamp(col.notes, 600),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -989,17 +1305,56 @@ export async function updateCollateralStatusInFirestore(
   caseId: string,
   colId: string,
   encumbranceStatus: EncumbranceStatus,
-  deedTransferred: boolean
+  deedTransferred: boolean,
+  options?: {
+    prevStatus?: EncumbranceStatus;
+    prevDeedTransferred?: boolean;
+    currentSeizedCount?: number;
+    currentDeedCount?: number;
+    auditEntry?: AuditLogEntry;
+    actorUid?: string;
+  }
 ): Promise<void> {
   const cid = sanitizeId(caseId);
   const id = sanitizeId(colId);
   const path = `cases/${cid}/collaterals/${id}`;
+
+  const caseUpdate: Record<string, unknown> = {
+    updatedAt: serverTimestamp(),
+  };
+
+  if (options?.prevStatus !== undefined) {
+    const wasSeized = options.prevStatus === 'seized_by_lender';
+    const isSeized = encumbranceStatus === 'seized_by_lender';
+    if (!wasSeized && isSeized) {
+      caseUpdate.seizedCollateralCount = increment(1);
+    } else if (wasSeized && !isSeized && (options.currentSeizedCount ?? 0) > 0) {
+      caseUpdate.seizedCollateralCount = increment(-1);
+    }
+  }
+
+  if (options?.prevDeedTransferred !== undefined) {
+    const wasDeed = Boolean(options.prevDeedTransferred);
+    const isDeed = Boolean(deedTransferred);
+    if (!wasDeed && isDeed) {
+      caseUpdate.deedTransferredCount = increment(1);
+    } else if (wasDeed && !isDeed && (options.currentDeedCount ?? 0) > 0) {
+      caseUpdate.deedTransferredCount = increment(-1);
+    }
+  }
+
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'cases', cid, 'collaterals', id), {
+    encumbranceStatus,
+    deedTransferred,
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', cid), caseUpdate);
+  if (options?.auditEntry && options.actorUid) {
+    addAuditLogToBatch(batch, options.auditEntry, options.actorUid);
+  }
   try {
-    await updateDoc(doc(db, 'cases', cid, 'collaterals', id), {
-      encumbranceStatus,
-      deedTransferred,
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1008,7 +1363,8 @@ export async function updateCollateralStatusInFirestore(
 export async function writeDocumentMetaToFirestore(
   docItem: CaseDocument,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const caseId = sanitizeId(docItem.caseId);
   const id = sanitizeId(docItem.id);
@@ -1017,23 +1373,31 @@ export async function writeDocumentMetaToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', caseId, 'documents', id), {
+    id,
+    caseId,
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    title: clamp(docItem.title, 140),
+    category: docItem.category,
+    fileName: clamp(docItem.fileName, 180),
+    mimeType: docItem.mimeType,
+    sizeBytes: Math.max(0, Math.min(10485760, Math.round(docItem.sizeBytes))),
+    uploadedDateAd: docItem.uploadedDateAd,
+    uploadedBy: clamp(docItem.uploadedBy, 120),
+    verified: Boolean(docItem.verified),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', caseId), {
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    await setDoc(doc(db, 'cases', caseId, 'documents', id), {
-      id,
-      caseId,
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      title: clamp(docItem.title, 140),
-      category: docItem.category,
-      fileName: clamp(docItem.fileName, 180),
-      mimeType: docItem.mimeType,
-      sizeBytes: Math.max(0, Math.min(10485760, Math.round(docItem.sizeBytes))),
-      uploadedDateAd: docItem.uploadedDateAd,
-      uploadedBy: clamp(docItem.uploadedBy, 120),
-      verified: Boolean(docItem.verified),
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1042,16 +1406,26 @@ export async function writeDocumentMetaToFirestore(
 export async function updateDocumentVerifyInFirestore(
   caseId: string,
   docId: string,
-  verified: boolean
+  verified: boolean,
+  auditEntry?: AuditLogEntry,
+  actorUid?: string
 ): Promise<void> {
   const cid = sanitizeId(caseId);
   const id = sanitizeId(docId);
   const path = `cases/${cid}/documents/${id}`;
+  const batch = writeBatch(db);
+  batch.update(doc(db, 'cases', cid, 'documents', id), {
+    verified,
+    updatedAt: serverTimestamp(),
+  });
+  batch.update(doc(db, 'cases', cid), {
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry && actorUid) {
+    addAuditLogToBatch(batch, auditEntry, actorUid);
+  }
   try {
-    await updateDoc(doc(db, 'cases', cid, 'documents', id), {
-      verified,
-      updatedAt: serverTimestamp(),
-    });
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.UPDATE, path);
   }
@@ -1060,7 +1434,8 @@ export async function updateDocumentVerifyInFirestore(
 export async function writeInvestigationToFirestore(
   inv: InvestigationNote,
   ownerUid: string,
-  authorizedUids?: string[]
+  authorizedUids?: string[],
+  auditEntry?: AuditLogEntry
 ): Promise<void> {
   const caseId = sanitizeId(inv.caseId);
   const id = sanitizeId(inv.id);
@@ -1069,24 +1444,33 @@ export async function writeInvestigationToFirestore(
     authorizedUids && authorizedUids.length > 0
       ? Array.from(new Set([ownerUid, ...authorizedUids])).slice(0, 20)
       : [ownerUid];
+  const payload: Record<string, unknown> = {
+    id,
+    caseId,
+    ownerId: ownerUid,
+    authorizedUids: uids,
+    milestoneStage: inv.milestoneStage,
+    actionTitle: clamp(inv.actionTitle, 160),
+    actionTitleNe: clamp(inv.actionTitleNe, 160),
+    details: clamp(inv.details, 1000),
+    officerName: clamp(inv.officerName, 120),
+    entryDateAd: inv.entryDateAd,
+    createdAt: serverTimestamp(),
+  };
+  if (inv.nextHearingDateAd && /^\d{4}-\d{2}-\d{2}$/.test(inv.nextHearingDateAd)) {
+    payload.nextHearingDateAd = inv.nextHearingDateAd;
+  }
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'cases', caseId, 'investigations', id), payload);
+  batch.update(doc(db, 'cases', caseId), {
+    updatedAt: serverTimestamp(),
+  });
+  if (auditEntry) {
+    addAuditLogToBatch(batch, auditEntry, ownerUid);
+  }
   try {
-    const payload: Record<string, unknown> = {
-      id,
-      caseId,
-      ownerId: ownerUid,
-      authorizedUids: uids,
-      milestoneStage: inv.milestoneStage,
-      actionTitle: clamp(inv.actionTitle, 160),
-      actionTitleNe: clamp(inv.actionTitleNe, 160),
-      details: clamp(inv.details, 1000),
-      officerName: clamp(inv.officerName, 120),
-      entryDateAd: inv.entryDateAd,
-      createdAt: serverTimestamp(),
-    };
-    if (inv.nextHearingDateAd && /^\d{4}-\d{2}-\d{2}$/.test(inv.nextHearingDateAd)) {
-      payload.nextHearingDateAd = inv.nextHearingDateAd;
-    }
-    await setDoc(doc(db, 'cases', caseId, 'investigations', id), payload);
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.CREATE, path);
   }
@@ -1123,14 +1507,17 @@ export async function writeAuditLogToFirestore(
 
 export async function createOrUpdateStaffInviteInFirestore(params: {
   invite: StaffInvite;
+  auditEntry?: AuditLogEntry;
+  actorUid?: string;
 }): Promise<void> {
-  const { invite } = params;
+  const { invite, auditEntry, actorUid } = params;
   const id = sanitizeId(invite.id);
   const path = `staffInvites/${id}`;
   try {
     const existingSnap = await getDoc(doc(db, 'staffInvites', id));
+    const batch = writeBatch(db);
     if (existingSnap.exists()) {
-      await updateDoc(doc(db, 'staffInvites', id), {
+      batch.update(doc(db, 'staffInvites', id), {
         staffCode: sanitizeId(invite.staffCode),
         email: clamp(invite.email.toLowerCase(), 180),
         name: clamp(invite.name, 120),
@@ -1146,7 +1533,7 @@ export async function createOrUpdateStaffInviteInFirestore(params: {
         updatedAt: serverTimestamp(),
       });
     } else {
-      await setDoc(doc(db, 'staffInvites', id), {
+      batch.set(doc(db, 'staffInvites', id), {
         id,
         staffCode: sanitizeId(invite.staffCode),
         email: clamp(invite.email.toLowerCase(), 180),
@@ -1165,6 +1552,10 @@ export async function createOrUpdateStaffInviteInFirestore(params: {
         updatedAt: serverTimestamp(),
       });
     }
+    if (auditEntry && actorUid) {
+      addAuditLogToBatch(batch, auditEntry, actorUid);
+    }
+    await batch.commit();
   } catch (error) {
     handleFirestoreError(error, OperationType.WRITE, path);
   }
@@ -1192,6 +1583,8 @@ export async function updateStaffAccountInFirestore(params: {
   inviteId?: string;
   linkedUid?: string;
   visibleToUids: string[];
+  auditEntry?: AuditLogEntry;
+  actorUid?: string;
 }): Promise<void> {
   const {
     staffCode,
@@ -1206,50 +1599,63 @@ export async function updateStaffAccountInFirestore(params: {
     inviteId,
     linkedUid,
     visibleToUids,
+    auditEntry,
+    actorUid,
   } = params;
+
+  const batch = writeBatch(db);
+  let hasWrites = false;
 
   if (linkedUid && !linkedUid.startsWith('pending-')) {
     const uid = sanitizeId(linkedUid);
-    const staffPath = `staffUsers/${uid}`;
-    try {
-      await updateDoc(doc(db, 'staffUsers', uid), {
-        staffCode: sanitizeId(staffCode),
-        name: clamp(name, 120),
-        nameNe: clamp(nameNe || name, 120),
-        role,
-        districtAccessMode,
-        allowedDistricts: allowedDistricts.slice(0, 30),
-        allowedCaseIds: allowedCaseIds.slice(0, 50),
-        permissions,
-        active,
-        inviteId: inviteId ?? '',
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, staffPath);
-    }
+    batch.update(doc(db, 'staffUsers', uid), {
+      staffCode: sanitizeId(staffCode),
+      name: clamp(name, 120),
+      nameNe: clamp(nameNe || name, 120),
+      role,
+      districtAccessMode,
+      allowedDistricts: allowedDistricts.slice(0, 30),
+      allowedCaseIds: allowedCaseIds.slice(0, 50),
+      permissions,
+      active,
+      inviteId: inviteId ?? '',
+      updatedAt: serverTimestamp(),
+    });
+    hasWrites = true;
   }
 
   if (inviteId) {
     const cleanInviteId = sanitizeId(inviteId);
-    const invPath = `staffInvites/${cleanInviteId}`;
-    try {
-      await updateDoc(doc(db, 'staffInvites', cleanInviteId), {
-        staffCode: sanitizeId(staffCode),
-        name: clamp(name, 120),
-        nameNe: clamp(nameNe || name, 120),
-        role,
-        districtAccessMode,
-        allowedDistricts: allowedDistricts.slice(0, 30),
-        allowedCaseIds: allowedCaseIds.slice(0, 50),
-        permissions,
-        active,
-        visibleToUids: visibleToUids.slice(0, 20),
-        updatedAt: serverTimestamp(),
-      });
-    } catch (error) {
-      handleFirestoreError(error, OperationType.UPDATE, invPath);
-    }
+    batch.update(doc(db, 'staffInvites', cleanInviteId), {
+      staffCode: sanitizeId(staffCode),
+      name: clamp(name, 120),
+      nameNe: clamp(nameNe || name, 120),
+      role,
+      districtAccessMode,
+      allowedDistricts: allowedDistricts.slice(0, 30),
+      allowedCaseIds: allowedCaseIds.slice(0, 50),
+      permissions,
+      active,
+      visibleToUids: visibleToUids.slice(0, 20),
+      updatedAt: serverTimestamp(),
+    });
+    hasWrites = true;
+  }
+
+  if (auditEntry && actorUid) {
+    addAuditLogToBatch(batch, auditEntry, actorUid);
+    hasWrites = true;
+  }
+
+  if (!hasWrites) return;
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.UPDATE,
+      linkedUid ? `staffUsers/${sanitizeId(linkedUid)}` : `staffInvites/${sanitizeId(inviteId || 'unknown')}`
+    );
   }
 }
 
@@ -1268,6 +1674,17 @@ export async function syncAuthorizedUidsAcrossCasesInFirestore(params: {
     'investigations',
   ] as const;
 
+  let batch = writeBatch(db);
+  let opCount = 0;
+
+  const flushIfFull = async () => {
+    if (opCount >= BATCH_CHUNK_LIMIT) {
+      await batch.commit();
+      batch = writeBatch(db);
+      opCount = 0;
+    }
+  };
+
   for (const vc of cases) {
     const nextAuthorized = computeAuthorizedUidsForCase(
       vc,
@@ -1279,15 +1696,18 @@ export async function syncAuthorizedUidsAcrossCasesInFirestore(params: {
 
     if (prevSorted !== nextSorted) {
       try {
-        await updateDoc(doc(db, 'cases', vc.id), {
+        batch.update(doc(db, 'cases', vc.id), {
           authorizedUids: nextAuthorized,
           updatedAt: serverTimestamp(),
         });
+        opCount += 1;
+        await flushIfFull();
 
-        // Subcollections can also be synced by super_admin (rules allow super_admin on subcollection updates)
         if (isSuperAdminActor) {
           for (const sub of subcollections) {
-            const subSnap = await getDocs(collection(db, 'cases', vc.id, sub));
+            const subSnap = await getDocs(
+              query(collection(db, 'cases', vc.id, sub), limit(200))
+            );
             for (const subDoc of subSnap.docs) {
               const payload: Record<string, unknown> = {
                 authorizedUids: nextAuthorized,
@@ -1295,13 +1715,23 @@ export async function syncAuthorizedUidsAcrossCasesInFirestore(params: {
               if (sub === 'collaterals' || sub === 'documents') {
                 payload.updatedAt = serverTimestamp();
               }
-              await updateDoc(subDoc.ref, payload);
+              batch.update(subDoc.ref, payload);
+              opCount += 1;
+              await flushIfFull();
             }
           }
         }
       } catch (error) {
         handleFirestoreError(error, OperationType.UPDATE, `cases/${vc.id}`);
       }
+    }
+  }
+
+  if (opCount > 0) {
+    try {
+      await batch.commit();
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, 'cases');
     }
   }
 }
