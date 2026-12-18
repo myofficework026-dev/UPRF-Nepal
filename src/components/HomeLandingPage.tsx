@@ -142,8 +142,6 @@ const ROUTABLE_SECTIONS = [
   'public-pages',
 ] as const;
 
-type RoutableSection = (typeof ROUTABLE_SECTIONS)[number];
-
 interface ParsedHash {
   page: string;
   postId: string | null;
@@ -219,10 +217,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     useState<ActivityCategory>('all');
 
   const [currentPublicPage, setCurrentPublicPage] = useState<string>(() => {
+    if (typeof window === 'undefined') return 'home';
     const parsed = parsePublicHash(window.location.hash);
     return parsed.page;
   });
   const [readingPostId, setReadingPostId] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
     const parsed = parsePublicHash(window.location.hash);
     return parsed.postId;
   });

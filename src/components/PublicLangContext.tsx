@@ -30,6 +30,7 @@ export const PublicLangProvider: React.FC<{
   children: React.ReactNode;
 }> = ({ children }) => {
   const [lang, setLangState] = useState<PublicLang>(() => {
+    if (typeof window === 'undefined') return 'ne';
     try {
       const saved = window.localStorage.getItem(STORAGE_KEY);
       return saved === 'en' || saved === 'ne' ? saved : 'ne';
@@ -40,6 +41,7 @@ export const PublicLangProvider: React.FC<{
 
   const setLang = (next: PublicLang) => {
     setLangState(next);
+    if (typeof window === 'undefined') return;
     try {
       window.localStorage.setItem(STORAGE_KEY, next);
     } catch {

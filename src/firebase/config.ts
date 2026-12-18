@@ -1,10 +1,56 @@
-import { initializeApp } from 'firebase/app';
+import { getApp, getApps, initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { doc, getDocFromServer, getFirestore } from 'firebase/firestore';
-import firebaseConfig from '../../firebase-applet-config.json';
+import firebaseAppletConfig from '../../firebase-applet-config.json';
 
-const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+const viteEnv =
+  typeof import.meta !== 'undefined' && import.meta.env
+    ? import.meta.env
+    : ({} as Record<string, string | undefined>);
+
+const resolvedConfig = {
+  apiKey: String(viteEnv.VITE_FIREBASE_API_KEY || firebaseAppletConfig.apiKey || '').trim(),
+  authDomain: String(
+    viteEnv.VITE_FIREBASE_AUTH_DOMAIN || firebaseAppletConfig.authDomain || ''
+  ).trim(),
+  projectId: String(
+    viteEnv.VITE_FIREBASE_PROJECT_ID || firebaseAppletConfig.projectId || ''
+  ).trim(),
+  storageBucket: String(
+    viteEnv.VITE_FIREBASE_STORAGE_BUCKET || firebaseAppletConfig.storageBucket || ''
+  ).trim(),
+  messagingSenderId: String(
+    viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID ||
+      firebaseAppletConfig.messagingSenderId ||
+      ''
+  ).trim(),
+  appId: String(viteEnv.VITE_FIREBASE_APP_ID || firebaseAppletConfig.appId || '').trim(),
+  measurementId: String(
+    viteEnv.VITE_FIREBASE_MEASUREMENT_ID || firebaseAppletConfig.measurementId || ''
+  ).trim(),
+  firestoreDatabaseId: String(
+    viteEnv.VITE_FIREBASE_DATABASE_ID ||
+      firebaseAppletConfig.firestoreDatabaseId ||
+      '(default)'
+  ).trim(),
+};
+
+export const isFirebaseConfigured = Boolean(
+  resolvedConfig.apiKey && resolvedConfig.projectId && resolvedConfig.appId
+);
+
+if (!isFirebaseConfigured && typeof console !== 'undefined') {
+  console.warn(
+    'Firebase configuration is incomplete. Set VITE_FIREBASE_* environment variables or update firebase-applet-config.json.'
+  );
+}
+
+const app = getApps().length > 0 ? getApp() : initializeApp(resolvedConfig);
+export const db =
+  resolvedConfig.firestoreDatabaseId &&
+  resolvedConfig.firestoreDatabaseId !== '(default)'
+    ? getFirestore(app, resolvedConfig.firestoreDatabaseId)
+    : getFirestore(app);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: 'select_account' });
@@ -222,6 +268,9 @@ export function formatFirestoreFriendlyError(
 }
 
 export async function testConnection(): Promise<boolean> {
+  if (!isFirebaseConfigured || typeof window === 'undefined') {
+    return false;
+  }
   try {
     await getDocFromServer(doc(db, 'test', 'connection'));
     return true;
@@ -236,4 +285,6 @@ export async function testConnection(): Promise<boolean> {
   }
 }
 
-void testConnection();
+if (typeof window !== 'undefined' && isFirebaseConfigured) {
+  void testConnection();
+}

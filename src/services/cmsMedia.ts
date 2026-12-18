@@ -39,15 +39,15 @@ export interface BuiltinCmsAsset {
 export const CMS_MEDIA_PREFIX = 'cms-media://';
 
 export const BUILTIN_CMS_ASSETS: BuiltinCmsAsset[] = [
-  { label: 'UPRF Official Logo', url: '/images/uprf-logo.png', category: 'Logo' },
+  { label: 'UPRF Official Logo (PNG)', url: '/images/uprf-nepal-logo.png', category: 'Logo' },
+  { label: 'UPRF Official Logo (Photo)', url: '/assets/aistudio/uprf-official-logo.jpg', category: 'Logo' },
   { label: 'Hero Banner Group', url: '/assets/aistudio/_DSC0097_1859ab61.JPG', category: 'Banner' },
   { label: 'About Unity Graphic', url: '/assets/aistudio/Untitled_Design_fcf2a95c.png', category: 'About' },
-  { label: 'Frontline Assembly', url: '/images/hero-rally.jpg', category: 'Hero' },
-  { label: 'Public Movement Gathering', url: '/images/activities-assembly.jpg', category: 'Activities' },
-  { label: 'CPN Maoist Wing', url: '/images/org-cpn-maoist.jpg', category: 'Organization' },
-  { label: 'Janashakti Wing', url: '/images/org-janashakti.jpg', category: 'Organization' },
-  { label: 'Prajatantrik Front', url: '/images/org-prajatantrik.jpg', category: 'Organization' },
-  { label: "People's Force", url: '/images/org-peoples-force.png', category: 'Organization' },
+  { label: 'Public Assembly Feature', url: '/assets/aistudio/image_b6e7944a.png', category: 'Activities' },
+  { label: 'Meter Byaj Anti-Usury Wing', url: '/images/organizations/meterbyaj.jpg', category: 'Organization' },
+  { label: 'Financial Exploitation Wing', url: '/images/organizations/financial-exploitation.jpg', category: 'Organization' },
+  { label: 'Land Rights Front', url: '/images/organizations/land-rights.jpg', category: 'Organization' },
+  { label: "People's Force Nepal", url: '/images/organizations/peoples-force.jpg', category: 'Organization' },
 ];
 
 const mediaCache = new Map<string, string>();

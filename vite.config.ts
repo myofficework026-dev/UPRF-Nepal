@@ -13,15 +13,24 @@ export default defineConfig(() => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'inline',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
+        includeAssets: [
+          'icon.svg',
+          'uprf_logo.svg',
+          'apple-touch-icon.png',
+          'pwa-192x192.png',
+          'pwa-512x512.png',
+          'pwa-maskable-512x512.png',
+        ],
         manifest: {
           id: '/',
-          name: 'UPRF Victim Record Management System',
-          short_name: 'UPRF Cases',
-          description: 'Offline-capable case management system for Meter Byaj (usury) victims in Nepal.',
-          theme_color: '#1e3a5f',
-          background_color: '#f8fafc',
+          name: 'संयुक्त जनअधिकार मोर्चा, नेपाल — UPRF Nepal',
+          short_name: 'UPRF Nepal',
+          description:
+            "United People's Rights Front Nepal (UPRF Nepal) — Official web portal for people's rights, social justice campaigns, news, and leadership.",
+          theme_color: '#b91c1c',
+          background_color: '#ffffff',
           display: 'standalone',
+          lang: 'ne',
           start_url: '/',
           scope: '/',
           icons: [
@@ -52,8 +61,12 @@ export default defineConfig(() => {
           clientsClaim: true,
           navigateFallbackDenylist: [
             /^\/__\/auth/,
+            /^\/cdn-cgi\//,
             /^\/assets\//,
             /^\/src\//,
+            /^\/_redirects$/,
+            /^\/_headers$/,
+            /^\/robots\.txt$/,
             /\.js$/i,
             /\.css$/i,
             /\.webmanifest$/i,
@@ -104,8 +117,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const srcAssets = path.resolve(import.meta.dirname, 'src/assets');
           const distAssets = path.resolve(distDir, 'src/assets');
           if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
@@ -113,9 +126,50 @@ export default defineConfig(() => {
         },
       },
     ],
+    build: {
+      chunkSizeWarningLimit: 550,
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-firebase-firestore',
+                test: /[\\/]node_modules[\\/](@firebase[\\/]firestore|firebase[\\/]firestore)[\\/]/,
+                priority: 35,
+              },
+              {
+                name: 'vendor-firebase-auth',
+                test: /[\\/]node_modules[\\/](@firebase[\\/]auth|firebase[\\/]auth)[\\/]/,
+                priority: 33,
+              },
+              {
+                name: 'vendor-firebase-core',
+                test: /[\\/]node_modules[\\/](@?firebase)[\\/]/,
+                priority: 30,
+              },
+              {
+                name: 'vendor-motion',
+                test: /[\\/]node_modules[\\/](motion|framer-motion)[\\/]/,
+                priority: 25,
+              },
+              {
+                name: 'vendor-react',
+                test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+                priority: 20,
+              },
+              {
+                name: 'vendor-icons',
+                test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+                priority: 15,
+              },
+            ],
+          },
+        },
+      },
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { sanitizeSafeUrl } from '../services/cmsMedia';
 
 /* ============================================================================
  *  EASY-TO-EDIT SOCIAL MEDIA LINKS
@@ -123,9 +124,12 @@ export const SocialFollowBar: React.FC<SocialFollowBarProps> = ({
   variant = 'header',
   lang = 'en',
 }) => {
-  const activeLinks = links.filter(
-    (item) => item.enabled !== false && Boolean(item.url?.trim())
-  );
+  const activeLinks = links
+    .map((item) => ({
+      ...item,
+      safeUrl: sanitizeSafeUrl(item.url, ''),
+    }))
+    .filter((item) => item.enabled !== false && Boolean(item.safeUrl));
   if (activeLinks.length === 0) return null;
 
   const isDrawer = variant === 'drawer';
@@ -154,7 +158,7 @@ export const SocialFollowBar: React.FC<SocialFollowBarProps> = ({
         {activeLinks.map((item) => (
           <a
             key={item.id}
-            href={item.url}
+            href={item.safeUrl}
             target="_blank"
             rel="noopener noreferrer"
             aria-label={`${item.name} — UPRF Nepal`}

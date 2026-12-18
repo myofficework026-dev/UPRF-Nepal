@@ -4,6 +4,9 @@ import type { AppStateSnapshot } from '../types';
 const STORAGE_KEY = 'uprf_vrms_offline_state_v2';
 
 export function loadLocalState(): AppStateSnapshot {
+  if (typeof window === 'undefined') {
+    return structuredClone(SYNTHETIC_INITIAL_STATE);
+  }
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) {
@@ -38,6 +41,7 @@ export function loadLocalState(): AppStateSnapshot {
 }
 
 export function saveLocalState(state: AppStateSnapshot): void {
+  if (typeof window === 'undefined') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {

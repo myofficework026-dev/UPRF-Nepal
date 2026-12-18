@@ -1,5 +1,4 @@
 import type { AppStateSnapshot } from '../types';
-import { ROLE_PRESETS } from '../utils/rbac';
 
 /**
  * Deterministic synthetic sample data for interface verification.

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -38,13 +38,24 @@ import {
   verifyStaffAccessCodeInFirestore,
 } from './services/firestoreSync';
 import { PWAInstallButton } from './components/PWAInstallButton';
-import { WebsiteCmsView, type CmsTabId } from './components/WebsiteCmsView';
+import type { CmsTabId } from './components/WebsiteCmsView';
 import { HomeLandingPage } from './components/HomeLandingPage';
-import { StaffLoginView } from './components/StaffLoginView';
 import {
   getOrganizationBySlug,
   type OrganizationSlug,
 } from './data/organizationsContent';
+
+const WebsiteCmsView = lazy(() =>
+  import('./components/WebsiteCmsView').then((mod) => ({
+    default: mod.WebsiteCmsView,
+  }))
+);
+
+const StaffLoginView = lazy(() =>
+  import('./components/StaffLoginView').then((mod) => ({
+    default: mod.StaffLoginView,
+  }))
+);
 
 type AuthStatus =
   | 'signed_out'
@@ -98,11 +109,15 @@ export default function App() {
   }, []);
 
   const [viewMode, setViewMode] = useState<'home' | 'staff_login' | 'portal'>(
-    () => (isCmsLoginHash(window.location.hash) ? 'staff_login' : 'home')
+    () =>
+      typeof window !== 'undefined' && isCmsLoginHash(window.location.hash)
+        ? 'staff_login'
+        : 'home'
   );
 
   const [activeOrgSlug, setActiveOrgSlug] = useState<OrganizationSlug | null>(
     () => {
+      if (typeof window === 'undefined') return null;
       const hash = window.location.hash;
       if (hash.startsWith('#org/')) {
         const org = getOrganizationBySlug(hash.replace('#org/', ''));
@@ -420,26 +435,34 @@ export default function App() {
 
   if (viewMode === 'staff_login' && !isAuthorizedCmsAdmin) {
     return (
-      <StaffLoginView
-        isSignedIn={Boolean(isFirebaseLive)}
-        isAuthorizedCmsAdmin={isAuthorizedCmsAdmin}
-        firebaseUserEmail={firebaseUser?.email ?? null}
-        authStatus={effectiveLoginStatus}
-        authError={authError}
-        isSigningIn={isSigningIn}
-        isEmbeddedFrame={isEmbeddedFrame}
-        popupBlocked={popupBlocked}
-        verifyingCode={verifyingCode}
-        verificationError={verificationError}
-        requestingCode={requestingCode}
-        codeRequestedNotice={codeRequestedNotice}
-        onVerifyAccessCode={(code) => void handleVerifyAccessCode(code)}
-        onRequestAdminCode={() => void handleRequestAdminCode()}
-        onSignInGoogle={() => void handleSignInGoogle()}
-        onSignOut={() => void handleSignOut()}
-        onEnterWebsiteCms={() => setViewMode('portal')}
-        onBackHome={handleBackToPublicHome}
-      />
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-sm font-medium text-slate-600">
+            {lang === 'ne' ? 'सुरक्षित लगइन खुल्दैछ...' : 'Loading secure login...'}
+          </div>
+        }
+      >
+        <StaffLoginView
+          isSignedIn={Boolean(isFirebaseLive)}
+          isAuthorizedCmsAdmin={isAuthorizedCmsAdmin}
+          firebaseUserEmail={firebaseUser?.email ?? null}
+          authStatus={effectiveLoginStatus}
+          authError={authError}
+          isSigningIn={isSigningIn}
+          isEmbeddedFrame={isEmbeddedFrame}
+          popupBlocked={popupBlocked}
+          verifyingCode={verifyingCode}
+          verificationError={verificationError}
+          requestingCode={requestingCode}
+          codeRequestedNotice={codeRequestedNotice}
+          onVerifyAccessCode={(code) => void handleVerifyAccessCode(code)}
+          onRequestAdminCode={() => void handleRequestAdminCode()}
+          onSignInGoogle={() => void handleSignInGoogle()}
+          onSignOut={() => void handleSignOut()}
+          onEnterWebsiteCms={() => setViewMode('portal')}
+          onBackHome={handleBackToPublicHome}
+        />
+      </Suspense>
     );
   }
 
@@ -727,17 +750,25 @@ export default function App() {
       )}
 
       <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
-        <WebsiteCmsView
-          currentUser={liveStaffProfile}
-          isAdmin={isAuthorizedCmsAdmin}
-          adminEmail={firebaseUser?.email ?? null}
-          staffUsers={staffUsers}
-          staffInvites={staffInvites}
-          adminNotifications={adminNotifications}
-          requestedTab={requestedCmsTab}
-          onClearRequestedTab={() => setRequestedCmsTab(null)}
-          onPreviewSite={handleBackToPublicHome}
-        />
+        <Suspense
+          fallback={
+            <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm font-medium text-slate-600">
+              {lang === 'ne' ? 'CMS स्टुडियो लोड हुँदैछ...' : 'Loading CMS Studio...'}
+            </div>
+          }
+        >
+          <WebsiteCmsView
+            currentUser={liveStaffProfile}
+            isAdmin={isAuthorizedCmsAdmin}
+            adminEmail={firebaseUser?.email ?? null}
+            staffUsers={staffUsers}
+            staffInvites={staffInvites}
+            adminNotifications={adminNotifications}
+            requestedTab={requestedCmsTab}
+            onClearRequestedTab={() => setRequestedCmsTab(null)}
+            onPreviewSite={handleBackToPublicHome}
+          />
+        </Suspense>
       </main>
     </div>
   );
