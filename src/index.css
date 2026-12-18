@@ -2963,6 +2963,7 @@
 .uprf-public-site .uprf-publication-card,
 .uprf-public-site .uprf-gallery-card,
 .uprf-public-site .uprf-directory-card,
+.uprf-public-site .uprf-leadership-card,
 .uprf-public-site .uprf-org-card {
   border-radius: var(--uprf-radius, 0.625rem);
 }
@@ -2995,6 +2996,7 @@
 .uprf-public-site[data-card-style='elevated'] .uprf-publication-card,
 .uprf-public-site[data-card-style='elevated'] .uprf-gallery-card,
 .uprf-public-site[data-card-style='elevated'] .uprf-directory-card,
+.uprf-public-site[data-card-style='elevated'] .uprf-leadership-card,
 .uprf-public-site[data-card-style='elevated'] .uprf-principle-card,
 .uprf-public-site[data-card-style='elevated'] .uprf-statement-card {
   border-color: transparent;
@@ -3005,6 +3007,7 @@
 .uprf-public-site[data-card-style='flat'] .uprf-publication-card,
 .uprf-public-site[data-card-style='flat'] .uprf-gallery-card,
 .uprf-public-site[data-card-style='flat'] .uprf-directory-card,
+.uprf-public-site[data-card-style='flat'] .uprf-leadership-card,
 .uprf-public-site[data-card-style='flat'] .uprf-org-card {
   box-shadow: none;
 }
@@ -3054,4 +3057,107 @@
     opacity: 1 !important;
     transform: none !important;
   }
+
+  .uprf-public-site .uprf-leadership-card:hover,
+  .uprf-public-site .uprf-leadership-card:focus-within,
+  .uprf-public-site .uprf-leadership-card:hover .uprf-leadership-photo img,
+  .uprf-public-site .uprf-leadership-card:hover .uprf-leadership-read-arrow {
+    transform: none !important;
+  }
+
+  .uprf-public-site .uprf-leadership-card:hover::after {
+    animation: none !important;
+  }
 }
+
+/* ---- Leadership Section Interactive Card Polish (#leadership) ---------- */
+.uprf-public-site .uprf-leadership-card {
+  position: relative;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 220ms ease;
+  will-change: transform;
+}
+
+.uprf-public-site .uprf-leadership-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 3;
+  background: linear-gradient(
+    90deg,
+    var(--uprf-primary, #b91c1c) 0%,
+    #d4a017 100%
+  );
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.uprf-public-site .uprf-leadership-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(
+    115deg,
+    transparent 25%,
+    rgba(185, 28, 28, 0.04) 46%,
+    rgba(212, 160, 23, 0.065) 53%,
+    transparent 74%
+  );
+  transform: translateX(-125%);
+  pointer-events: none;
+}
+
+.uprf-public-site .uprf-leadership-card:hover,
+.uprf-public-site .uprf-leadership-card:focus-within {
+  transform: translate3d(0, -6px, 0);
+  border-color: rgba(185, 28, 28, 0.32);
+  box-shadow:
+    0 20px 42px -14px rgba(24, 24, 27, 0.14),
+    0 6px 14px -4px rgba(185, 28, 28, 0.09);
+}
+
+.uprf-public-site .uprf-leadership-card:hover::before,
+.uprf-public-site .uprf-leadership-card:focus-within::before {
+  transform: scaleX(1);
+}
+
+.uprf-public-site .uprf-leadership-card:hover::after {
+  animation: uprfLeaderSheen 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.uprf-public-site .uprf-leadership-photo img {
+  transition: transform 460ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.uprf-public-site .uprf-leadership-card:hover .uprf-leadership-photo img,
+.uprf-public-site .uprf-leadership-card:focus-within .uprf-leadership-photo img {
+  transform: scale(1.06);
+}
+
+.uprf-public-site .uprf-leadership-read-arrow {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.uprf-public-site .uprf-leadership-card:hover .uprf-leadership-read-arrow,
+.uprf-public-site .uprf-leadership-card:focus-within .uprf-leadership-read-arrow {
+  transform: translate3d(4px, 0, 0);
+}
+
+@keyframes uprfLeaderSheen {
+  0% {
+    transform: translateX(-125%);
+  }
+  100% {
+    transform: translateX(125%);
+  }
+}
+

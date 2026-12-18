@@ -15,6 +15,7 @@ import {
   FileText,
   Globe,
   Image as ImageIcon,
+  KeyRound,
   Layers,
   MapPin,
   Newspaper,
@@ -22,7 +23,9 @@ import {
   Phone,
   RotateCcw,
   Save,
+  Share2,
   Sparkles,
+  UserCheck,
   Users,
 } from 'lucide-react';
 import { auth, db, formatFirestoreFriendlyError } from '../firebase/config';
@@ -40,7 +43,7 @@ import {
   type PublicPost,
   type PublicSiteContent,
 } from '../services/publicSiteContent';
-import type { StaffUser } from '../types';
+import type { AdminNotification, StaffInvite, StaffUser } from '../types';
 import { CmsImagePicker, MediaLibraryManager } from './cms/CmsImagePicker';
 import { CmsStyleStudio } from './cms/CmsStyleStudio';
 import {
@@ -53,11 +56,19 @@ import {
   ObjectivesVisualEditor,
   OrganizationVisualEditor,
 } from './cms/CmsSectionEditors';
+import { LeadershipEditor } from './cms/LeadershipEditor';
+import { MovementsAndSocialEditor } from './cms/MovementsAndSocialEditor';
+import { CmsStaffAccessPanel } from './cms/CmsStaffAccessPanel';
 
 interface Props {
   currentUser: StaffUser | null;
   isAdmin: boolean;
   adminEmail: string | null;
+  staffUsers?: StaffUser[];
+  staffInvites?: StaffInvite[];
+  adminNotifications?: AdminNotification[];
+  requestedTab?: CmsTabId | null;
+  onClearRequestedTab?: () => void;
   onPreviewSite?: () => void;
 }
 
@@ -70,9 +81,12 @@ type SocialChannelRecord = {
   url: string;
 };
 
-type CmsTabId =
+export type CmsTabId =
   | 'style'
   | 'posts'
+  | 'leaders'
+  | 'movements_social'
+  | 'staff_access'
   | 'organization'
   | 'about'
   | 'objectives'
@@ -94,6 +108,9 @@ const CMS_TABS: {
 }[] = [
   { id: 'style', label: 'रङ, फन्ट र स्टाइल', icon: Palette },
   { id: 'posts', label: 'समाचार / सूचना / कार्यक्रम', icon: Newspaper },
+  { id: 'leaders', label: 'नेतृत्व विवरण (Leaders)', icon: UserCheck },
+  { id: 'movements_social', label: 'पोस्टर स्ट्याक र सामाजिक लिङ्क', icon: Share2 },
+  { id: 'staff_access', label: 'स्टाफ पहुँच र सुरक्षा', icon: KeyRound },
   { id: 'organization', label: 'परिचय, ब्यानर, लोगो र फुटर', icon: Globe },
   { id: 'about', label: 'हाम्रो परिचय', icon: Sparkles },
   { id: 'objectives', label: 'उद्देश्यहरू', icon: Layers },
@@ -140,6 +157,11 @@ export const WebsiteCmsView: React.FC<Props> = ({
   currentUser,
   isAdmin,
   adminEmail,
+  staffUsers = [],
+  staffInvites = [],
+  adminNotifications = [],
+  requestedTab = null,
+  onClearRequestedTab,
   onPreviewSite,
 }) => {
   const [content, setContent] = useState<PublicSiteContent>(
@@ -148,13 +170,25 @@ export const WebsiteCmsView: React.FC<Props> = ({
   const [section, setSection] = useState<CmsTabId>('style');
   const [organizationIndex, setOrganizationIndex] = useState(0);
 
+  useEffect(() => {
+    if (requestedTab) {
+      setSection(requestedTab);
+      onClearRequestedTab?.();
+    }
+  }, [requestedTab, onClearRequestedTab]);
+
+  const unreadSecurityCount = useMemo(
+    () => adminNotifications.filter((n) => !n.read).length,
+    [adminNotifications]
+  );
+
   const [mediaLibrary, setMediaLibrary] = useState<CmsMediaItem[]>([]);
   const [mediaCursor, setMediaCursor] =
     useState<QueryDocumentSnapshot<DocumentData> | null>(null);
   const [hasMoreMedia, setHasMoreMedia] = useState(false);
   const [mediaLoading, setMediaLoading] = useState(false);
 
-  const [jsonTarget, setJsonTarget] = useState<'all' | 'homepage' | 'theme' | 'organizations' | 'posts' | 'ideology'>('all');
+  const [jsonTarget, setJsonTarget] = useState<'all' | 'homepage' | 'theme' | 'organizations' | 'posts' | 'leaders' | 'movementPosters' | 'headerSocialLinks' | 'ideology'>('all');
   const [editorText, setEditorText] = useState('');
   const [editorError, setEditorError] = useState('');
 
@@ -623,6 +657,21 @@ export const WebsiteCmsView: React.FC<Props> = ({
       } else if (jsonTarget === 'posts') {
         if (!Array.isArray(parsed)) throw new Error('समाचार सूची Array हुनुपर्छ।');
         setContent((prev) => ({ ...prev, posts: parsed }));
+      } else if (jsonTarget === 'leaders') {
+        if (!Array.isArray(parsed)) throw new Error('नेतृत्व सूची Array हुनुपर्छ।');
+        setContent((prev) =>
+          normalizePublicSiteContent({ ...prev, leaders: parsed })
+        );
+      } else if (jsonTarget === 'movementPosters') {
+        if (!Array.isArray(parsed)) throw new Error('पोस्टर सूची Array हुनुपर्छ।');
+        setContent((prev) =>
+          normalizePublicSiteContent({ ...prev, movementPosters: parsed })
+        );
+      } else if (jsonTarget === 'headerSocialLinks') {
+        if (!Array.isArray(parsed)) throw new Error('सामाजिक लिङ्क सूची Array हुनुपर्छ।');
+        setContent((prev) =>
+          normalizePublicSiteContent({ ...prev, headerSocialLinks: parsed })
+        );
       } else if (jsonTarget === 'organizations') {
         if (!Array.isArray(parsed) || parsed.length !== 4) {
           throw new Error('संगठन सूचीमा ४ वटा संगठन हुनैपर्छ।');
@@ -847,6 +896,11 @@ export const WebsiteCmsView: React.FC<Props> = ({
             >
               <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{tab.label}</span>
+              {tab.id === 'staff_access' && unreadSecurityCount > 0 && (
+                <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  {unreadSecurityCount}
+                </span>
+              )}
             </button>
           );
         })}
@@ -857,6 +911,48 @@ export const WebsiteCmsView: React.FC<Props> = ({
         <CmsStyleStudio
           theme={content.theme}
           onChange={(theme) => setContent((prev) => ({ ...prev, theme }))}
+        />
+      )}
+
+      {/* TAB: Leadership Directory */}
+      {section === 'leaders' && (
+        <LeadershipEditor
+          leaders={content.leaders}
+          onChange={(leaders) => setContent((prev) => ({ ...prev, leaders }))}
+          creatorUid={creatorUid}
+          mediaLibrary={mediaLibrary}
+          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+          onNotify={showNotice}
+        />
+      )}
+
+      {/* TAB: Hero Poster Stack & Header Social Links */}
+      {section === 'movements_social' && (
+        <MovementsAndSocialEditor
+          posters={content.movementPosters}
+          socialLinks={content.headerSocialLinks}
+          onPostersChange={(movementPosters) =>
+            setContent((prev) => ({ ...prev, movementPosters }))
+          }
+          onSocialLinksChange={(headerSocialLinks) =>
+            setContent((prev) => ({ ...prev, headerSocialLinks }))
+          }
+          creatorUid={creatorUid}
+          mediaLibrary={mediaLibrary}
+          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
+          onNotify={showNotice}
+        />
+      )}
+
+      {/* TAB: CMS Staff Access & 2-Step Security Verification */}
+      {section === 'staff_access' && (
+        <CmsStaffAccessPanel
+          currentUser={currentUser}
+          adminEmail={adminEmail}
+          staffUsers={staffUsers}
+          staffInvites={staffInvites}
+          adminNotifications={adminNotifications}
+          onNotify={showNotice}
         />
       )}
 
@@ -1797,6 +1893,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
               <option value="homepage">गृहपृष्ठ सामग्री (Homepage)</option>
               <option value="organizations">४ संगठन (Organizations)</option>
               <option value="ideology">विचार र घोषणापत्र (Ideology)</option>
+              <option value="leaders">नेतृत्व विवरण (Leaders)</option>
+              <option value="movementPosters">पोस्टर स्ट्याक (Movement Posters)</option>
+              <option value="headerSocialLinks">हेडर सामाजिक लिङ्क (Header Social)</option>
               <option value="posts">समाचार र कार्यक्रम (Posts)</option>
             </select>
           </div>

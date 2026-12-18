@@ -18,11 +18,13 @@ import {
 import { sanitizeSafeUrl } from "../services/cmsMedia";
 import { usePublicLang } from "./PublicLangContext";
 import { BackToTopButton, ScrollProgressBar } from "./ScrollEffects";
+import { SocialFollowBar, type SocialLinkItem } from "./SocialFollowBar";
 
 interface PublicSiteShellProps {
   activeOrgSlug: OrganizationSlug | null;
   homepage?: HomepageContentConfig;
   organizations?: ConstituentOrganization[];
+  headerSocialLinks?: SocialLinkItem[];
   theme?: SiteThemeConfig;
   onNavigateHomeSection: (sectionId?: string) => void;
   onSelectOrganization: (slug: OrganizationSlug) => void;
@@ -34,6 +36,7 @@ interface PublicSiteShellProps {
 type SubnavKey =
   | "navHome"
   | "navAbout"
+  | "navLeadership"
   | "navObjectives"
   | "navIdeology"
   | "navNews"
@@ -49,6 +52,7 @@ type SubnavKey =
 
 const SUBNAV_SECTIONS: { id: string; key: SubnavKey }[] = [
   { id: "about", key: "navAbout" },
+  { id: "leadership", key: "navLeadership" },
   { id: "objectives", key: "navObjectives" },
   { id: "ideology", key: "navIdeology" },
   { id: "public-updates", key: "navNews" },
@@ -92,6 +96,7 @@ const ORG_ACCENTS: Record<
 const ShellInner: React.FC<PublicSiteShellProps> = ({
   homepage,
   organizations,
+  headerSocialLinks,
   theme,
   onNavigateHomeSection,
   onSelectOrganization,
@@ -249,6 +254,17 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
           <div className="uprf-tier-slogan-inner">
             <span>{tr("slogan")}</span>
             <span className="uprf-tier-slogan-actions">
+              <span className="hidden sm:inline-flex items-center gap-2.5">
+                <SocialFollowBar
+                  variant="header"
+                  lang={lang}
+                  links={headerSocialLinks}
+                />
+                <span
+                  className="h-3.5 w-px bg-white/25"
+                  aria-hidden="true"
+                />
+              </span>
               <button
                 type="button"
                 onClick={toggleLang}
@@ -317,6 +333,15 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                     className="uprf-nav-link"
                   >
                     {navAboutLabel}
+                  </button>
+                )}
+                {!hiddenSet.has("leadership") && (
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("leadership")}
+                    className="uprf-nav-link"
+                  >
+                    {tr("navLeadership")}
                   </button>
                 )}
                 {!hiddenSet.has("public-updates") && (
@@ -572,6 +597,13 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   <span>{tr("staffAccess")}</span>
                 </button>
               </nav>
+              <div className="border-t border-white/15 px-4 py-4">
+                <SocialFollowBar
+                  variant="drawer"
+                  lang={lang}
+                  links={headerSocialLinks}
+                />
+              </div>
               <div className="uprf-mobile-drawer-footer">
                 {tr("drawerFooter")}
               </div>
@@ -623,6 +655,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                 .filter((s) =>
                   [
                     "about",
+                    "leadership",
                     "ideology",
                     "publications",
                     "directory",

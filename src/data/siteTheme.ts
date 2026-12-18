@@ -208,6 +208,7 @@ export const HOME_SECTION_OPTIONS: { id: string; labelNe: string; labelEn: strin
   { id: 'hero', labelNe: 'मुख्य हिरो खण्ड (Hero Banner)', labelEn: 'Hero Banner' },
   { id: 'organizations', labelNe: 'घटक संगठनहरू (Organizations)', labelEn: 'Constituent Organizations' },
   { id: 'about', labelNe: 'हाम्रो बारेमा (About Us)', labelEn: 'About Us' },
+  { id: 'leadership', labelNe: 'नेतृत्व र पदाधिकारी (Leadership)', labelEn: 'Leadership Directory' },
   { id: 'objectives', labelNe: 'हाम्रा उद्देश्यहरू (Objectives)', labelEn: 'Objectives' },
   { id: 'ideology', labelNe: 'वैचारिक दृष्टिकोण र घोषणापत्र', labelEn: 'Ideology & Manifesto' },
   { id: 'news', labelNe: 'ताजा समाचार र सूचनाहरू (News)', labelEn: 'Latest News & Notices' },

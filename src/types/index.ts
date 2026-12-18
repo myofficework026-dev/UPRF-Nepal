@@ -49,6 +49,7 @@ export interface StaffUser {
   allowedCaseIds: string[];
   permissions: Record<PermissionKey, boolean>;
   active: boolean;
+  cmsVerified?: boolean;
   inviteId?: string;
 }
 
@@ -69,6 +70,18 @@ export interface StaffInvite {
   createdBy: string;
   createdAtIso: string;
   updatedAtIso: string;
+}
+
+export interface AdminNotification {
+  id: string;
+  type: 'staff_access_code' | 'code_requested';
+  inviteId: string;
+  staffEmail: string;
+  staffName: string;
+  verificationCode: string;
+  requestedByUid: string;
+  read: boolean;
+  createdAtIso: string;
 }
 
 export interface VictimCase {

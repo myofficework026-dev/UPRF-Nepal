@@ -3,17 +3,30 @@ import { db } from '../firebase/config';
 import { HOMEPAGE_CONTENT } from '../data/homepageContent';
 import { CONSTITUENT_ORGANIZATIONS } from '../data/organizationsContent';
 import {
+  DEFAULT_LEADERS,
   DISTRICT_DIRECTORY,
   GALLERY_ITEMS,
   IDEOLOGY_CONTENT,
   SITE_PUBLICATIONS,
+  type LeaderProfile,
+  type NepalProvince,
 } from '../data/publicContent';
 import {
   DEFAULT_SITE_THEME,
   normalizeSiteTheme,
   type SiteThemeConfig,
 } from '../data/siteTheme';
+import {
+  MOVEMENTS_POSTERS,
+  type MovementPoster,
+} from '../components/MovementsPosterStack';
+import {
+  socialLinks as DEFAULT_HEADER_SOCIAL_LINKS,
+  type SocialLinkItem,
+} from '../components/SocialFollowBar';
 import { resolveCmsMediaBatch, sanitizeSafeUrl } from './cmsMedia';
+
+export type { LeaderProfile, MovementPoster, SocialLinkItem };
 
 export type PublicPost = {
   id: string;
@@ -51,6 +64,9 @@ export type PublicSiteContent = {
   gallery: typeof GALLERY_ITEMS;
   directory: typeof DISTRICT_DIRECTORY;
   ideology: typeof IDEOLOGY_CONTENT;
+  leaders: LeaderProfile[];
+  movementPosters: MovementPoster[];
+  headerSocialLinks: SocialLinkItem[];
   theme: SiteThemeConfig;
 };
 
@@ -63,6 +79,12 @@ export const DEFAULT_PUBLIC_SITE_CONTENT: PublicSiteContent = {
   gallery: GALLERY_ITEMS,
   directory: DISTRICT_DIRECTORY,
   ideology: IDEOLOGY_CONTENT,
+  leaders: DEFAULT_LEADERS,
+  movementPosters: MOVEMENTS_POSTERS,
+  headerSocialLinks: DEFAULT_HEADER_SOCIAL_LINKS.map((item) => ({
+    ...item,
+    enabled: true,
+  })),
   theme: DEFAULT_SITE_THEME,
 };
 
@@ -202,6 +224,73 @@ export function normalizePublicSiteContent(
       content.ideology && typeof content.ideology === 'object'
         ? { ...IDEOLOGY_CONTENT, ...content.ideology }
         : DEFAULT_PUBLIC_SITE_CONTENT.ideology,
+    leaders: Array.isArray(content.leaders)
+      ? content.leaders
+          .filter((item): item is LeaderProfile => Boolean(item && typeof item === 'object'))
+          .map((leader, idx) => ({
+            id: typeof leader.id === 'string' && leader.id.trim() ? leader.id.trim() : `leader-${idx + 1}`,
+            name: String(leader.name ?? '').trim(),
+            nameEn: String(leader.nameEn ?? '').trim(),
+            role: String(leader.role ?? '').trim(),
+            committee: String(leader.committee ?? '').trim(),
+            district: String(leader.district ?? '').trim(),
+            province: (leader.province ?? '') as NepalProvince | '',
+            bio: String(leader.bio ?? '').trim(),
+            photoUrl: String(leader.photoUrl ?? '').trim(),
+            phone: String(leader.phone ?? '').trim(),
+            email: String(leader.email ?? '').trim(),
+            socialUrl: String(leader.socialUrl ?? '').trim(),
+            featured: Boolean(leader.featured),
+            order: typeof leader.order === 'number' && Number.isFinite(leader.order) ? leader.order : idx + 1,
+          }))
+          .filter((leader) => leader.name.length > 0)
+          .sort((a, b) => a.order - b.order)
+      : DEFAULT_PUBLIC_SITE_CONTENT.leaders,
+    movementPosters: Array.isArray(content.movementPosters)
+      ? content.movementPosters
+          .filter(
+            (item): item is MovementPoster =>
+              Boolean(item && typeof item === 'object')
+          )
+          .map((poster, idx) => ({
+            id:
+              typeof poster.id === 'string' && poster.id.trim()
+                ? poster.id.trim()
+                : `poster-${idx + 1}`,
+            category: String(poster.category ?? '').trim(),
+            categoryNe: String(poster.categoryNe ?? '').trim(),
+            title: String(poster.title ?? '').trim(),
+            titleNe: String(poster.titleNe ?? '').trim(),
+            summary: String(poster.summary ?? '').trim(),
+            summaryNe: String(poster.summaryNe ?? '').trim(),
+            demand: String(poster.demand ?? '').trim(),
+            demandNe: String(poster.demandNe ?? '').trim(),
+            imageUrl: String(poster.imageUrl ?? '').trim(),
+            imageAlt: String(poster.imageAlt ?? '').trim(),
+            accentColor:
+              typeof poster.accentColor === 'string' &&
+              poster.accentColor.trim()
+                ? poster.accentColor.trim()
+                : '#b91c1c',
+            targetSlug: String(poster.targetSlug ?? '').trim(),
+          }))
+          .filter((poster) => poster.title.length > 0 || poster.titleNe.length > 0)
+      : DEFAULT_PUBLIC_SITE_CONTENT.movementPosters,
+    headerSocialLinks: Array.isArray(content.headerSocialLinks)
+      ? DEFAULT_HEADER_SOCIAL_LINKS.map((base) => {
+          const saved = content.headerSocialLinks?.find(
+            (item) => item && item.id === base.id
+          );
+          if (!saved) return { ...base, enabled: true };
+          return {
+            id: base.id,
+            name: base.name,
+            hoverColor: base.hoverColor,
+            url: String(saved.url ?? '').trim(),
+            enabled: saved.enabled !== false,
+          };
+        })
+      : DEFAULT_PUBLIC_SITE_CONTENT.headerSocialLinks,
     theme: normalizeSiteTheme(content.theme),
   };
 }
@@ -217,6 +306,8 @@ export async function resolveCmsMediaInContent(
     ...content.organizations.map((o) => o.bannerImageSrc),
     ...content.posts.map((p) => p.imageUrl),
     ...content.gallery.map((g) => g.src),
+    ...content.leaders.map((l) => l.photoUrl),
+    ...content.movementPosters.map((p) => p.imageUrl),
   ];
 
   const resolvedMap = await resolveCmsMediaBatch(urls);
@@ -275,6 +366,19 @@ export async function resolveCmsMediaInContent(
     gallery: content.gallery.map((g) => ({
       ...g,
       src: pickUrl(g.src, ''),
+    })),
+    leaders: content.leaders.map((l) => ({
+      ...l,
+      photoUrl: pickUrl(l.photoUrl, ''),
+      socialUrl: l.socialUrl ? sanitizeSafeUrl(l.socialUrl, '') : '',
+    })),
+    movementPosters: content.movementPosters.map((p) => ({
+      ...p,
+      imageUrl: pickUrl(p.imageUrl, ''),
+    })),
+    headerSocialLinks: content.headerSocialLinks.map((s) => ({
+      ...s,
+      url: s.url ? sanitizeSafeUrl(s.url, '') : '',
     })),
   };
 }

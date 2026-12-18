@@ -38,6 +38,8 @@ test('firestore.rules enforces default-deny safety net and Eight Pillars invaria
     'match /staffUsers/{userId}',
     'match /private/{docId}',
     'match /staffInvites/{inviteId}',
+    'match /adminSecret/{secretId}',
+    'match /adminNotifications/{notifId}',
     'match /cases/{caseId}',
     'match /lenders/{lenderId}',
     'match /transactions/{txId}',
@@ -123,11 +125,31 @@ test('firestore.rules enforces 4 canonical roles, 12 permissions, and anti-escal
   assert.ok(blueprint.entities.AdminBootstrap);
   assert.ok(blueprint.entities.StaffUser);
   assert.ok(blueprint.entities.StaffInvite);
+  assert.ok(blueprint.entities.StaffInviteSecret);
+  assert.ok(blueprint.entities.AdminNotification);
   assert.ok(blueprint.entities.VictimCase);
   assert.ok(blueprint.entities.AuditLogEntry);
   assert.ok(blueprint.entities.PublicSiteContent);
   assert.ok(blueprint.entities.CmsMedia);
   assert.ok(blueprint.entities.MembershipRequest);
+});
+
+test('firestore.rules enforces 2-step 6-digit verification number for new CMS staff and Admin-only notifications', () => {
+  // Super Admin requires cmsVerified == true unless bootstrapped admin
+  assert.ok(rulesText.includes('staffDoc().cmsVerified == true'));
+  // Newly invited staff cannot self-create with cmsVerified: true
+  assert.ok(rulesText.includes('incoming().cmsVerified == false'));
+  assert.ok(rulesText.includes("!('verificationCodeAttempt' in incoming())"));
+  // Owner can only flip cmsVerified to true when verificationCodeAttempt matches Admin-only adminSecret/code
+  assert.ok(rulesText.includes("incoming().diff(existing()).affectedKeys().hasOnly(['cmsVerified', 'verificationCodeAttempt', 'updatedAt'])"));
+  assert.ok(rulesText.includes('/adminSecret/code).data.code == incoming().verificationCodeAttempt'));
+  assert.ok(rulesText.includes('request.time <= get(/databases/$(database)/documents/staffInvites/$(existing().inviteId)/adminSecret/code).data.expiresAt'));
+  // adminSecret is strictly limited to verified Super Admins
+  assert.ok(rulesText.includes('allow get, list: if isSuperAdmin();'));
+  // Unverified invited staff can only submit empty code_requested notification, never staff_access_code
+  assert.ok(rulesText.includes("incoming().type == 'staff_access_code'"));
+  assert.ok(rulesText.includes("incoming().type == 'code_requested'"));
+  assert.ok(rulesText.includes("incoming().verificationCode == ''"));
 });
 
 test('firestore.rules enforces ownership, non-admin authorizedUids lock, batch atomicity, and composite indexes', () => {
@@ -170,6 +192,12 @@ test('firestore.rules enforces ownership, non-admin authorizedUids lock, batch a
       idx.fields.some((f) => f.fieldPath === 'visibleToUids') &&
       idx.fields.some((f) => f.fieldPath === 'timestamp')
   );
+  const hasAdminNotifIndex = indexes.indexes.some(
+    (idx: { collectionGroup: string; fields: { fieldPath: string }[] }) =>
+      idx.collectionGroup === 'adminNotifications' &&
+      idx.fields.some((f) => f.fieldPath === 'createdAt')
+  );
   assert.ok(hasCasesComposite, 'Missing composite index for cases');
   assert.ok(hasAuditComposite, 'Missing composite index for auditLogs');
+  assert.ok(hasAdminNotifIndex, 'Missing composite index for adminNotifications');
 });

@@ -70,7 +70,8 @@ service cloud.firestore {
       return isBootstrappedAdmin() || (
         staffExists() &&
         staffDoc().active == true &&
-        staffDoc().role == 'super_admin'
+        staffDoc().role == 'super_admin' &&
+        staffDoc().cmsVerified == true
       );
     }
 
@@ -78,6 +79,7 @@ service cloud.firestore {
       return isSuperAdmin() || (
         staffExists() &&
         staffDoc().active == true &&
+        staffDoc().cmsVerified == true &&
         staffDoc().permissions.canManageUsers == true
       );
     }
@@ -195,6 +197,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
           'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
+          'cmsVerified', 'verificationCodeAttempt',
           'inviteId', 'createdAt', 'updatedAt'
         ])
         && isValidId(data.uid)
@@ -207,9 +210,55 @@ service cloud.firestore {
         && isValidCaseIdList(data.allowedCaseIds)
         && isValidPermissionsMap(data.permissions)
         && data.active is bool
+        && (!('cmsVerified' in data) || data.cmsVerified is bool)
+        && (!('verificationCodeAttempt' in data) || (
+          data.verificationCodeAttempt is string &&
+          data.verificationCodeAttempt.size() == 6 &&
+          data.verificationCodeAttempt.matches('^\\d{6}$')
+        ))
         && data.inviteId is string && data.inviteId.size() <= 128
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
+    }
+
+    function isValidStaffInviteSecret(data, inviteId) {
+      return data.keys().hasAll([
+        'inviteId', 'code', 'staffEmail', 'staffName',
+        'active', 'issuedBy', 'issuedAt', 'expiresAt'
+      ])
+        && data.keys().hasOnly([
+          'inviteId', 'code', 'staffEmail', 'staffName',
+          'active', 'issuedBy', 'issuedAt', 'expiresAt'
+        ])
+        && data.inviteId == inviteId
+        && isValidId(data.inviteId)
+        && data.code is string && data.code.size() == 6 && data.code.matches('^\\d{6}$')
+        && data.staffEmail is string && data.staffEmail.size() >= 3 && data.staffEmail.size() <= 180
+        && data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 120
+        && data.active is bool
+        && isValidId(data.issuedBy)
+        && data.issuedAt is timestamp
+        && data.expiresAt is timestamp;
+    }
+
+    function isValidAdminNotification(data) {
+      return data.keys().hasAll([
+        'id', 'type', 'inviteId', 'staffEmail', 'staffName',
+        'verificationCode', 'requestedByUid', 'read', 'createdAt'
+      ])
+        && data.keys().hasOnly([
+          'id', 'type', 'inviteId', 'staffEmail', 'staffName',
+          'verificationCode', 'requestedByUid', 'read', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.type in ['staff_access_code', 'code_requested']
+        && isValidId(data.inviteId)
+        && data.staffEmail is string && data.staffEmail.size() >= 3 && data.staffEmail.size() <= 180
+        && data.staffName is string && data.staffName.size() >= 1 && data.staffName.size() <= 120
+        && data.verificationCode is string && data.verificationCode.size() <= 6
+        && isValidId(data.requestedByUid)
+        && data.read is bool
+        && data.createdAt is timestamp;
     }
 
     function isValidStaffPrivateInfo(data) {
@@ -493,7 +542,7 @@ service cloud.firestore {
 
     match /staffUsers/{userId} {
       allow get: if isValidId(userId) && isVerifiedUser() && (isOwner(userId) || isStaffManager());
-      allow list: if isVerifiedUser() && (isTrustedAdminEmail() || existing().uid == request.auth.uid);
+      allow list: if isSuperAdmin() || (isVerifiedUser() && existing().uid == request.auth.uid);
 
       allow create: if isValidId(userId)
         && isVerifiedUser()
@@ -503,8 +552,13 @@ service cloud.firestore {
         && incoming().updatedAt == request.time
         && (
           isStaffManager() ||
-          (isBootstrappedAdmin() && isOwner(userId) && incoming().role == 'super_admin' && incoming().active == true) ||
-          (isOwner(userId) && matchesTrustedInvite(incoming()))
+          (isBootstrappedAdmin() && isOwner(userId) && incoming().role == 'super_admin' && incoming().active == true && incoming().cmsVerified == true) ||
+          (
+            isOwner(userId)
+            && matchesTrustedInvite(incoming())
+            && incoming().cmsVerified == false
+            && !('verificationCodeAttempt' in incoming())
+          )
         );
 
       allow update: if isValidId(userId)
@@ -524,11 +578,24 @@ service cloud.firestore {
             && incoming().diff(existing()).affectedKeys().hasOnly([
               'staffCode', 'name', 'nameNe', 'role', 'districtAccessMode',
               'allowedDistricts', 'allowedCaseIds', 'permissions', 'active',
-              'inviteId', 'createdAt', 'updatedAt',
+              'cmsVerified', 'inviteId', 'createdAt', 'updatedAt',
               'districtScope', 'email', 'displayName', 'photoURL'
             ])
           ) ||
-          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameNe', 'updatedAt']))
+          (isOwner(userId) && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'nameNe', 'updatedAt'])) ||
+          (
+            isOwner(userId)
+            && existing().active == true
+            && (!('cmsVerified' in existing()) || existing().cmsVerified == false)
+            && incoming().cmsVerified == true
+            && ('verificationCodeAttempt' in incoming())
+            && isValidId(existing().inviteId)
+            && exists(/databases/$(database)/documents/staffInvites/$(existing().inviteId)/adminSecret/code)
+            && get(/databases/$(database)/documents/staffInvites/$(existing().inviteId)/adminSecret/code).data.active == true
+            && get(/databases/$(database)/documents/staffInvites/$(existing().inviteId)/adminSecret/code).data.code == incoming().verificationCodeAttempt
+            && request.time <= get(/databases/$(database)/documents/staffInvites/$(existing().inviteId)/adminSecret/code).data.expiresAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['cmsVerified', 'verificationCodeAttempt', 'updatedAt'])
+          )
         );
 
       allow delete: if false;
@@ -559,8 +626,8 @@ service cloud.firestore {
         isStaffManager() ||
         (resource != null && ('email' in request.auth.token) && existing().email == request.auth.token.email.lower())
       );
-      allow list: if isVerifiedUser() && (
-        isTrustedAdminEmail() || request.auth.uid in existing().visibleToUids
+      allow list: if isSuperAdmin() || (
+        isVerifiedUser() && request.auth.uid in existing().visibleToUids
       );
 
       allow create: if isValidId(inviteId)
@@ -601,6 +668,55 @@ service cloud.firestore {
         );
 
       allow delete: if isValidId(inviteId) && isStaffManager();
+
+      // Admin-only 6-digit security verification code (unverified staff can NEVER read this)
+      match /adminSecret/{secretId} {
+        allow get, list: if isSuperAdmin();
+        allow create, update: if isValidId(inviteId)
+          && secretId == 'code'
+          && isSuperAdmin()
+          && isValidStaffInviteSecret(incoming(), inviteId)
+          && incoming().issuedBy == request.auth.uid
+          && incoming().issuedAt == request.time;
+        allow delete: if isValidId(inviteId) && isSuperAdmin();
+      }
+    }
+
+    // Admin-only security notifications for 6-digit staff access verification numbers
+    match /adminNotifications/{notifId} {
+      allow get: if isValidId(notifId) && isSuperAdmin();
+      allow list: if isSuperAdmin();
+      allow create: if isValidId(notifId)
+        && isVerifiedUser()
+        && isValidAdminNotification(incoming())
+        && incoming().id == notifId
+        && incoming().requestedByUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && (
+          (
+            isSuperAdmin()
+            && incoming().type == 'staff_access_code'
+            && incoming().verificationCode.size() == 6
+            && incoming().verificationCode.matches('^\\d{6}$')
+          ) ||
+          (
+            incoming().type == 'code_requested'
+            && incoming().verificationCode == ''
+            && incoming().read == false
+            && ('email' in request.auth.token)
+            && incoming().staffEmail == request.auth.token.email.lower()
+            && exists(/databases/$(database)/documents/staffInvites/$(incoming().inviteId))
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.email == request.auth.token.email.lower()
+            && get(/databases/$(database)/documents/staffInvites/$(incoming().inviteId)).data.active == true
+          )
+        );
+      allow update: if isValidId(notifId)
+        && isSuperAdmin()
+        && isValidAdminNotification(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+      allow delete: if isValidId(notifId) && isSuperAdmin();
     }
 
     match /cases/{caseId} {

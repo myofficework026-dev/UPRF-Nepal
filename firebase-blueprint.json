@@ -15,6 +15,8 @@
         "allowedCaseIds": { "type": "array", "description": "Bounded list of allowed victim case IDs (max 50)." },
         "permissions": { "type": "object" },
         "active": { "type": "boolean" },
+        "cmsVerified": { "type": "boolean", "description": "Whether the staff user completed 2-step verification with the admin-issued number." },
+        "verificationCodeAttempt": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^\\d{6}$", "description": "6-digit security number verified against adminSecret/code." },
         "inviteId": { "type": "string", "maxLength": 128 },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
@@ -23,6 +25,45 @@
         "uid", "staffCode", "name", "nameNe", "role", "districtAccessMode",
         "allowedDistricts", "allowedCaseIds", "permissions", "active",
         "inviteId", "createdAt", "updatedAt"
+      ]
+    },
+    "StaffInviteSecret": {
+      "title": "StaffInviteSecret",
+      "description": "Admin-only 6-digit security verification number for activating invited CMS staff.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "code": { "type": "string", "minLength": 6, "maxLength": 6, "pattern": "^\\d{6}$" },
+        "staffEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "active": { "type": "boolean" },
+        "issuedBy": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "issuedAt": { "type": "string", "format": "date-time" },
+        "expiresAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteId", "code", "staffEmail", "staffName",
+        "active", "issuedBy", "issuedAt", "expiresAt"
+      ]
+    },
+    "AdminNotification": {
+      "title": "AdminNotification",
+      "description": "Admin-only security notifications containing staff access verification numbers or code requests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["staff_access_code", "code_requested"] },
+        "inviteId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "staffEmail": { "type": "string", "format": "email", "maxLength": 180 },
+        "staffName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "verificationCode": { "type": "string", "maxLength": 6 },
+        "requestedByUid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id", "type", "inviteId", "staffEmail", "staffName",
+        "verificationCode", "requestedByUid", "read", "createdAt"
       ]
     },
     "StaffPrivateInfo": {
@@ -332,6 +373,14 @@
     "/staffInvites/{inviteId}": {
       "schema": { "$ref": "#/entities/StaffInvite" },
       "description": "Admin-managed staff invitations & pending account records keyed by email SHA-256 digest."
+    },
+    "/staffInvites/{inviteId}/adminSecret/{secretId}": {
+      "schema": { "$ref": "#/entities/StaffInviteSecret" },
+      "description": "Admin-only secret subcollection holding the 6-digit security verification number."
+    },
+    "/adminNotifications/{notifId}": {
+      "schema": { "$ref": "#/entities/AdminNotification" },
+      "description": "Admin-only security notifications for new staff verification numbers and code requests."
     },
     "/cases/{caseId}": {
       "schema": { "$ref": "#/entities/VictimCase" },

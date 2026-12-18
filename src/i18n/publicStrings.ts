@@ -11,6 +11,7 @@ type StringKey =
   | 'staffAccess'
   | 'navHome'
   | 'navAbout'
+  | 'navLeadership'
   | 'navObjectives'
   | 'navIdeology'
   | 'navNews'
@@ -94,6 +95,31 @@ type StringKey =
   | 'directoryNoteHeading'
   | 'directoryCentralNote'
   | 'directoryEmpty'
+  | 'leadershipKicker'
+  | 'leadershipHeading'
+  | 'leadershipLead'
+  | 'leadershipSearchPlaceholder'
+  | 'leadershipAllCommittees'
+  | 'leadershipAllProvinces'
+  | 'leadershipFeaturedOnly'
+  | 'leadershipCountLabel'
+  | 'leadershipEmpty'
+  | 'leadershipNoMatches'
+  | 'leadershipResetFilters'
+  | 'leadershipViewProfile'
+  | 'leadershipCloseProfile'
+  | 'leadershipContactHeading'
+  | 'leadershipSocialLink'
+  | 'leadershipFeaturedLabel'
+  | 'leadershipPrevLeader'
+  | 'leadershipNextLeader'
+  | 'leadershipBiographyHeading'
+  | 'leadershipCommitteeLabel'
+  | 'leadershipLocationLabel'
+  | 'leadershipRoleLabel'
+  | 'leadershipCopyPhone'
+  | 'leadershipCopied'
+  | 'leadershipNoBio'
   | 'eventsKicker'
   | 'eventsHeading'
   | 'eventsLead'
@@ -161,11 +187,12 @@ const STRINGS: Record<StringKey, Record<PublicLang, string>> = {
     en: "People's rights, social justice and the liberation of the working class.",
   },
   staffAccess: {
-    ne: 'पोर्टल / CMS लगइन',
-    en: 'Portal & CMS',
+    ne: 'CMS लगइन',
+    en: 'CMS Login',
   },
   navHome: { ne: 'गृहपृष्ठ', en: 'Home' },
   navAbout: { ne: 'हाम्रो बारेमा', en: 'About Us' },
+  navLeadership: { ne: 'नेतृत्व', en: 'Leadership' },
   navObjectives: { ne: 'उद्देश्य र कार्यदिशा', en: 'Objectives' },
   navIdeology: { ne: 'विचार र सिद्धान्त', en: 'Ideology' },
   navNews: { ne: 'समाचार', en: 'News' },
@@ -308,6 +335,52 @@ const STRINGS: Record<StringKey, Record<PublicLang, string>> = {
   directoryEmpty: {
     ne: 'खोजसँग मिल्ने जिल्ला भेटिएन।',
     en: 'No districts match the search.',
+  },
+  leadershipKicker: {
+    ne: 'नेतृत्व र पदाधिकारी',
+    en: 'Leadership & Representatives',
+  },
+  leadershipHeading: {
+    ne: 'हाम्रा नेता तथा जिम्मेवार पदाधिकारीहरू',
+    en: 'Our Leaders & Office Bearers',
+  },
+  leadershipLead: {
+    ne: 'नाम, पद, समिति वा जिल्ला/प्रदेशका आधारमा मोर्चाका नेता तथा प्रतिनिधिहरूलाई सजिलै खोज्नुहोस् र सम्पर्क गर्नुहोस्।',
+    en: 'Search and filter UPRF Nepal leaders and office bearers by name, role, committee, province, or district.',
+  },
+  leadershipSearchPlaceholder: {
+    ne: 'नाम, पद, समिति वा जिल्ला खोज्नुहोस्...',
+    en: 'Search by name, role, committee or district...',
+  },
+  leadershipAllCommittees: { ne: 'सबै समिति', en: 'All committees' },
+  leadershipAllProvinces: { ne: 'सबै प्रदेश', en: 'All provinces' },
+  leadershipFeaturedOnly: { ne: 'मुख्य नेतृत्व मात्र', en: 'Key leadership' },
+  leadershipCountLabel: { ne: '{n} जना नेतृत्व', en: '{n} leader(s)' },
+  leadershipEmpty: {
+    ne: 'नेतृत्व तथा पदाधिकारी विवरण Website CMS मार्फत प्रकाशित भएपछि यहाँ देखिनेछ।',
+    en: 'Leadership profiles will appear here once published via the Website CMS.',
+  },
+  leadershipNoMatches: {
+    ne: 'तपाईंको खोज वा छनोटसँग मिल्ने नेता भेटिएन।',
+    en: 'No leaders match your current search or filters.',
+  },
+  leadershipResetFilters: { ne: 'खोज रिसेट गर्नुहोस्', en: 'Reset filters' },
+  leadershipViewProfile: { ne: 'पूरा परिचय हेर्नुहोस्', en: 'View full profile' },
+  leadershipCloseProfile: { ne: 'बन्द गर्नुहोस्', en: 'Close' },
+  leadershipContactHeading: { ne: 'प्रत्यक्ष सम्पर्क', en: 'Direct Contact' },
+  leadershipSocialLink: { ne: 'सामाजिक सञ्जाल', en: 'Social profile' },
+  leadershipFeaturedLabel: { ne: 'शीर्ष नेतृत्व', en: 'Key Leadership' },
+  leadershipPrevLeader: { ne: 'अघिल्लो', en: 'Previous' },
+  leadershipNextLeader: { ne: 'अर्को', en: 'Next' },
+  leadershipBiographyHeading: { ne: 'परिचय तथा भूमिका', en: 'Biography & Role' },
+  leadershipCommitteeLabel: { ne: 'समिति / विभाग', en: 'Committee' },
+  leadershipLocationLabel: { ne: 'कार्यक्षेत्र', en: 'Jurisdiction' },
+  leadershipRoleLabel: { ne: 'पद / जिम्मेवारी', en: 'Position' },
+  leadershipCopyPhone: { ne: 'नम्बर कपी गर्नुहोस्', en: 'Copy number' },
+  leadershipCopied: { ne: 'कपी भयो', en: 'Copied' },
+  leadershipNoBio: {
+    ne: 'विस्तृत परिचय विवरण अद्यावधिक गरिँदैछ। प्रत्यक्ष समन्वयका लागि तलका सम्पर्क माध्यम प्रयोग गर्न सक्नुहुन्छ।',
+    en: 'Detailed biography is being updated. You may reach out using the direct contact options below.',
   },
   eventsKicker: { ne: 'कार्यक्रम तालिका', en: 'Event Calendar' },
   eventsHeading: {
@@ -473,6 +546,10 @@ export const SEO_TITLES: Record<string, Record<PublicLang, string>> = {
   about: {
     ne: 'हाम्रो परिचय — UPRF नेपाल',
     en: 'About Us — UPRF Nepal',
+  },
+  leadership: {
+    ne: 'नेतृत्व र पदाधिकारी — UPRF नेपाल',
+    en: 'Leadership & Representatives — UPRF Nepal',
   },
   objectives: {
     ne: 'उद्देश्य र कार्यदिशा — UPRF नेपाल',

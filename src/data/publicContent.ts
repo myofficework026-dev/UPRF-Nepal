@@ -99,6 +99,25 @@ export interface SiteMeta {
   socialChannels: SocialChannel[];
 }
 
+export interface LeaderProfile {
+  id: string;
+  name: string;
+  nameEn: string;
+  role: string;
+  committee: string;
+  district: string;
+  province: NepalProvince | '';
+  bio: string;
+  photoUrl: string;
+  phone: string;
+  email: string;
+  socialUrl: string;
+  featured: boolean;
+  order: number;
+}
+
+export const DEFAULT_LEADERS: LeaderProfile[] = [];
+
 /* ------------------------------------------------------------------ */
 /* Ideology (विचार र सिद्धान्त)                                        */
 /* ------------------------------------------------------------------ */

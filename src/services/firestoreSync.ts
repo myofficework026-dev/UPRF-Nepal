@@ -16,6 +16,7 @@ import {
   setDoc,
   startAfter,
   Timestamp,
+  updateDoc,
   where,
   writeBatch,
   type DocumentData,
@@ -25,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import { db, handleFirestoreError, OperationType } from '../firebase/config';
 import type {
+  AdminNotification,
   AuditLogEntry,
   CaseDocument,
   CaseStage,
@@ -218,7 +220,7 @@ export async function computeEmailInviteId(email: string): Promise<string> {
 
 export interface EnsureProfileResult {
   profile: StaffUser | null;
-  authStatus: 'authorized' | 'not_invited' | 'deactivated';
+  authStatus: 'authorized' | 'not_invited' | 'deactivated' | 'needs_verification';
 }
 
 function mapStaffDocToUser(
@@ -243,6 +245,7 @@ function mapStaffDocToUser(
       role
     ),
     active: Boolean(data.active ?? true),
+    cmsVerified: Boolean(data.cmsVerified === true),
     inviteId: typeof data.inviteId === 'string' ? data.inviteId : undefined,
   };
 }
@@ -385,6 +388,8 @@ export async function ensureStaffUserProfile(
       'allowedCaseIds',
       'permissions',
       'active',
+      'cmsVerified',
+      'verificationCodeAttempt',
       'inviteId',
       'createdAt',
       'updatedAt',
@@ -401,6 +406,7 @@ export async function ensureStaffUserProfile(
     const needsLegacyUpgrade =
       isBootAdmin &&
       (data.role !== 'super_admin' ||
+        data.cmsVerified !== true ||
         extraKeys.length > 0 ||
         !data.staffCode ||
         !data.districtAccessMode ||
@@ -434,6 +440,7 @@ export async function ensureStaffUserProfile(
         allowedCaseIds: [],
         permissions: { ...ROLE_PRESETS.super_admin },
         active: true,
+        cmsVerified: true,
         inviteId,
       };
       const updatePayload: Record<string, unknown> = {
@@ -446,6 +453,7 @@ export async function ensureStaffUserProfile(
         allowedCaseIds: upgraded.allowedCaseIds,
         permissions: upgraded.permissions,
         active: true,
+        cmsVerified: true,
         inviteId,
         updatedAt: serverTimestamp(),
       };
@@ -486,6 +494,10 @@ export async function ensureStaffUserProfile(
       return { profile, authStatus: 'deactivated' };
     }
 
+    if (!isBootAdmin && !profile.cmsVerified) {
+      return { profile, authStatus: 'needs_verification' };
+    }
+
     return { profile, authStatus: 'authorized' };
   }
 
@@ -503,6 +515,7 @@ export async function ensureStaffUserProfile(
       allowedCaseIds: [],
       permissions: { ...ROLE_PRESETS.super_admin },
       active: true,
+      cmsVerified: true,
       inviteId,
     };
 
@@ -518,6 +531,7 @@ export async function ensureStaffUserProfile(
       allowedCaseIds: [],
       permissions: profile.permissions,
       active: true,
+      cmsVerified: true,
       inviteId,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -592,6 +606,7 @@ export async function ensureStaffUserProfile(
     allowedCaseIds,
     permissions,
     active: true,
+    cmsVerified: false,
     inviteId,
   };
 
@@ -607,6 +622,7 @@ export async function ensureStaffUserProfile(
     allowedCaseIds,
     permissions,
     active: true,
+    cmsVerified: false,
     inviteId,
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -629,7 +645,7 @@ export async function ensureStaffUserProfile(
     handleFirestoreError(error, OperationType.CREATE, staffPath);
   }
 
-  return { profile, authStatus: 'authorized' };
+  return { profile, authStatus: 'needs_verification' };
 }
 
 export function subscribeToCases(
@@ -1806,6 +1822,395 @@ export async function dispatchOfflineSyncItemToFirestore(
       item.payload as InvestigationNote,
       ownerUid,
       authorizedUids
+    );
+  }
+}
+
+export function generateSixDigitVerificationCode(): string {
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const arr = new Uint32Array(1);
+    crypto.getRandomValues(arr);
+    const num = 100000 + (arr[0] % 900000);
+    return String(num);
+  }
+  const fallback = 100000 + Math.floor(Math.random() * 900000);
+  return String(fallback);
+}
+
+function buildNotifId(prefix = 'notif'): string {
+  const rand =
+    typeof crypto !== 'undefined' && crypto.getRandomValues
+      ? crypto.getRandomValues(new Uint32Array(1))[0].toString(36)
+      : Math.random().toString(36).slice(2, 8);
+  return sanitizeId(`${prefix}-${Date.now()}-${rand}`);
+}
+
+export async function grantCmsStaffAccessInFirestore(params: {
+  email: string;
+  name: string;
+  nameNe?: string;
+  staffCode: string;
+  actorUid: string;
+}): Promise<{ inviteId: string; verificationCode: string; notifId: string }> {
+  const emailLower = clamp(params.email.toLowerCase(), 180);
+  const cleanName = clamp(params.name, 120);
+  const cleanNameNe = clamp((params.nameNe || '').trim() || cleanName, 120);
+  const cleanStaffCode = sanitizeId(params.staffCode);
+  const actorUid = sanitizeId(params.actorUid);
+  const inviteId = await computeEmailInviteId(emailLower);
+  const verificationCode = generateSixDigitVerificationCode();
+  const notifId = buildNotifId('code');
+  const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
+
+  const inviteRef = doc(db, 'staffInvites', inviteId);
+  try {
+    const existingSnap = await getDoc(inviteRef);
+    const existingData = existingSnap.exists()
+      ? (existingSnap.data() as Record<string, unknown>)
+      : null;
+    const linkedUid = existingData ? String(existingData.linkedUid || '') : '';
+    const existingVisible = existingData
+      ? toStringArray(existingData.visibleToUids)
+      : [];
+    const visibleToUids = Array.from(
+      new Set([
+        actorUid,
+        ...existingVisible,
+        ...(linkedUid && !linkedUid.startsWith('pending-') ? [linkedUid] : []),
+      ])
+    ).slice(0, 20);
+
+    const batch = writeBatch(db);
+    if (existingSnap.exists()) {
+      batch.update(inviteRef, {
+        staffCode: cleanStaffCode,
+        email: emailLower,
+        name: cleanName,
+        nameNe: cleanNameNe,
+        role: 'super_admin',
+        districtAccessMode: 'all',
+        allowedDistricts: [],
+        allowedCaseIds: [],
+        permissions: { ...ROLE_PRESETS.super_admin },
+        active: true,
+        linkedUid,
+        visibleToUids,
+        updatedAt: serverTimestamp(),
+      });
+    } else {
+      batch.set(inviteRef, {
+        id: inviteId,
+        staffCode: cleanStaffCode,
+        email: emailLower,
+        name: cleanName,
+        nameNe: cleanNameNe,
+        role: 'super_admin',
+        districtAccessMode: 'all',
+        allowedDistricts: [],
+        allowedCaseIds: [],
+        permissions: { ...ROLE_PRESETS.super_admin },
+        active: true,
+        linkedUid: '',
+        visibleToUids,
+        createdBy: actorUid,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    if (linkedUid && !linkedUid.startsWith('pending-') && linkedUid !== actorUid) {
+      batch.update(doc(db, 'staffUsers', sanitizeId(linkedUid)), {
+        staffCode: cleanStaffCode,
+        name: cleanName,
+        nameNe: cleanNameNe,
+        role: 'super_admin',
+        districtAccessMode: 'all',
+        allowedDistricts: [],
+        allowedCaseIds: [],
+        permissions: { ...ROLE_PRESETS.super_admin },
+        active: true,
+        cmsVerified: false,
+        inviteId,
+        updatedAt: serverTimestamp(),
+      });
+    }
+
+    batch.set(doc(db, 'staffInvites', inviteId, 'adminSecret', 'code'), {
+      inviteId,
+      code: verificationCode,
+      staffEmail: emailLower,
+      staffName: cleanName,
+      active: true,
+      issuedBy: actorUid,
+      issuedAt: serverTimestamp(),
+      expiresAt,
+    });
+
+    batch.set(doc(db, 'adminNotifications', notifId), {
+      id: notifId,
+      type: 'staff_access_code',
+      inviteId,
+      staffEmail: emailLower,
+      staffName: cleanName,
+      verificationCode,
+      requestedByUid: actorUid,
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+
+    await batch.commit();
+    return { inviteId, verificationCode, notifId };
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, `staffInvites/${inviteId}`);
+  }
+}
+
+export async function regenerateStaffVerificationCodeInFirestore(params: {
+  inviteId: string;
+  staffEmail: string;
+  staffName: string;
+  actorUid: string;
+  linkedUid?: string;
+}): Promise<{ verificationCode: string; notifId: string }> {
+  const inviteId = sanitizeId(params.inviteId);
+  const actorUid = sanitizeId(params.actorUid);
+  const emailLower = clamp(params.staffEmail.toLowerCase(), 180);
+  const cleanName = clamp(params.staffName || emailLower, 120);
+  const verificationCode = generateSixDigitVerificationCode();
+  const notifId = buildNotifId('code');
+  const expiresAt = Timestamp.fromMillis(Date.now() + 24 * 60 * 60 * 1000);
+
+  const batch = writeBatch(db);
+  batch.set(doc(db, 'staffInvites', inviteId, 'adminSecret', 'code'), {
+    inviteId,
+    code: verificationCode,
+    staffEmail: emailLower,
+    staffName: cleanName,
+    active: true,
+    issuedBy: actorUid,
+    issuedAt: serverTimestamp(),
+    expiresAt,
+  });
+
+  batch.set(doc(db, 'adminNotifications', notifId), {
+    id: notifId,
+    type: 'staff_access_code',
+    inviteId,
+    staffEmail: emailLower,
+    staffName: cleanName,
+    verificationCode,
+    requestedByUid: actorUid,
+    read: false,
+    createdAt: serverTimestamp(),
+  });
+
+  if (
+    params.linkedUid &&
+    !params.linkedUid.startsWith('pending-') &&
+    params.linkedUid !== actorUid
+  ) {
+    batch.update(doc(db, 'staffUsers', sanitizeId(params.linkedUid)), {
+      active: true,
+      cmsVerified: false,
+      updatedAt: serverTimestamp(),
+    });
+  }
+
+  try {
+    await batch.commit();
+    return { verificationCode, notifId };
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.WRITE,
+      `staffInvites/${inviteId}/adminSecret/code`
+    );
+  }
+}
+
+export async function toggleCmsStaffActiveInFirestore(params: {
+  inviteId: string;
+  linkedUid?: string;
+  active: boolean;
+  actorUid: string;
+}): Promise<void> {
+  const inviteId = sanitizeId(params.inviteId);
+  const actorUid = sanitizeId(params.actorUid);
+  const batch = writeBatch(db);
+
+  batch.update(doc(db, 'staffInvites', inviteId), {
+    active: params.active,
+    updatedAt: serverTimestamp(),
+  });
+
+  if (
+    params.linkedUid &&
+    !params.linkedUid.startsWith('pending-') &&
+    params.linkedUid !== actorUid
+  ) {
+    const userPatch: Record<string, unknown> = {
+      active: params.active,
+      updatedAt: serverTimestamp(),
+    };
+    if (!params.active) {
+      userPatch.cmsVerified = false;
+    }
+    batch.update(doc(db, 'staffUsers', sanitizeId(params.linkedUid)), userPatch);
+  }
+
+  if (!params.active) {
+    const secretRef = doc(db, 'staffInvites', inviteId, 'adminSecret', 'code');
+    try {
+      const secretSnap = await getDoc(secretRef);
+      if (secretSnap.exists()) {
+        batch.delete(secretRef);
+      }
+    } catch {
+      // Ignore if secret doc does not exist
+    }
+  }
+
+  try {
+    await batch.commit();
+  } catch (error) {
+    handleFirestoreError(error, OperationType.UPDATE, `staffInvites/${inviteId}`);
+  }
+}
+
+export async function verifyStaffAccessCodeInFirestore(params: {
+  uid: string;
+  inviteId: string;
+  codeAttempt: string;
+}): Promise<void> {
+  const uid = sanitizeId(params.uid);
+  const inviteId = sanitizeId(params.inviteId);
+  const cleanCode = params.codeAttempt.trim();
+  if (!/^\d{6}$/.test(cleanCode)) {
+    throw new Error('INVALID_CODE_FORMAT');
+  }
+
+  try {
+    await updateDoc(doc(db, 'staffUsers', uid), {
+      cmsVerified: true,
+      verificationCodeAttempt: cleanCode,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    const code =
+      typeof err === 'object' && err !== null && 'code' in err
+        ? String((err as { code?: unknown }).code || '')
+        : '';
+    if (code === 'permission-denied') {
+      throw new Error('INVALID_OR_EXPIRED_VERIFICATION_CODE');
+    }
+    handleFirestoreError(err, OperationType.UPDATE, `staffUsers/${uid}`);
+  }
+
+  // Best-effort mark the verification code as consumed now that user is verified Super Admin
+  try {
+    await updateDoc(doc(db, 'staffInvites', inviteId, 'adminSecret', 'code'), {
+      active: false,
+    });
+  } catch {
+    // Non-fatal: already verified on staffUsers/{uid}
+  }
+}
+
+export async function requestAdminVerificationCodeInFirestore(params: {
+  uid: string;
+  inviteId: string;
+  staffEmail: string;
+  staffName: string;
+}): Promise<void> {
+  const uid = sanitizeId(params.uid);
+  const inviteId = sanitizeId(params.inviteId);
+  const notifId = buildNotifId('req');
+  try {
+    await setDoc(doc(db, 'adminNotifications', notifId), {
+      id: notifId,
+      type: 'code_requested',
+      inviteId,
+      staffEmail: clamp(params.staffEmail.toLowerCase(), 180),
+      staffName: clamp(params.staffName || params.staffEmail, 120),
+      verificationCode: '',
+      requestedByUid: uid,
+      read: false,
+      createdAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.CREATE,
+      `adminNotifications/${notifId}`
+    );
+  }
+}
+
+export function subscribeToAdminNotifications(
+  onData: (items: AdminNotification[]) => void,
+  onError?: (err: Error) => void
+): Unsubscribe {
+  const ref = collection(db, 'adminNotifications');
+  const q = query(
+    ref,
+    orderBy('createdAt', 'desc'),
+    orderBy(documentId(), 'desc'),
+    limit(25)
+  );
+  return onSnapshot(
+    q,
+    (snap) => {
+      const items: AdminNotification[] = snap.docs.map((d) => {
+        const x = d.data();
+        return {
+          id: d.id,
+          type:
+            x.type === 'code_requested'
+              ? 'code_requested'
+              : 'staff_access_code',
+          inviteId: String(x.inviteId || ''),
+          staffEmail: String(x.staffEmail || ''),
+          staffName: String(x.staffName || ''),
+          verificationCode: String(x.verificationCode || ''),
+          requestedByUid: String(x.requestedByUid || ''),
+          read: Boolean(x.read),
+          createdAtIso: toIsoString(x.createdAt),
+        };
+      });
+      onData(items);
+    },
+    (err) => {
+      emitListenerError(err, OperationType.LIST, 'adminNotifications', onError);
+    }
+  );
+}
+
+export async function markAdminNotificationReadInFirestore(
+  notifId: string
+): Promise<void> {
+  const id = sanitizeId(notifId);
+  try {
+    await updateDoc(doc(db, 'adminNotifications', id), { read: true });
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.UPDATE,
+      `adminNotifications/${id}`
+    );
+  }
+}
+
+export async function deleteAdminNotificationInFirestore(
+  notifId: string
+): Promise<void> {
+  const id = sanitizeId(notifId);
+  try {
+    await deleteDoc(doc(db, 'adminNotifications', id));
+  } catch (error) {
+    handleFirestoreError(
+      error,
+      OperationType.DELETE,
+      `adminNotifications/${id}`
     );
   }
 }

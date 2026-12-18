@@ -51,6 +51,8 @@ import { EditorialMediaFrame } from './EditorialMediaFrame';
 import { PublicSiteShell } from './PublicSiteShell';
 import { OrganizationDetailPage } from './OrganizationDetailPage';
 import { NewsArticleReader } from './NewsArticleReader';
+import { LeadershipSection } from './LeadershipSection';
+import { MovementsPosterStack } from './MovementsPosterStack';
 
 const organizationCardImages: Record<string, string> = {
   'meter-byaj-andolan': '/images/organizations/meterbyaj.jpg',
@@ -90,6 +92,10 @@ const META_DESCRIPTIONS: Record<string, Record<PublicLang, string>> = {
     ne: 'संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal) — जनअधिकार, सामाजिक न्याय र श्रमजीवी वर्गको मुक्तिका लागि एकीकृत राजनीतिक अभियान।',
     en: "United People's Rights Front Nepal (UPRF Nepal) — a united political front for people's rights, social justice and working-class liberation.",
   },
+  leadership: {
+    ne: 'UPRF नेपालका नेता तथा जिम्मेवार पदाधिकारीहरू — नाम, पद, समिति वा जिल्लाअनुसार सजिलै खोज्नुहोस्।',
+    en: 'Leaders and representatives of UPRF Nepal — search by name, role, committee or district.',
+  },
   ideology: {
     ne: 'UPRF नेपालको वैचारिक आधार — जनअधिकार र मुक्तिको घोषणापत्र, आधारभूत सिद्धान्त र राजनीतिक अभिव्यक्ति।',
     en: 'The ideological foundation of UPRF Nepal — manifesto, core principles and political statements.',
@@ -119,6 +125,7 @@ const META_DESCRIPTIONS: Record<string, Record<PublicLang, string>> = {
 /** All section ids that the public hash-router can reveal. */
 const ROUTABLE_SECTIONS = [
   'about',
+  'leadership',
   'objectives',
   'ideology',
   'organizations',
@@ -312,7 +319,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   }, [currentPublicPage, activeOrgSlug, siteContent.theme.hiddenSections]);
 
   /* ----------------- scroll reveal + hero parallax ----------------- */
-  const revealKey = `${currentPublicPage}|${activeOrgSlug ?? ''}|${siteContent.posts.length}|${siteContent.gallery.length}|${siteContent.publications.length}`;
+  const revealKey = `${currentPublicPage}|${activeOrgSlug ?? ''}|${siteContent.posts.length}|${siteContent.gallery.length}|${siteContent.publications.length}|${siteContent.leaders.length}`;
   useScrollRevealAll(revealKey);
 
   useEffect(() => {
@@ -893,6 +900,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       activeOrgSlug={activeOrgSlug}
       homepage={siteContent.homepage}
       organizations={siteContent.organizations}
+      headerSocialLinks={siteContent.headerSocialLinks}
       theme={siteContent.theme}
       onNavigateHomeSection={handleNavigateHomeSection}
       onSelectOrganization={handleSelectOrgFromView}
@@ -981,6 +989,27 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                   className="h-full min-h-[280px] sm:min-h-[380px] lg:min-h-[460px] border border-zinc-200"
                 />
               </div>
+            </div>
+
+            <div className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
+              <MovementsPosterStack
+                posters={siteContent.movementPosters}
+                lang={lang}
+                onReadMore={(poster) => {
+                  if (
+                    poster.targetSlug &&
+                    siteContent.organizations.some(
+                      (org) => org.slug === poster.targetSlug
+                    )
+                  ) {
+                    handleSelectOrgFromView(
+                      poster.targetSlug as OrganizationSlug
+                    );
+                    return true;
+                  }
+                  return false;
+                }}
+              />
             </div>
 
             <button
@@ -1099,6 +1128,9 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
               </div>
             </div>
           </section>
+
+          {/* 2b. नेतृत्व र पदाधिकारी (Searchable Leadership Directory) */}
+          <LeadershipSection leaders={siteContent.leaders} />
 
           {/* 3. हाम्रो उद्देश्य (Dark Obsidian Contrast Section) */}
           <section

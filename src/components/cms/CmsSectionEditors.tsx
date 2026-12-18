@@ -233,7 +233,7 @@ export const IdentityHeroEditor: React.FC<
             />
           </label>
           <label className="space-y-1 text-xs font-semibold text-slate-700">
-            कर्मचारी लगइन लेबल
+            CMS लगइन लेबल
             <input
               value={nav.staffLogin}
               onChange={(e) => setNav({ staffLogin: e.target.value })}
@@ -241,7 +241,7 @@ export const IdentityHeroEditor: React.FC<
             />
           </label>
           <label className="space-y-1 text-xs font-semibold text-slate-700">
-            ड्यासबोर्ड बटन लेबल
+            CMS पोर्टल बटन लेबल
             <input
               value={nav.openDashboard}
               onChange={(e) => setNav({ openDashboard: e.target.value })}
