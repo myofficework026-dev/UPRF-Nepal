@@ -63,6 +63,10 @@ import {
   getDisplaySubdomain,
 } from '../services/tenantResolver';
 import type { MultiTenantDataset } from '../types/multiTenant';
+import {
+  AnimatedHeadline,
+  ParallaxFrame,
+} from './motion/MotionPrimitives';
 
 const organizationCardImages: Record<string, string> = {
   'meter-byaj-andolan': '/images/organizations/meterbyaj.jpg',
@@ -995,7 +999,11 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
         <div id="top">
           {/* 1. Hero Section */}
           <section data-section-id="hero" className="relative overflow-hidden bg-white">
-            <div className="mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:px-8 lg:py-20">
+            <div
+              className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#B91C1C]/[0.04] blur-3xl"
+              aria-hidden="true"
+            />
+            <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:px-8 lg:py-20">
               <div className="uprf-hero-stagger flex flex-col justify-center lg:col-span-6">
                 <div className="flex items-center gap-3.5">
                   <img
@@ -1013,12 +1021,9 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                   </div>
                 </div>
 
-                <h1
-                  style={{ textWrap: 'balance' }}
-                  className="mt-6 font-display text-3xl font-bold leading-[1.22] tracking-tight text-zinc-950 sm:text-4xl lg:text-[2.85rem]"
-                >
+                <AnimatedHeadline className="mt-6 font-display text-3xl font-bold leading-[1.22] tracking-tight text-zinc-950 sm:text-4xl lg:text-[2.85rem]">
                   {organization.heroHeadline}
-                </h1>
+                </AnimatedHeadline>
 
                 <p className="mt-5 max-w-2xl text-base leading-[1.75] text-zinc-700 sm:text-lg">
                   {organization.introLead}
@@ -1034,7 +1039,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       e.preventDefault();
                       handleNavigateHomeSection('about');
                     }}
-                    className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
+                    className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#991B1B] whitespace-nowrap"
                   >
                     <span>{hero.primaryCta}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1045,21 +1050,23 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       e.preventDefault();
                       handleNavigateHomeSection('contact');
                     }}
-                    className="uprf-btn-secondary inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-6 py-3 text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-900 hover:text-white whitespace-nowrap"
+                    className="uprf-btn-secondary inline-flex min-h-[46px] items-center justify-center rounded-lg border border-zinc-900 bg-white px-6 py-3 text-sm font-semibold text-zinc-900 transition-all duration-200 hover:-translate-y-0.5 hover:bg-zinc-900 hover:text-white whitespace-nowrap"
                   >
                     {hero.secondaryCta}
                   </a>
                 </div>
               </div>
 
-              <div className="lg:col-span-6" data-parallax="0.06">
-                <EditorialMediaFrame
-                  src={sanitizeSafeUrl(organization.heroImageSrc, HOMEPAGE_CONTENT.organization.heroImageSrc)}
-                  alt={organization.heroImageAlt}
-                  fit={siteContent.theme.heroImageFit}
-                  caption="नेपालका आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी जनताको अधिकार, न्याय र मुक्तिको यात्रा।"
-                  className="h-full min-h-[280px] sm:min-h-[380px] lg:min-h-[460px] border border-zinc-200"
-                />
+              <div className="lg:col-span-6">
+                <ParallaxFrame className="h-full rounded-2xl border border-zinc-200" offset={20}>
+                  <EditorialMediaFrame
+                    src={sanitizeSafeUrl(organization.heroImageSrc, HOMEPAGE_CONTENT.organization.heroImageSrc)}
+                    alt={organization.heroImageAlt}
+                    fit={siteContent.theme.heroImageFit}
+                    caption="नेपालका आर्थिक, सामाजिक तथा राजनीतिक संघर्षहरूलाई एकीकृत गर्दै श्रमजीवी जनताको अधिकार, न्याय र मुक्तिको यात्रा।"
+                    className="h-full min-h-[280px] sm:min-h-[380px] lg:min-h-[460px]"
+                  />
+                </ParallaxFrame>
               </div>
             </div>
 

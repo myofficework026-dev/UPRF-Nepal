@@ -1,9 +1,13 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowRight,
   Calendar,
   CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   FileText,
   Globe,
@@ -29,6 +33,14 @@ import {
 } from '../../services/tenantResolver';
 import { submitPublicContactToFirestore } from '../../services/multiTenantStore';
 import { sanitizeSafeUrl } from '../../services/cmsMedia';
+import {
+  AnimatedHeadline,
+  CinematicHeroImage,
+  EDITORIAL_EASE,
+  ParallaxFrame,
+  PortalScrollProgressBar,
+  RevealBlock,
+} from '../motion/MotionPrimitives';
 
 interface Props {
   org: OrganizationPortalRecord;
@@ -83,11 +95,14 @@ export const OrganizationPortalView: React.FC<Props> = ({
   onBackToHub,
   onSwitchOrg,
 }) => {
+  const prefersReduced = useReducedMotion();
   const [activeSection, setActiveSection] = useState<OrgPortalSectionKey>('home');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [selectedArticle, setSelectedArticle] = useState<PortalArticle | null>(null);
-  const [lightboxItem, setLightboxItem] = useState<PortalGalleryItem | null>(null);
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const [galleryFilter, setGalleryFilter] = useState<'all' | 'image' | 'video'>('all');
   const [archiveYearFilter, setArchiveYearFilter] = useState<string>('all');
+  const [expandedArchiveId, setExpandedArchiveId] = useState<string | null>(null);
 
   // Contact form state
   const [senderName, setSenderName] = useState('');
@@ -106,8 +121,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
   const fontClass = FONT_CLASS_MAP[org.branding.fontFamily] || FONT_CLASS_MAP.mukta;
 
   const navItems = useMemo(
-    () =>
-      (org.portalLayout.customNav || []).filter((item) => item.enabled),
+    () => (org.portalLayout.customNav || []).filter((item) => item.enabled),
     [org.portalLayout.customNav]
   );
 
@@ -124,6 +138,19 @@ export const OrganizationPortalView: React.FC<Props> = ({
     [archives, archiveYearFilter]
   );
 
+  const filteredGallery = useMemo(
+    () =>
+      galleryFilter === 'all'
+        ? galleryItems
+        : galleryItems.filter((g) => g.mediaType === galleryFilter),
+    [galleryItems, galleryFilter]
+  );
+
+  const lightboxItem =
+    lightboxIndex !== null && filteredGallery[lightboxIndex]
+      ? filteredGallery[lightboxIndex]
+      : null;
+
   const sisterOrgs = useMemo(
     () => allOrganizations.filter((o) => o.id !== org.id && o.status === 'active'),
     [allOrganizations, org.id]
@@ -132,22 +159,51 @@ export const OrganizationPortalView: React.FC<Props> = ({
   useEffect(() => {
     setActiveSection('home');
     setSelectedArticle(null);
-    setLightboxItem(null);
+    setLightboxIndex(null);
+    setGalleryFilter('all');
     setArchiveYearFilter('all');
+    setExpandedArchiveId(null);
+    setMobileMenuOpen(false);
     if (typeof document !== 'undefined') {
       document.title = `${org.nameNe} — ${displayHost}`;
     }
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
     }
-  }, [org.id, org.nameNe, displayHost]);
+  }, [org.id, org.nameNe, displayHost, prefersReduced]);
+
+  // Escape & arrow navigation for Lightbox and Mobile Menu
+  const stepLightbox = useCallback(
+    (delta: number) => {
+      if (filteredGallery.length === 0) return;
+      setLightboxIndex((prev) => {
+        if (prev === null) return null;
+        return (prev + delta + filteredGallery.length) % filteredGallery.length;
+      });
+    },
+    [filteredGallery.length]
+  );
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxIndex(null);
+        setMobileMenuOpen(false);
+      } else if (lightboxIndex !== null) {
+        if (e.key === 'ArrowRight') stepLightbox(1);
+        if (e.key === 'ArrowLeft') stepLightbox(-1);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [lightboxIndex, stepLightbox]);
 
   const navigate = (section: OrgPortalSectionKey) => {
     setActiveSection(section);
     setSelectedArticle(null);
     setMobileMenuOpen(false);
     if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
     }
   };
 
@@ -197,38 +253,56 @@ export const OrganizationPortalView: React.FC<Props> = ({
     '--portal-surface': surface,
   } as React.CSSProperties;
 
-  /* ---------------- DISTINCT HOMEPAGE TEMPLATES ---------------- */
+  /* ---------------- DISTINCT ANIMATED HOMEPAGE TEMPLATES ---------------- */
 
   const renderHero = () => {
     const coverSrc = sanitizeSafeUrl(org.branding.coverUrl, '');
 
     if (templateId === 'campaign_urgency') {
-      // Template 1: High-impact crimson campaign layout (Meter Byaj)
+      // Template 1: High-impact crimson documentary campaign (Meter Byaj)
       return (
         <section
           className="relative overflow-hidden text-white"
           style={{ backgroundColor: primary }}
         >
           {coverSrc && (
-            <img
+            <CinematicHeroImage
               src={coverSrc}
               alt={org.nameNe}
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-25 mix-blend-luminosity"
+              imgClassName="w-full h-full object-cover opacity-28 mix-blend-luminosity"
             />
           )}
-          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+          <div
+            className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/25 to-transparent pointer-events-none"
+            aria-hidden="true"
+          />
+          <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22">
             <div className="max-w-3xl">
-              <p className="text-xs tracking-wider font-medium text-amber-200 mb-3">
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+                className="text-xs tracking-wider font-medium text-amber-200 mb-3"
+              >
                 {displayHost} · {org.shortTag}
-              </p>
-              <h1 className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight text-balance">
+              </motion.p>
+              <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
                 {org.portalLayout.heroHeadlineNe || org.nameNe}
-              </h1>
-              <p className="mt-4 text-base sm:text-lg text-white/90 leading-relaxed max-w-2xl">
+              </AnimatedHeadline>
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.55, delay: 0.14, ease: EDITORIAL_EASE }}
+                className="mt-4 text-base sm:text-lg text-white/90 leading-relaxed max-w-2xl"
+              >
                 {org.portalLayout.heroSubheadlineNe || org.descriptionNe}
-              </p>
-              <div className="mt-7 flex flex-wrap gap-3">
+              </motion.p>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.22, ease: EDITORIAL_EASE }}
+                className="mt-7 flex flex-wrap gap-3"
+              >
                 <button
                   type="button"
                   onClick={() => navigate('news')}
@@ -244,12 +318,18 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 >
                   {org.portalLayout.secondaryCtaLabelNe || 'ऐतिहासिक अभिलेख'}
                 </button>
-              </div>
+              </motion.div>
             </div>
 
-            <div className="mt-10 pt-6 border-t border-white/20 grid grid-cols-1 md:grid-cols-3 gap-6">
-              {org.objectives.slice(0, 3).map((obj) => (
-                <div key={obj.number} className="space-y-1">
+            <div className="mt-12 pt-6 border-t border-white/20 grid grid-cols-1 md:grid-cols-3 gap-6">
+              {org.objectives.slice(0, 3).map((obj, idx) => (
+                <motion.div
+                  key={obj.number}
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.26 + idx * 0.08, ease: EDITORIAL_EASE }}
+                  className="space-y-1"
+                >
                   <div className="text-xs font-mono tabular-nums text-amber-300">
                     प्रमुख माग {obj.number}
                   </div>
@@ -257,7 +337,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   <p className="text-sm text-white/80 leading-relaxed line-clamp-2">
                     {obj.description}
                   </p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </div>
@@ -268,23 +348,36 @@ export const OrganizationPortalView: React.FC<Props> = ({
     if (templateId === 'research_advocacy') {
       // Template 2: Structured analytical split hero (Bittiya Shoshan)
       return (
-        <section className="bg-white border-b border-stone-200">
+        <section className="bg-white border-b border-stone-200 overflow-hidden">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
               <div className="lg:col-span-7 flex flex-col justify-center">
-                <p
+                <motion.p
+                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
                   className="text-xs font-semibold tracking-wider mb-3"
                   style={{ color: primary }}
                 >
                   {displayHost} · {org.shortTag}
-                </p>
-                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-stone-900 leading-tight text-balance">
+                </motion.p>
+                <AnimatedHeadline className="text-3xl sm:text-4xl lg:text-5xl font-bold text-stone-900 leading-tight">
                   {org.portalLayout.heroHeadlineNe || org.nameNe}
-                </h1>
-                <p className="mt-4 text-base text-stone-600 leading-relaxed max-w-2xl">
+                </AnimatedHeadline>
+                <motion.p
+                  initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.5, delay: 0.14, ease: EDITORIAL_EASE }}
+                  className="mt-4 text-base text-stone-600 leading-relaxed max-w-2xl"
+                >
                   {org.portalLayout.heroSubheadlineNe || org.descriptionNe}
-                </p>
-                <div className="mt-7 flex flex-wrap gap-3">
+                </motion.p>
+                <motion.div
+                  initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.22, ease: EDITORIAL_EASE }}
+                  className="mt-7 flex flex-wrap gap-3"
+                >
                   <button
                     type="button"
                     onClick={() => navigate('publications')}
@@ -301,22 +394,25 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   >
                     सम्पर्क तथा सुझाव
                   </button>
-                </div>
+                </motion.div>
               </div>
 
-              <div
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6, delay: 0.12, ease: EDITORIAL_EASE }}
                 className="lg:col-span-5 rounded-xl border border-stone-200 overflow-hidden flex flex-col justify-between"
                 style={{ backgroundColor: surface }}
               >
                 {coverSrc && (
-                  <div className="h-48 overflow-hidden bg-stone-200">
+                  <ParallaxFrame className="h-52 bg-stone-200" offset={14}>
                     <img
                       src={coverSrc}
                       alt={org.nameNe}
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />
-                  </div>
+                  </ParallaxFrame>
                 )}
                 <div className="p-6 space-y-3">
                   <h2 className="text-sm font-semibold text-stone-900">
@@ -352,7 +448,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                     </div>
                   </div>
                 </div>
-              </div>
+              </motion.div>
             </div>
           </div>
         </section>
@@ -363,27 +459,40 @@ export const OrganizationPortalView: React.FC<Props> = ({
       // Template 3: Warm archival paper broadsheet editorial (Bhumi Adhikar)
       return (
         <section
-          className="border-b border-stone-300/70"
+          className="border-b border-stone-300/70 overflow-hidden"
           style={{ backgroundColor: surface }}
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="text-center max-w-4xl mx-auto pb-8 border-b border-stone-300">
-              <p
-                className="text-xs uppercase tracking-[0.18em] font-semibold mb-3"
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
+                className="text-xs tracking-[0.16em] font-semibold mb-3"
                 style={{ color: accent }}
               >
                 {displayHost} · {org.shortTag}
-              </p>
-              <h1
-                className="text-3xl sm:text-5xl font-bold leading-tight text-balance"
+              </motion.p>
+              <AnimatedHeadline
+                className="text-3xl sm:text-5xl font-bold leading-tight"
                 style={{ color: primary }}
               >
                 {org.portalLayout.heroHeadlineNe || org.nameNe}
-              </h1>
-              <p className="mt-4 text-base sm:text-lg text-stone-700 leading-relaxed max-w-2xl mx-auto">
+              </AnimatedHeadline>
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.14, ease: EDITORIAL_EASE }}
+                className="mt-4 text-base sm:text-lg text-stone-700 leading-relaxed max-w-2xl mx-auto"
+              >
                 {org.portalLayout.heroSubheadlineNe || org.descriptionNe}
-              </p>
-              <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm">
+              </motion.p>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.22, ease: EDITORIAL_EASE }}
+                className="mt-6 flex flex-wrap items-center justify-center gap-4 text-sm"
+              >
                 <button
                   type="button"
                   onClick={() => navigate('archive')}
@@ -399,55 +508,82 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 >
                   {org.portalLayout.secondaryCtaLabelNe || 'फोटो ग्यालरी'}
                 </button>
-              </div>
+              </motion.div>
             </div>
 
             {coverSrc && (
-              <figure className="mt-8">
-                <div className="aspect-[21/9] rounded-lg overflow-hidden bg-stone-200 border border-stone-300/60">
+              <motion.figure
+                initial={prefersReduced ? false : { opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.7, delay: 0.18, ease: EDITORIAL_EASE }}
+                className="mt-8"
+              >
+                <ParallaxFrame
+                  className="aspect-[21/9] rounded-lg bg-stone-200 border border-stone-300/60"
+                  offset={22}
+                >
                   <img
                     src={coverSrc}
                     alt={org.nameNe}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                </div>
+                </ParallaxFrame>
                 <figcaption className="mt-2.5 text-xs text-stone-600 text-center">
                   {org.taglineNe || org.nameNe}
                 </figcaption>
-              </figure>
+              </motion.figure>
             )}
           </div>
         </section>
       );
     }
 
-    // Template 4: Bold dark charcoal & crimson action layout (Peoples Force Nepal)
+    // Template 4: Bold dark charcoal & crimson kinetic action layout (Peoples Force Nepal)
     return (
       <section className="relative bg-stone-950 text-white overflow-hidden">
-        <div
-          className="absolute inset-0 opacity-20"
+        <motion.div
+          animate={
+            prefersReduced
+              ? undefined
+              : { scale: [1, 1.08, 1], opacity: [0.18, 0.28, 0.18] }
+          }
+          transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-0 pointer-events-none"
           style={{
             background: `radial-gradient(circle at 80% 25%, ${accent}, transparent 55%)`,
           }}
           aria-hidden="true"
         />
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <p
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
                 className="text-xs font-semibold tracking-wider"
                 style={{ color: accent }}
               >
                 {displayHost} · {org.shortTag}
-              </p>
-              <h1 className="text-3xl sm:text-5xl font-bold leading-tight text-balance">
+              </motion.p>
+              <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight">
                 {org.portalLayout.heroHeadlineNe || org.nameNe}
-              </h1>
-              <p className="text-base text-stone-300 leading-relaxed">
+              </AnimatedHeadline>
+              <motion.p
+                initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.14, ease: EDITORIAL_EASE }}
+                className="text-base text-stone-300 leading-relaxed"
+              >
                 {org.portalLayout.heroSubheadlineNe || org.descriptionNe}
-              </p>
-              <div className="flex flex-wrap gap-3 pt-2">
+              </motion.p>
+              <motion.div
+                initial={prefersReduced ? false : { opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.45, delay: 0.22, ease: EDITORIAL_EASE }}
+                className="flex flex-wrap gap-3 pt-2"
+              >
                 <button
                   type="button"
                   onClick={() => navigate('news')}
@@ -464,39 +600,53 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 >
                   {org.portalLayout.secondaryCtaLabelNe || 'सम्पर्क / सहभागिता'}
                 </button>
-              </div>
+              </motion.div>
             </div>
 
-            <div className="lg:col-span-6">
+            <motion.div
+              initial={prefersReduced ? false : { opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.65, delay: 0.1, ease: EDITORIAL_EASE }}
+              className="lg:col-span-6"
+            >
               {coverSrc && (
-                <div className="aspect-[16/10] rounded-xl overflow-hidden border border-stone-800 bg-stone-900">
+                <ParallaxFrame
+                  className="aspect-[16/10] rounded-xl border border-stone-800 bg-stone-900"
+                  offset={16}
+                >
                   <img
                     src={coverSrc}
                     alt={org.nameNe}
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
-                </div>
+                </ParallaxFrame>
               )}
-            </div>
+            </motion.div>
           </div>
         </div>
       </section>
     );
   };
 
-  const renderArticleCard = (article: PortalArticle) => (
-    <article
+  const renderArticleCard = (article: PortalArticle, idx = 0) => (
+    <motion.article
       key={article.id}
-      className="bg-white border border-stone-200 rounded-xl overflow-hidden flex flex-col hover:border-stone-300 transition-colors"
+      initial={prefersReduced ? false : { opacity: 0, y: 16 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{ duration: 0.42, delay: Math.min(idx * 0.06, 0.24), ease: EDITORIAL_EASE }}
+      whileHover={prefersReduced ? undefined : { y: -3 }}
+      className="group bg-white border border-stone-200 rounded-xl overflow-hidden flex flex-col hover:border-stone-300 transition-colors duration-200"
     >
       {article.coverUrl && (
         <div className="aspect-[16/10] bg-stone-100 overflow-hidden">
           <img
             src={sanitizeSafeUrl(article.coverUrl, '')}
             alt={article.titleNe}
+            loading="lazy"
             referrerPolicy="no-referrer"
-            className="w-full h-full object-cover"
+            className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
           />
         </div>
       )}
@@ -526,11 +676,11 @@ export const OrganizationPortalView: React.FC<Props> = ({
             style={{ color: primary }}
           >
             विस्तारमा पढ्नुहोस्
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
           </button>
         </div>
       </div>
-    </article>
+    </motion.article>
   );
 
   const renderHomeContent = () => (
@@ -540,7 +690,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-16">
         {/* Latest News */}
         <section>
-          <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
+          <RevealBlock className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
             <div>
               <p className="text-xs font-medium text-stone-500">
                 {displayHost} · आधिकारिक अपडेट
@@ -558,28 +708,26 @@ export const OrganizationPortalView: React.FC<Props> = ({
               सबै समाचार हेर्नुहोस्
               <ArrowRight className="w-4 h-4" />
             </button>
-          </div>
+          </RevealBlock>
           {articles.length === 0 ? (
             <div className="py-10 text-center bg-white border border-stone-200 rounded-xl text-sm text-stone-500">
               यस पोर्टलका समाचारहरू केन्द्रीय CMS बाट थपिँदैछन्।
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {articles.slice(0, 3).map(renderArticleCard)}
+              {articles.slice(0, 3).map((art, i) => renderArticleCard(art, i))}
             </div>
           )}
         </section>
 
         {/* Objectives */}
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+        <RevealBlock className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-4 space-y-3">
             <p className="text-xs font-medium text-stone-500">परिचय र प्राथमिकता</p>
             <h2 className="text-2xl sm:text-3xl font-bold text-stone-900">
               संगठनको उद्देश्य र कार्यदिशा
             </h2>
-            <p className="text-sm text-stone-600 leading-relaxed">
-              {org.descriptionNe}
-            </p>
+            <p className="text-sm text-stone-600 leading-relaxed">{org.descriptionNe}</p>
             <button
               type="button"
               onClick={() => navigate('about')}
@@ -591,8 +739,15 @@ export const OrganizationPortalView: React.FC<Props> = ({
             </button>
           </div>
           <div className="lg:col-span-8 divide-y divide-stone-200 border-t border-b border-stone-200">
-            {org.objectives.map((obj) => (
-              <div key={obj.number} className="py-5 flex gap-5">
+            {org.objectives.map((obj, idx) => (
+              <motion.div
+                key={obj.number}
+                initial={prefersReduced ? false : { opacity: 0, x: 10 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={{ once: true, amount: 0.2 }}
+                transition={{ duration: 0.4, delay: idx * 0.06, ease: EDITORIAL_EASE }}
+                className="py-5 flex gap-5"
+              >
                 <span
                   className="text-lg font-bold font-mono tabular-nums shrink-0 pt-0.5"
                   style={{ color: primary }}
@@ -605,15 +760,15 @@ export const OrganizationPortalView: React.FC<Props> = ({
                     {obj.description}
                   </p>
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
-        </section>
+        </RevealBlock>
 
         {/* Historical Archive Preview */}
         {archives.length > 0 && (
           <section>
-            <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
+            <RevealBlock className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
               <div>
                 <p className="text-xs font-medium text-stone-500">इतिहास संरक्षण</p>
                 <h2 className="text-2xl sm:text-3xl font-bold text-stone-900">
@@ -629,12 +784,21 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 पूर्ण अभिलेख हेर्नुहोस्
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
+            </RevealBlock>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {archives.slice(0, 2).map((arc) => (
-                <div
+              {archives.slice(0, 2).map((arc, idx) => (
+                <motion.div
                   key={arc.id}
-                  className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col gap-3"
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.14 }}
+                  transition={{ duration: 0.4, delay: idx * 0.08, ease: EDITORIAL_EASE }}
+                  whileHover={prefersReduced ? undefined : { y: -2 }}
+                  onClick={() => {
+                    setExpandedArchiveId(arc.id);
+                    navigate('archive');
+                  }}
+                  className="bg-white border border-stone-200 hover:border-stone-300 rounded-xl p-6 flex flex-col gap-3 cursor-pointer transition-colors"
                 >
                   <div className="text-xs text-stone-500 flex items-center gap-2">
                     <span className="font-semibold tabular-nums" style={{ color: primary }}>
@@ -650,10 +814,10 @@ export const OrganizationPortalView: React.FC<Props> = ({
                     )}
                   </div>
                   <h3 className="text-lg font-bold text-stone-900">{arc.titleNe}</h3>
-                  <p className="text-sm text-stone-600 leading-relaxed">
+                  <p className="text-sm text-stone-600 leading-relaxed line-clamp-3">
                     {arc.descriptionNe}
                   </p>
-                </div>
+                </motion.div>
               ))}
             </div>
           </section>
@@ -662,7 +826,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
         {/* Gallery Preview */}
         {galleryItems.length > 0 && (
           <section>
-            <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
+            <RevealBlock className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
               <div>
                 <p className="text-xs font-medium text-stone-500">दृश्य संग्रह</p>
                 <h2 className="text-2xl sm:text-3xl font-bold text-stone-900">
@@ -678,21 +842,29 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 सबै ग्यालरी हेर्नुहोस्
                 <ArrowRight className="w-4 h-4" />
               </button>
-            </div>
+            </RevealBlock>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {galleryItems.slice(0, 3).map((item) => (
-                <button
+              {galleryItems.slice(0, 3).map((item, idx) => (
+                <motion.button
                   key={item.id}
                   type="button"
-                  onClick={() => setLightboxItem(item)}
+                  initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.14 }}
+                  transition={{ duration: 0.4, delay: idx * 0.06, ease: EDITORIAL_EASE }}
+                  onClick={() => {
+                    setGalleryFilter('all');
+                    setLightboxIndex(idx);
+                  }}
                   className="group text-left bg-white border border-stone-200 rounded-xl overflow-hidden cursor-pointer"
                 >
                   <div className="aspect-[4/3] bg-stone-100 overflow-hidden">
                     <img
                       src={sanitizeSafeUrl(item.thumbnailUrl || item.url, '')}
                       alt={item.titleNe}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                     />
                   </div>
                   <div className="p-3">
@@ -700,7 +872,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                       {item.titleNe}
                     </div>
                   </div>
-                </button>
+                </motion.button>
               ))}
             </div>
           </section>
@@ -713,10 +885,12 @@ export const OrganizationPortalView: React.FC<Props> = ({
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
       <div className="pb-6 border-b border-stone-200">
         <p className="text-xs font-medium text-stone-500 mb-2">{displayHost} · परिचय</p>
-        <h1 className="text-3xl sm:text-4xl font-bold text-stone-900">{org.nameNe}</h1>
+        <AnimatedHeadline className="text-3xl sm:text-4xl font-bold text-stone-900">
+          {org.nameNe}
+        </AnimatedHeadline>
         <p className="mt-1 text-sm text-stone-500">{org.nameEn}</p>
       </div>
-      <div className="prose prose-stone max-w-none space-y-4">
+      <div className="space-y-4">
         <p className="text-lg font-medium text-stone-800 leading-relaxed">
           {org.descriptionNe}
         </p>
@@ -729,8 +903,14 @@ export const OrganizationPortalView: React.FC<Props> = ({
       <div className="pt-6 border-t border-stone-200">
         <h2 className="text-2xl font-bold text-stone-900 mb-5">प्रमुख उद्देश्यहरू</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {org.objectives.map((obj) => (
-            <div key={obj.number} className="bg-white border border-stone-200 rounded-xl p-5">
+          {org.objectives.map((obj, idx) => (
+            <motion.div
+              key={obj.number}
+              initial={prefersReduced ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: idx * 0.06, ease: EDITORIAL_EASE }}
+              className="bg-white border border-stone-200 rounded-xl p-5"
+            >
               <div className="text-sm font-mono font-bold mb-2" style={{ color: primary }}>
                 {obj.number}
               </div>
@@ -738,7 +918,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
               <p className="mt-2 text-sm text-stone-600 leading-relaxed">
                 {obj.description}
               </p>
-            </div>
+            </motion.div>
           ))}
         </div>
       </div>
@@ -747,62 +927,78 @@ export const OrganizationPortalView: React.FC<Props> = ({
 
   const renderNews = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      {selectedArticle ? (
-        <article className="max-w-3xl mx-auto bg-white border border-stone-200 rounded-xl p-6 sm:p-10 space-y-6">
-          <button
-            type="button"
-            onClick={() => setSelectedArticle(null)}
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+      <AnimatePresence mode="wait">
+        {selectedArticle ? (
+          <motion.article
+            key={`article-${selectedArticle.id}`}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+            className="max-w-3xl mx-auto bg-white border border-stone-200 rounded-xl p-6 sm:p-10 space-y-6"
           >
-            <ArrowLeft className="w-4 h-4" />
-            सबै समाचारमा फर्कनुहोस्
-          </button>
-          <div className="text-xs text-stone-500 flex flex-wrap items-center gap-2">
-            <span className="font-semibold" style={{ color: primary }}>
-              {ARTICLE_TYPE_LABEL[selectedArticle.type] || selectedArticle.type}
-            </span>
-            <span aria-hidden="true">·</span>
-            <span className="tabular-nums">{selectedArticle.publishedAt}</span>
-            <span aria-hidden="true">·</span>
-            <span>{selectedArticle.author}</span>
-          </div>
-          <h1 className="text-2xl sm:text-4xl font-bold text-stone-900 leading-tight">
-            {selectedArticle.titleNe}
-          </h1>
-          {selectedArticle.coverUrl && (
-            <div className="aspect-[16/9] rounded-lg overflow-hidden bg-stone-100">
-              <img
-                src={sanitizeSafeUrl(selectedArticle.coverUrl, '')}
-                alt={selectedArticle.titleNe}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover"
-              />
+            <button
+              type="button"
+              onClick={() => setSelectedArticle(null)}
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-stone-600 hover:text-stone-900 cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              सबै समाचारमा फर्कनुहोस्
+            </button>
+            <div className="text-xs text-stone-500 flex flex-wrap items-center gap-2">
+              <span className="font-semibold" style={{ color: primary }}>
+                {ARTICLE_TYPE_LABEL[selectedArticle.type] || selectedArticle.type}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">{selectedArticle.publishedAt}</span>
+              <span aria-hidden="true">·</span>
+              <span>{selectedArticle.author}</span>
             </div>
-          )}
-          <p className="text-lg text-stone-700 leading-relaxed font-medium">
-            {selectedArticle.summaryNe}
-          </p>
-          <div className="text-base text-stone-800 leading-loose whitespace-pre-line border-t border-stone-200 pt-6">
-            {selectedArticle.bodyNe}
-          </div>
-        </article>
-      ) : (
-        <>
-          <div className="pb-4 border-b border-stone-200">
-            <p className="text-xs font-medium text-stone-500">{org.nameNe}</p>
-            <h1 className="text-3xl font-bold text-stone-900">समाचार तथा गतिविधि</h1>
-          </div>
-          {articles.length === 0 ? (
-            <div className="py-14 text-center bg-white border border-stone-200 rounded-xl text-sm text-stone-500">
-              हाल यस पोर्टलमा प्रकाशित समाचार उपलब्ध छैन। केन्द्रीय CMS बाट थप्न सकिन्छ।
+            <h1 className="text-2xl sm:text-4xl font-bold text-stone-900 leading-tight text-balance">
+              {selectedArticle.titleNe}
+            </h1>
+            {selectedArticle.coverUrl && (
+              <div className="aspect-[16/9] rounded-lg overflow-hidden bg-stone-100">
+                <img
+                  src={sanitizeSafeUrl(selectedArticle.coverUrl, '')}
+                  alt={selectedArticle.titleNe}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover"
+                />
+              </div>
+            )}
+            <p className="text-lg text-stone-700 leading-relaxed font-medium">
+              {selectedArticle.summaryNe}
+            </p>
+            <div className="text-base text-stone-800 leading-loose whitespace-pre-line border-t border-stone-200 pt-6">
+              {selectedArticle.bodyNe}
             </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {articles.map(renderArticleCard)}
+          </motion.article>
+        ) : (
+          <motion.div
+            key="news-list"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="space-y-8"
+          >
+            <div className="pb-4 border-b border-stone-200">
+              <p className="text-xs font-medium text-stone-500">{org.nameNe}</p>
+              <h1 className="text-3xl font-bold text-stone-900">समाचार तथा गतिविधि</h1>
             </div>
-          )}
-        </>
-      )}
+            {articles.length === 0 ? (
+              <div className="py-14 text-center bg-white border border-stone-200 rounded-xl text-sm text-stone-500">
+                हाल यस पोर्टलमा प्रकाशित समाचार उपलब्ध छैन। केन्द्रीय CMS बाट थप्न सकिन्छ।
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {articles.map((art, i) => renderArticleCard(art, i))}
+              </div>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 
@@ -814,28 +1010,30 @@ export const OrganizationPortalView: React.FC<Props> = ({
           <h1 className="text-3xl font-bold text-stone-900">ऐतिहासिक अभिलेख</h1>
         </div>
         {archiveYears.length > 0 && (
-          <div className="flex items-center gap-1 p-1 bg-stone-200/70 rounded-lg">
-            <button
-              type="button"
-              onClick={() => setArchiveYearFilter('all')}
-              className={`px-3 py-1.5 text-xs font-medium rounded-md cursor-pointer ${
-                archiveYearFilter === 'all' ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
-              }`}
-            >
-              सबै वर्ष
-            </button>
-            {archiveYears.map((yr) => (
-              <button
-                key={yr}
-                type="button"
-                onClick={() => setArchiveYearFilter(yr)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md tabular-nums cursor-pointer ${
-                  archiveYearFilter === yr ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600'
-                }`}
-              >
-                {yr}
-              </button>
-            ))}
+          <div className="flex flex-wrap items-center gap-1 p-1 bg-stone-200/70 rounded-xl">
+            {['all', ...archiveYears].map((yr) => {
+              const active = archiveYearFilter === yr;
+              return (
+                <button
+                  key={yr}
+                  type="button"
+                  onClick={() => setArchiveYearFilter(yr)}
+                  className={`relative px-3 py-1.5 text-xs font-medium rounded-lg tabular-nums cursor-pointer ${
+                    active ? 'text-stone-950 font-semibold' : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`portal-archive-yr-${org.id}`}
+                      transition={{ duration: 0.24, ease: EDITORIAL_EASE }}
+                      className="absolute inset-0 bg-white rounded-lg shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{yr === 'all' ? 'सबै वर्ष' : yr}</span>
+                </button>
+              );
+            })}
           </div>
         )}
       </div>
@@ -845,43 +1043,102 @@ export const OrganizationPortalView: React.FC<Props> = ({
           अभिलेख सामग्री केन्द्रीय CMS बाट थप्न सकिन्छ।
         </div>
       ) : (
-        <div className="divide-y divide-stone-200 border-t border-b border-stone-200">
-          {filteredArchives.map((item) => (
-            <article key={item.id} className="py-6 grid grid-cols-1 md:grid-cols-12 gap-5 items-start">
-              <div className="md:col-span-3 space-y-1">
-                <div className="text-sm font-bold font-mono tabular-nums" style={{ color: primary }}>
-                  {item.eventDateBs || item.year}
-                </div>
-                <div className="text-xs text-stone-500 flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5" />
-                  {MILESTONE_LABEL[item.milestoneType] || item.milestoneType}
-                </div>
-                {item.district && (
-                  <div className="text-xs text-stone-500 flex items-center gap-1.5">
-                    <MapPin className="w-3.5 h-3.5" />
-                    {item.district}{item.province ? `, ${item.province}` : ''}
+        <div className="relative pl-6 sm:pl-9">
+          <div
+            className="absolute left-[7px] sm:left-[11px] top-3 bottom-3 w-px bg-stone-300"
+            aria-hidden="true"
+          />
+          <div className="space-y-5">
+            {filteredArchives.map((item) => {
+              const expanded = expandedArchiveId === item.id;
+              return (
+                <motion.article
+                  key={item.id}
+                  layout={!prefersReduced}
+                  className="relative"
+                >
+                  <span
+                    aria-hidden="true"
+                    className="absolute -left-6 sm:-left-9 top-6 w-3.5 h-3.5 rounded-full border-2 transition-transform"
+                    style={{
+                      backgroundColor: primary,
+                      borderColor: surface,
+                      transform: expanded ? 'scale(1.25)' : 'scale(1)',
+                    }}
+                  />
+                  <div className="bg-white border border-stone-200 rounded-xl overflow-hidden">
+                    <button
+                      type="button"
+                      onClick={() => setExpandedArchiveId(expanded ? null : item.id)}
+                      aria-expanded={expanded}
+                      className="w-full text-left p-5 grid grid-cols-1 md:grid-cols-12 gap-4 items-start cursor-pointer"
+                    >
+                      <div className="md:col-span-3 space-y-1">
+                        <div className="text-sm font-bold font-mono tabular-nums" style={{ color: primary }}>
+                          {item.eventDateBs || item.year}
+                        </div>
+                        <div className="text-xs text-stone-500 flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5" />
+                          {MILESTONE_LABEL[item.milestoneType] || item.milestoneType}
+                        </div>
+                        {item.district && (
+                          <div className="text-xs text-stone-500 flex items-center gap-1.5">
+                            <MapPin className="w-3.5 h-3.5" />
+                            {item.district}{item.province ? `, ${item.province}` : ''}
+                          </div>
+                        )}
+                      </div>
+                      <div className="md:col-span-8 space-y-1.5">
+                        <h2 className="text-lg sm:text-xl font-bold text-stone-900">{item.titleNe}</h2>
+                        <p className={`text-sm text-stone-600 leading-relaxed ${expanded ? '' : 'line-clamp-2'}`}>
+                          {item.descriptionNe}
+                        </p>
+                      </div>
+                      <div className="md:col-span-1 flex md:justify-end">
+                        <span
+                          className={`inline-flex items-center justify-center w-8 h-8 rounded-full border border-stone-200 text-stone-600 transition-transform duration-200 ${
+                            expanded ? 'rotate-180 bg-stone-100' : ''
+                          }`}
+                        >
+                          <ChevronDown className="w-4 h-4" />
+                        </span>
+                      </div>
+                    </button>
+                    <AnimatePresence initial={false}>
+                      {expanded && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+                          className="overflow-hidden border-t border-stone-200/80 bg-stone-50/70"
+                        >
+                          <div className="p-5 space-y-3">
+                            <p className="text-sm text-stone-800 leading-relaxed whitespace-pre-line">
+                              {item.descriptionNe}
+                            </p>
+                            {item.documentUrl && (
+                              <a
+                                href={sanitizeSafeUrl(item.documentUrl, '#')}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
+                                style={{ color: primary }}
+                              >
+                                <FileText className="w-3.5 h-3.5" />
+                                दस्तावेज हेर्नुहोस् / डाउनलोड
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </div>
-                )}
-              </div>
-              <div className="md:col-span-9 space-y-2">
-                <h2 className="text-xl font-bold text-stone-900">{item.titleNe}</h2>
-                <p className="text-sm text-stone-700 leading-relaxed">{item.descriptionNe}</p>
-                {item.documentUrl && (
-                  <a
-                    href={sanitizeSafeUrl(item.documentUrl, '#')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold hover:underline"
-                    style={{ color: primary }}
-                  >
-                    <FileText className="w-3.5 h-3.5" />
-                    दस्तावेज हेर्नुहोस् / डाउनलोड
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-            </article>
-          ))}
+                </motion.article>
+              );
+            })}
+          </div>
         </div>
       )}
     </div>
@@ -899,8 +1156,15 @@ export const OrganizationPortalView: React.FC<Props> = ({
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {publications.map((pub) => (
-            <article key={pub.id} className="bg-white border border-stone-200 rounded-xl p-6 flex flex-col gap-3">
+          {publications.map((pub, idx) => (
+            <motion.article
+              key={pub.id}
+              initial={prefersReduced ? false : { opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: idx * 0.06, ease: EDITORIAL_EASE }}
+              whileHover={prefersReduced ? undefined : { y: -2 }}
+              className="bg-white border border-stone-200 hover:border-stone-300 rounded-xl p-6 flex flex-col gap-3 transition-colors"
+            >
               <div className="text-xs text-stone-500 flex items-center gap-2">
                 <span className="font-semibold" style={{ color: primary }}>
                   {PUB_TYPE_LABEL[pub.type] || pub.type}
@@ -929,7 +1193,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
               ) : (
                 <span className="text-xs text-stone-400">PDF फाइल चाँडै थपिनेछ</span>
               )}
-            </article>
+            </motion.article>
           ))}
         </div>
       )}
@@ -938,49 +1202,95 @@ export const OrganizationPortalView: React.FC<Props> = ({
 
   const renderGallery = () => (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
-      <div className="pb-4 border-b border-stone-200">
-        <p className="text-xs font-medium text-stone-500">{org.nameNe}</p>
-        <h1 className="text-3xl font-bold text-stone-900">फोटो तथा भिडियो ग्यालरी</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200">
+        <div>
+          <p className="text-xs font-medium text-stone-500">{org.nameNe}</p>
+          <h1 className="text-3xl font-bold text-stone-900">फोटो तथा भिडियो ग्यालरी</h1>
+        </div>
+        {galleryItems.length > 0 && (
+          <div className="flex items-center gap-1 p-1 bg-stone-200/70 rounded-xl">
+            {(
+              [
+                ['all', 'सबै'],
+                ['image', 'फोटो'],
+                ['video', 'भिडियो'],
+              ] as const
+            ).map(([val, label]) => {
+              const active = galleryFilter === val;
+              return (
+                <button
+                  key={val}
+                  type="button"
+                  onClick={() => {
+                    setGalleryFilter(val);
+                    setLightboxIndex(null);
+                  }}
+                  className={`relative px-3 py-1.5 text-xs font-medium rounded-lg cursor-pointer ${
+                    active ? 'text-stone-950 font-semibold' : 'text-stone-600 hover:text-stone-900'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId={`portal-gal-filter-${org.id}`}
+                      transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+                      className="absolute inset-0 bg-white rounded-lg shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-      {galleryItems.length === 0 ? (
+      {filteredGallery.length === 0 ? (
         <div className="py-14 text-center bg-white border border-stone-200 rounded-xl text-sm text-stone-500">
           ग्यालरी सामग्री केन्द्रीय CMS बाट थप्न सकिन्छ।
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {galleryItems.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setLightboxItem(item)}
-              className="group text-left bg-white border border-stone-200 rounded-xl overflow-hidden cursor-pointer"
-            >
-              <div className="aspect-[4/3] bg-stone-100 overflow-hidden relative">
-                {item.thumbnailUrl || item.url ? (
-                  <img
-                    src={sanitizeSafeUrl(item.thumbnailUrl || item.url, '')}
-                    alt={item.titleNe}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-stone-400">
-                    <ImageIcon className="w-8 h-8" />
-                  </div>
-                )}
-              </div>
-              <div className="p-4">
-                <div className="text-xs text-stone-500">
-                  {item.mediaType === 'video' ? 'भिडियो' : 'फोटो'}
-                  {item.date ? ` · ${item.date}` : ''}
+          <AnimatePresence mode="popLayout">
+            {filteredGallery.map((item, idx) => (
+              <motion.button
+                key={item.id}
+                layout={!prefersReduced}
+                initial={prefersReduced ? false : { opacity: 0, scale: 0.97 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={prefersReduced ? undefined : { opacity: 0, scale: 0.97 }}
+                transition={{ duration: 0.3, ease: EDITORIAL_EASE }}
+                type="button"
+                onClick={() => setLightboxIndex(idx)}
+                className="group text-left bg-white border border-stone-200 hover:border-stone-300 rounded-xl overflow-hidden cursor-pointer"
+              >
+                <div className="aspect-[4/3] bg-stone-100 overflow-hidden relative">
+                  {item.thumbnailUrl || item.url ? (
+                    <img
+                      src={sanitizeSafeUrl(item.thumbnailUrl || item.url, '')}
+                      alt={item.titleNe}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-stone-400">
+                      <ImageIcon className="w-8 h-8" />
+                    </div>
+                  )}
                 </div>
-                <h3 className="mt-1 font-bold text-stone-900">{item.titleNe}</h3>
-                {item.captionNe && (
-                  <p className="mt-1 text-xs text-stone-600 line-clamp-2">{item.captionNe}</p>
-                )}
-              </div>
-            </button>
-          ))}
+                <div className="p-4">
+                  <div className="text-xs text-stone-500">
+                    {item.mediaType === 'video' ? 'भिडियो' : 'फोटो'}
+                    {item.date ? ` · ${item.date}` : ''}
+                  </div>
+                  <h3 className="mt-1 font-bold text-stone-900">{item.titleNe}</h3>
+                  {item.captionNe && (
+                    <p className="mt-1 text-xs text-stone-600 line-clamp-2">{item.captionNe}</p>
+                  )}
+                </div>
+              </motion.button>
+            ))}
+          </AnimatePresence>
         </div>
       )}
     </div>
@@ -1119,6 +1429,8 @@ export const OrganizationPortalView: React.FC<Props> = ({
       className={`min-h-screen flex flex-col text-stone-900 ${fontClass}`}
       style={{ ...cssVars, backgroundColor: surface }}
     >
+      <PortalScrollProgressBar color={primary} />
+
       {/* Top affiliation bar linking back to UPRF Nepal hub */}
       <div className="bg-stone-900 text-stone-200 text-xs">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
@@ -1177,12 +1489,19 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   key={item.id}
                   type="button"
                   onClick={() => navigate(item.id)}
-                  className={`text-sm font-medium whitespace-nowrap shrink-0 py-1 border-b-2 transition-colors cursor-pointer ${
-                    active ? 'text-stone-900 font-semibold' : 'text-stone-600 border-transparent hover:text-stone-900'
+                  className={`relative text-sm font-medium whitespace-nowrap shrink-0 py-2 transition-colors cursor-pointer ${
+                    active ? 'text-stone-950 font-semibold' : 'text-stone-600 hover:text-stone-900'
                   }`}
-                  style={active ? { borderColor: primary } : undefined}
                 >
                   {item.labelNe}
+                  {active && (
+                    <motion.span
+                      layoutId={`portal-nav-underline-${org.id}`}
+                      transition={{ duration: 0.25, ease: EDITORIAL_EASE }}
+                      className="absolute left-0 right-0 bottom-0 h-[2px] rounded-full"
+                      style={{ backgroundColor: primary }}
+                    />
+                  )}
                 </button>
               );
             })}
@@ -1191,40 +1510,109 @@ export const OrganizationPortalView: React.FC<Props> = ({
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
-            className="lg:hidden p-2 rounded-lg text-stone-700 hover:bg-stone-100 cursor-pointer"
-            aria-label="मेनु खोल्नुहोस्"
+            className="lg:hidden inline-flex items-center justify-center w-11 h-11 rounded-lg text-stone-700 hover:bg-stone-100 cursor-pointer"
+            aria-label={mobileMenuOpen ? 'मेनु बन्द गर्नुहोस्' : 'मेनु खोल्नुहोस्'}
+            aria-expanded={mobileMenuOpen}
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
-
-        {mobileMenuOpen && (
-          <div className="lg:hidden bg-white border-t border-stone-200 px-4 py-3 space-y-1">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(item.id)}
-                className={`block w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium cursor-pointer ${
-                  activeSection === item.id ? 'bg-stone-100 text-stone-900 font-semibold' : 'text-stone-700'
-                }`}
-              >
-                {item.labelNe}
-              </button>
-            ))}
-          </div>
-        )}
       </header>
 
-      {/* Main Portal Body */}
+      {/* Animated Slide-Over Mobile Drawer */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <motion.button
+              type="button"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.2 }}
+              onClick={() => setMobileMenuOpen(false)}
+              className="absolute inset-0 bg-black/50 backdrop-blur-[1px]"
+              aria-label="मेनु बन्द गर्नुहोस्"
+            />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.28, ease: EDITORIAL_EASE }}
+              className="absolute right-0 top-0 bottom-0 w-72 max-w-[85vw] bg-white shadow-2xl flex flex-col"
+              aria-label="मोबाइल नेभिगेसन"
+            >
+              <div
+                className="px-5 py-4 text-white flex items-center justify-between"
+                style={{ backgroundColor: primary }}
+              >
+                <div className="min-w-0">
+                  <div className="text-sm font-bold truncate">{org.nameNe}</div>
+                  <div className="text-[11px] text-white/80 font-mono truncate">{displayHost}</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="w-9 h-9 inline-flex items-center justify-center rounded-lg hover:bg-white/15 cursor-pointer shrink-0"
+                  aria-label="मेनु बन्द गर्नुहोस्"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <nav className="flex-1 overflow-y-auto p-3 space-y-1">
+                {navItems.map((item) => {
+                  const active = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => navigate(item.id)}
+                      className={`w-full text-left px-3.5 py-3 rounded-lg text-sm font-medium transition-colors cursor-pointer ${
+                        active ? 'text-white font-semibold' : 'text-stone-700 hover:bg-stone-100'
+                      }`}
+                      style={active ? { backgroundColor: primary } : undefined}
+                    >
+                      {item.labelNe}
+                    </button>
+                  );
+                })}
+              </nav>
+              <div className="p-4 border-t border-stone-200 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onBackToHub();
+                  }}
+                  className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-stone-300 text-xs font-semibold text-stone-800 hover:bg-stone-50 cursor-pointer"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  UPRF Nepal मुख्य पोर्टल
+                </button>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Portal Body with Smooth Page Transitions */}
       <main className="flex-1">
-        {activeSection === 'home' && renderHomeContent()}
-        {activeSection === 'about' && renderAbout()}
-        {activeSection === 'news' && renderNews()}
-        {activeSection === 'archive' && renderArchive()}
-        {activeSection === 'publications' && renderPublications()}
-        {activeSection === 'gallery' && renderGallery()}
-        {activeSection === 'contact' && renderContact()}
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={`${org.id}-${activeSection}`}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+          >
+            {activeSection === 'home' && renderHomeContent()}
+            {activeSection === 'about' && renderAbout()}
+            {activeSection === 'news' && renderNews()}
+            {activeSection === 'archive' && renderArchive()}
+            {activeSection === 'publications' && renderPublications()}
+            {activeSection === 'gallery' && renderGallery()}
+            {activeSection === 'contact' && renderContact()}
+          </motion.div>
+        </AnimatePresence>
       </main>
 
       {/* Portal Footer with Sister Organizations */}
@@ -1232,7 +1620,9 @@ export const OrganizationPortalView: React.FC<Props> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-3">
             <div className="text-base font-bold text-white">{org.nameNe}</div>
-            <p className="text-xs text-stone-400 leading-relaxed">{org.taglineNe || org.descriptionNe}</p>
+            <p className="text-xs text-stone-400 leading-relaxed">
+              {org.taglineNe || org.descriptionNe}
+            </p>
             <div className="text-xs font-mono text-stone-500">{displayHost}</div>
           </div>
 
@@ -1280,43 +1670,92 @@ export const OrganizationPortalView: React.FC<Props> = ({
         </div>
       </footer>
 
-      {/* Gallery Lightbox */}
-      {lightboxItem && (
-        <div
-          className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-4"
-          onClick={() => setLightboxItem(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <div
-            className="max-w-4xl w-full bg-stone-900 rounded-xl overflow-hidden border border-stone-700"
-            onClick={(e) => e.stopPropagation()}
+      {/* Animated Keyboard-Accessible Gallery Lightbox */}
+      <AnimatePresence>
+        {lightboxItem && lightboxIndex !== null && (
+          <motion.div
+            key="lightbox-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4"
+            onClick={() => setLightboxIndex(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label={lightboxItem.titleNe}
           >
-            <div className="flex items-center justify-between px-4 py-3 border-b border-stone-800">
-              <div className="text-sm font-semibold text-white truncate">{lightboxItem.titleNe}</div>
-              <button
-                type="button"
-                onClick={() => setLightboxItem(null)}
-                className="p-1.5 rounded text-stone-400 hover:text-white cursor-pointer"
-                aria-label="बन्द गर्नुहोस्"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="bg-black flex items-center justify-center max-h-[75vh] overflow-hidden">
-              <img
-                src={sanitizeSafeUrl(lightboxItem.url || lightboxItem.thumbnailUrl, '')}
-                alt={lightboxItem.titleNe}
-                referrerPolicy="no-referrer"
-                className="max-h-[75vh] w-auto object-contain"
-              />
-            </div>
-            {lightboxItem.captionNe && (
-              <p className="p-4 text-xs text-stone-300 leading-relaxed">{lightboxItem.captionNe}</p>
-            )}
-          </div>
-        </div>
-      )}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96 }}
+              transition={{ duration: 0.22, ease: EDITORIAL_EASE }}
+              className="max-w-4xl w-full bg-stone-900 rounded-xl overflow-hidden border border-stone-700"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-stone-800 gap-4">
+                <div className="text-sm font-semibold text-white truncate">
+                  {lightboxItem.titleNe}
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-xs font-mono tabular-nums text-stone-400">
+                    {String(lightboxIndex + 1).padStart(2, '0')} /{' '}
+                    {String(filteredGallery.length).padStart(2, '0')}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setLightboxIndex(null)}
+                    className="p-1.5 rounded text-stone-400 hover:text-white cursor-pointer"
+                    aria-label="बन्द गर्नुहोस्"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+              <div className="relative bg-black flex items-center justify-center max-h-[75vh] overflow-hidden">
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={lightboxItem.id}
+                    src={sanitizeSafeUrl(lightboxItem.url || lightboxItem.thumbnailUrl, '')}
+                    alt={lightboxItem.titleNe}
+                    referrerPolicy="no-referrer"
+                    initial={{ opacity: 0, scale: 0.98 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.98 }}
+                    transition={{ duration: 0.2 }}
+                    className="max-h-[75vh] w-auto object-contain"
+                  />
+                </AnimatePresence>
+                {filteredGallery.length > 1 && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => stepLightbox(-1)}
+                      aria-label="अघिल्लो"
+                      className="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/80 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronLeft className="w-5 h-5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => stepLightbox(1)}
+                      aria-label="अर्को"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/60 text-white hover:bg-black/80 inline-flex items-center justify-center cursor-pointer"
+                    >
+                      <ChevronRight className="w-5 h-5" />
+                    </button>
+                  </>
+                )}
+              </div>
+              {lightboxItem.captionNe && (
+                <p className="p-4 text-xs text-stone-300 leading-relaxed">
+                  {lightboxItem.captionNe}
+                </p>
+              )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

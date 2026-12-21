@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, Languages, Lock, Menu, Search, X } from "lucide-react";
 import {
   HOMEPAGE_CONTENT,
@@ -572,83 +573,97 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
         </div>
       </header>
 
-      {mobileMenuOpen &&
-        createPortal(
-          <div className="uprf-mobile-drawer-layer lg:hidden" style={themeVars}>
-            <button
-              type="button"
-              aria-label={tr("menuClose")}
-              className="uprf-mobile-drawer-overlay"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <aside className="uprf-mobile-drawer" aria-label={tr("drawerTitle")}>
-              <div className="uprf-mobile-drawer-heading">
-                <div>
-                  <p className="text-xs font-semibold tracking-widest text-red-200">
-                    {tr("drawerKicker")}
-                  </p>
-                  <h2 className="mt-1 text-lg font-bold text-white">
-                    {tr("drawerTitle")}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  aria-label={tr("menuClose")}
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="uprf-mobile-drawer-close"
-                >
-                  <X className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="uprf-mobile-drawer-lang">
-                <button
-                  type="button"
-                  onClick={toggleLang}
-                  className="uprf-lang-toggle uprf-lang-toggle--drawer"
-                >
-                  <Languages className="h-3 w-3" aria-hidden="true" />
-                  <span>{lang === "ne" ? "English" : "नेपाली"}</span>
-                </button>
-              </div>
-              <nav className="uprf-mobile-drawer-links">
-                <button
-                  type="button"
-                  onClick={() => handleNavSection("top")}
-                >
-                  {tr("navHome")}
-                </button>
-                {visibleSubnav.map((item) => (
+      {createPortal(
+        <AnimatePresence>
+          {mobileMenuOpen && (
+            <div className="uprf-mobile-drawer-layer lg:hidden" style={themeVars}>
+              <motion.button
+                type="button"
+                aria-label={tr("menuClose")}
+                className="uprf-mobile-drawer-overlay"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.2 }}
+                onClick={() => setMobileMenuOpen(false)}
+              />
+              <motion.aside
+                className="uprf-mobile-drawer"
+                aria-label={tr("drawerTitle")}
+                initial={{ x: "100%" }}
+                animate={{ x: 0 }}
+                exit={{ x: "100%" }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div className="uprf-mobile-drawer-heading">
+                  <div>
+                    <p className="text-xs font-semibold tracking-widest text-red-200">
+                      {tr("drawerKicker")}
+                    </p>
+                    <h2 className="mt-1 text-lg font-bold text-white">
+                      {tr("drawerTitle")}
+                    </h2>
+                  </div>
                   <button
-                    key={item.id}
                     type="button"
-                    onClick={() => handleNavSection(item.id)}
+                    aria-label={tr("menuClose")}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="uprf-mobile-drawer-close"
                   >
-                    {tr(item.key)}
+                    <X className="h-5 w-5" />
                   </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={handleDiscreetLogin}
-                  className="uprf-mobile-drawer-staff"
-                >
-                  <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>{tr("staffAccess")}</span>
-                </button>
-              </nav>
-              <div className="border-t border-white/15 px-4 py-4">
-                <SocialFollowBar
-                  variant="drawer"
-                  lang={lang}
-                  links={headerSocialLinks}
-                />
-              </div>
-              <div className="uprf-mobile-drawer-footer">
-                {tr("drawerFooter")}
-              </div>
-            </aside>
-          </div>,
-          document.body
-        )}
+                </div>
+                <div className="uprf-mobile-drawer-lang">
+                  <button
+                    type="button"
+                    onClick={toggleLang}
+                    className="uprf-lang-toggle uprf-lang-toggle--drawer"
+                  >
+                    <Languages className="h-3 w-3" aria-hidden="true" />
+                    <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+                  </button>
+                </div>
+                <nav className="uprf-mobile-drawer-links">
+                  <button
+                    type="button"
+                    onClick={() => handleNavSection("top")}
+                  >
+                    {tr("navHome")}
+                  </button>
+                  {visibleSubnav.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavSection(item.id)}
+                    >
+                      {tr(item.key)}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    onClick={handleDiscreetLogin}
+                    className="uprf-mobile-drawer-staff"
+                  >
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{tr("staffAccess")}</span>
+                  </button>
+                </nav>
+                <div className="border-t border-white/15 px-4 py-4">
+                  <SocialFollowBar
+                    variant="drawer"
+                    lang={lang}
+                    links={headerSocialLinks}
+                  />
+                </div>
+                <div className="uprf-mobile-drawer-footer">
+                  {tr("drawerFooter")}
+                </div>
+              </motion.aside>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body
+      )}
 
       <main>{children}</main>
 

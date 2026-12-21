@@ -1,4 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'motion/react';
 import {
   getRedirectResult,
   onAuthStateChanged,
@@ -540,89 +541,105 @@ export default function App() {
 
   if (viewMode === 'staff_login' && !isAuthorizedCmsAdmin) {
     return (
-      <Suspense
-        fallback={
-          <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-sm font-medium text-slate-600">
-            {lang === 'ne' ? 'सुरक्षित लगइन खुल्दैछ...' : 'Loading secure login...'}
-          </div>
-        }
-      >
-        <StaffLoginView
-          isSignedIn={Boolean(isFirebaseLive)}
-          isAuthorizedCmsAdmin={isAuthorizedCmsAdmin}
-          firebaseUserEmail={firebaseUser?.email ?? null}
-          authStatus={effectiveLoginStatus}
-          authError={authError}
-          isSigningIn={isSigningIn}
-          isEmbeddedFrame={isEmbeddedFrame}
-          popupBlocked={popupBlocked}
-          verifyingCode={verifyingCode}
-          verificationError={verificationError}
-          requestingCode={requestingCode}
-          codeRequestedNotice={codeRequestedNotice}
-          onVerifyAccessCode={(code) => void handleVerifyAccessCode(code)}
-          onRequestAdminCode={() => void handleRequestAdminCode()}
-          onSignInGoogle={() => void handleSignInGoogle()}
-          onSignOut={() => void handleSignOut()}
-          onEnterWebsiteCms={() => setViewMode('portal')}
-          onBackHome={handleBackToPublicHome}
-        />
-      </Suspense>
+      <MotionConfig reducedMotion="user">
+        <Suspense
+          fallback={
+            <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 text-sm font-medium text-slate-600">
+              {lang === 'ne' ? 'सुरक्षित लगइन खुल्दैछ...' : 'Loading secure login...'}
+            </div>
+          }
+        >
+          <StaffLoginView
+            isSignedIn={Boolean(isFirebaseLive)}
+            isAuthorizedCmsAdmin={isAuthorizedCmsAdmin}
+            firebaseUserEmail={firebaseUser?.email ?? null}
+            authStatus={effectiveLoginStatus}
+            authError={authError}
+            isSigningIn={isSigningIn}
+            isEmbeddedFrame={isEmbeddedFrame}
+            popupBlocked={popupBlocked}
+            verifyingCode={verifyingCode}
+            verificationError={verificationError}
+            requestingCode={requestingCode}
+            codeRequestedNotice={codeRequestedNotice}
+            onVerifyAccessCode={(code) => void handleVerifyAccessCode(code)}
+            onRequestAdminCode={() => void handleRequestAdminCode()}
+            onSignInGoogle={() => void handleSignInGoogle()}
+            onSignOut={() => void handleSignOut()}
+            onEnterWebsiteCms={() => setViewMode('portal')}
+            onBackHome={handleBackToPublicHome}
+          />
+        </Suspense>
+      </MotionConfig>
     );
   }
 
   if (viewMode !== 'portal' || !isAuthorizedCmsAdmin) {
-    if (activeSubdomainOrg) {
-      return (
-        <div className="uprf-page-enter">
-          <PreviewPortalSwitcher
-            organizations={portalDataset.organizations}
-            activeMode="org"
-            activeSubdomain={activeSubdomainOrg.subdomain}
-            onSelectHub={handleBackToPublicHome}
-            onSelectOrg={handleOpenOrgPortal}
-            onSelectCms={handleOpenCmsAccess}
-          />
-          <Suspense
-            fallback={
-              <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-sm font-medium text-stone-600">
-                पोर्टल लोड हुँदैछ...
-              </div>
-            }
-          >
-            <OrganizationPortalView
-              org={activeSubdomainOrg}
-              allOrganizations={portalDataset.organizations}
-              articles={filterItemsForPortal(portalDataset.articles, activeSubdomainOrg.id)}
-              archives={filterItemsForPortal(portalDataset.archives, activeSubdomainOrg.id)}
-              publications={filterItemsForPortal(portalDataset.publications, activeSubdomainOrg.id)}
-              galleryItems={filterItemsForPortal(portalDataset.galleryItems, activeSubdomainOrg.id)}
-              onBackToHub={handleBackToPublicHome}
-              onSwitchOrg={handleOpenOrgPortal}
-            />
-          </Suspense>
-        </div>
-      );
-    }
-
     return (
-      <div className="uprf-page-enter">
-        <PreviewPortalSwitcher
-          organizations={portalDataset.organizations}
-          activeMode="hub"
-          activeSubdomain={null}
-          onSelectHub={handleBackToPublicHome}
-          onSelectOrg={handleOpenOrgPortal}
-          onSelectCms={handleOpenCmsAccess}
-        />
-        <HomeLandingPage
-          activeOrgSlug={activeOrgSlug}
-          portalDataset={portalDataset}
-          onSelectOrganization={handleSelectOrganization}
-          onOpenOrgPortal={handleOpenOrgPortal}
-          onOpenStaffAccess={handleOpenCmsAccess}
-        />
-      </div>
+      <MotionConfig reducedMotion="user">
+        <AnimatePresence mode="wait" initial={false}>
+          {activeSubdomainOrg ? (
+            <motion.div
+              key={`org-${activeSubdomainOrg.id}`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <PreviewPortalSwitcher
+                organizations={portalDataset.organizations}
+                activeMode="org"
+                activeSubdomain={activeSubdomainOrg.subdomain}
+                onSelectHub={handleBackToPublicHome}
+                onSelectOrg={handleOpenOrgPortal}
+                onSelectCms={handleOpenCmsAccess}
+              />
+              <Suspense
+                fallback={
+                  <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-sm font-medium text-stone-600">
+                    पोर्टल लोड हुँदैछ...
+                  </div>
+                }
+              >
+                <OrganizationPortalView
+                  org={activeSubdomainOrg}
+                  allOrganizations={portalDataset.organizations}
+                  articles={filterItemsForPortal(portalDataset.articles, activeSubdomainOrg.id)}
+                  archives={filterItemsForPortal(portalDataset.archives, activeSubdomainOrg.id)}
+                  publications={filterItemsForPortal(portalDataset.publications, activeSubdomainOrg.id)}
+                  galleryItems={filterItemsForPortal(portalDataset.galleryItems, activeSubdomainOrg.id)}
+                  onBackToHub={handleBackToPublicHome}
+                  onSwitchOrg={handleOpenOrgPortal}
+                />
+              </Suspense>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="uprf-hub"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <PreviewPortalSwitcher
+                organizations={portalDataset.organizations}
+                activeMode="hub"
+                activeSubdomain={null}
+                onSelectHub={handleBackToPublicHome}
+                onSelectOrg={handleOpenOrgPortal}
+                onSelectCms={handleOpenCmsAccess}
+              />
+              <HomeLandingPage
+                activeOrgSlug={activeOrgSlug}
+                portalDataset={portalDataset}
+                onSelectOrganization={handleSelectOrganization}
+                onOpenOrgPortal={handleOpenOrgPortal}
+                onOpenStaffAccess={handleOpenCmsAccess}
+              />
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </MotionConfig>
     );
   }
 
