@@ -359,6 +359,163 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["refId", "name", "contact", "status", "source", "createdAt"]
+    },
+    "OrganizationPortal": {
+      "title": "OrganizationPortal",
+      "description": "Dynamic affiliated organization record powering real subdomain portals (<subdomain>.uprfnepal.org).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "slug": { "type": "string", "minLength": 2, "maxLength": 80 },
+        "subdomain": { "type": "string", "minLength": 2, "maxLength": 48 },
+        "status": { "type": "string", "enum": ["active", "draft", "archived"] },
+        "sortOrder": { "type": "integer" },
+        "nameNe": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "nameEn": { "type": "string", "maxLength": 160 },
+        "shortTag": { "type": "string", "maxLength": 80 },
+        "taglineNe": { "type": "string", "maxLength": 260 },
+        "taglineEn": { "type": "string", "maxLength": 260 },
+        "descriptionNe": { "type": "string", "maxLength": 1500 },
+        "descriptionDetails": { "type": "array" },
+        "branding": { "type": "object" },
+        "portalLayout": { "type": "object" },
+        "objectives": { "type": "array" },
+        "contact": { "type": "object" },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "slug", "subdomain", "status", "nameNe", "nameEn", "shortTag", "descriptionNe", "updatedBy", "updatedAt"]
+    },
+    "PortalArticle": {
+      "title": "PortalArticle",
+      "description": "News, notices, press releases, events, opinions, and documents scoped to a hub or organization portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerOrgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sharedToHub": { "type": "boolean" },
+        "type": { "type": "string", "enum": ["news", "notice", "press_release", "event", "opinion", "document"] },
+        "titleNe": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "titleEn": { "type": "string", "maxLength": 220 },
+        "slug": { "type": "string", "maxLength": 120 },
+        "summaryNe": { "type": "string", "maxLength": 600 },
+        "bodyNe": { "type": "string", "maxLength": 12000 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "author": { "type": "string", "maxLength": 120 },
+        "tags": { "type": "array" },
+        "status": { "type": "string", "enum": ["draft", "published"] },
+        "eventDate": { "type": "string", "maxLength": 40 },
+        "publishedAt": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerOrgId", "sharedToHub", "type", "titleNe", "summaryNe", "bodyNe", "status", "updatedBy", "updatedAt"]
+    },
+    "PortalArchiveItem": {
+      "title": "PortalArchiveItem",
+      "description": "Historical movement timeline entry linked to an organization portal and optionally shared to the main hub.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerOrgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sharedToHub": { "type": "boolean" },
+        "year": { "type": "string", "maxLength": 16 },
+        "eventDateBs": { "type": "string", "maxLength": 40 },
+        "eventDateAd": { "type": "string", "maxLength": 40 },
+        "district": { "type": "string", "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 40 },
+        "milestoneType": { "type": "string", "enum": ["movement", "agreement", "memorandum", "rally", "assembly", "report"] },
+        "titleNe": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "descriptionNe": { "type": "string", "maxLength": 4000 },
+        "documentUrl": { "type": "string", "maxLength": 1000 },
+        "mediaUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerOrgId", "sharedToHub", "titleNe", "descriptionNe", "milestoneType", "updatedBy", "updatedAt"]
+    },
+    "PortalPublication": {
+      "title": "PortalPublication",
+      "description": "Manifestos, reports, pamphlets, statements, and books across hub and organization portals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerOrgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sharedToHub": { "type": "boolean" },
+        "type": { "type": "string", "enum": ["manifesto", "report", "pamphlet", "statement", "book"] },
+        "titleNe": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "summaryNe": { "type": "string", "maxLength": 800 },
+        "year": { "type": "string", "maxLength": 16 },
+        "fileUrl": { "type": "string", "maxLength": 1000 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerOrgId", "sharedToHub", "type", "titleNe", "summaryNe", "updatedBy", "updatedAt"]
+    },
+    "PortalGalleryItem": {
+      "title": "PortalGalleryItem",
+      "description": "Photo and video gallery items belonging to the hub or an organization portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerOrgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sharedToHub": { "type": "boolean" },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "url": { "type": "string", "maxLength": 1000 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "titleNe": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "captionNe": { "type": "string", "maxLength": 600 },
+        "date": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerOrgId", "sharedToHub", "mediaType", "titleNe", "captionNe", "updatedBy", "updatedAt"]
+    },
+    "SolidarityCampaign": {
+      "title": "SolidarityCampaign",
+      "description": "Joint cross-organization solidarity and collaboration campaigns.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "titleNe": { "type": "string", "minLength": 1, "maxLength": 220 },
+        "titleEn": { "type": "string", "maxLength": 220 },
+        "summaryNe": { "type": "string", "maxLength": 600 },
+        "bodyNe": { "type": "string", "maxLength": 5000 },
+        "participatingOrgIds": { "type": "array", "description": "Bounded list of participating organization IDs (max 20)." },
+        "status": { "type": "string", "enum": ["active", "upcoming", "completed"] },
+        "location": { "type": "string", "maxLength": 120 },
+        "dateLabel": { "type": "string", "maxLength": 80 },
+        "callToActionUrl": { "type": "string", "maxLength": 1000 },
+        "coverUrl": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "maxLength": 40 },
+        "updatedBy": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "titleNe", "summaryNe", "bodyNe", "status", "participatingOrgIds", "updatedBy", "updatedAt"]
+    },
+    "ContactSubmission": {
+      "title": "ContactSubmission",
+      "description": "Public contact, membership, and solidarity form submissions routed to the hub or a specific organization portal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": { "type": "string", "enum": ["membership", "contact", "solidarity"] },
+        "targetOrgId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "contact": { "type": "string", "minLength": 6, "maxLength": 160 },
+        "district": { "type": "string", "maxLength": 80 },
+        "province": { "type": "string", "maxLength": 40 },
+        "interest": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["new", "reviewed", "archived"] },
+        "createdAtClient": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "type", "targetOrgId", "name", "contact", "district", "province", "interest", "message", "status", "createdAtClient", "createdAt"]
     }
   },
   "firestore": {
@@ -425,6 +582,34 @@
     "/membershipRequests/{requestId}": {
       "schema": { "$ref": "#/entities/MembershipRequest" },
       "description": "Standalone public membership and solidarity registration requests."
+    },
+    "/organizations/{orgId}": {
+      "schema": { "$ref": "#/entities/OrganizationPortal" },
+      "description": "Dynamic affiliated organization registry powering real subdomain portals."
+    },
+    "/articles/{articleId}": {
+      "schema": { "$ref": "#/entities/PortalArticle" },
+      "description": "Articles, news, notices, press releases, opinions, and documents scoped by portal."
+    },
+    "/archives/{archiveId}": {
+      "schema": { "$ref": "#/entities/PortalArchiveItem" },
+      "description": "Historical movement archives scoped by organization and optionally shared to hub."
+    },
+    "/publications/{pubId}": {
+      "schema": { "$ref": "#/entities/PortalPublication" },
+      "description": "Publications and reports across hub and organization portals."
+    },
+    "/galleryItems/{itemId}": {
+      "schema": { "$ref": "#/entities/PortalGalleryItem" },
+      "description": "Photo and video gallery items across hub and organization portals."
+    },
+    "/solidarityCampaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/SolidarityCampaign" },
+      "description": "Joint solidarity and collaboration campaigns linking multiple organizations."
+    },
+    "/contactSubmissions/{submissionId}": {
+      "schema": { "$ref": "#/entities/ContactSubmission" },
+      "description": "Unified public contact, membership, and solidarity inbox for admins."
     }
   }
 }

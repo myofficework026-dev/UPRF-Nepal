@@ -44,6 +44,32 @@ import {
   getOrganizationBySlug,
   type OrganizationSlug,
 } from './data/organizationsContent';
+import {
+  DEFAULT_ORGANIZATIONS,
+  DEFAULT_PORTAL_ARCHIVES,
+  DEFAULT_PORTAL_ARTICLES,
+  DEFAULT_PORTAL_GALLERY,
+  DEFAULT_PORTAL_PUBLICATIONS,
+  DEFAULT_SOLIDARITY_CAMPAIGNS,
+} from './data/defaultPortalRegistry';
+import {
+  filterItemsForPortal,
+  loadMultiTenantPublicData,
+} from './services/multiTenantStore';
+import {
+  buildPortalUrl,
+  isPreviewDeployment,
+  resolveTenantFromLocation,
+  sanitizeSubdomain,
+} from './services/tenantResolver';
+import type { MultiTenantDataset } from './types/multiTenant';
+import { PreviewPortalSwitcher } from './components/portal/PreviewPortalSwitcher';
+
+const OrganizationPortalView = lazy(() =>
+  import('./components/portal/OrganizationPortalView').then((mod) => ({
+    default: mod.OrganizationPortalView,
+  }))
+);
 
 const WebsiteCmsView = lazy(() =>
   import('./components/WebsiteCmsView').then((mod) => ({
@@ -108,11 +134,29 @@ export default function App() {
     }
   }, []);
 
+  const [portalDataset, setPortalDataset] = useState<MultiTenantDataset>({
+    organizations: DEFAULT_ORGANIZATIONS,
+    articles: DEFAULT_PORTAL_ARTICLES,
+    archives: DEFAULT_PORTAL_ARCHIVES,
+    publications: DEFAULT_PORTAL_PUBLICATIONS,
+    galleryItems: DEFAULT_PORTAL_GALLERY,
+    solidarityCampaigns: DEFAULT_SOLIDARITY_CAMPAIGNS,
+    source: 'fallback',
+  });
+
+  const [activeSubdomain, setActiveSubdomain] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const t = resolveTenantFromLocation(window.location);
+    return t.mode === 'org' ? t.subdomain : null;
+  });
+
   const [viewMode, setViewMode] = useState<'home' | 'staff_login' | 'portal'>(
-    () =>
-      typeof window !== 'undefined' && isCmsLoginHash(window.location.hash)
-        ? 'staff_login'
-        : 'home'
+    () => {
+      if (typeof window === 'undefined') return 'home';
+      const t = resolveTenantFromLocation(window.location);
+      if (t.mode === 'cms') return 'staff_login';
+      return isCmsLoginHash(window.location.hash) ? 'staff_login' : 'home';
+    }
   );
 
   const [activeOrgSlug, setActiveOrgSlug] = useState<OrganizationSlug | null>(
@@ -126,6 +170,43 @@ export default function App() {
       return null;
     }
   );
+
+  const reloadPortalDataset = useCallback(async () => {
+    const data = await loadMultiTenantPublicData();
+    setPortalDataset(data);
+  }, []);
+
+  useEffect(() => {
+    void reloadPortalDataset();
+  }, [reloadPortalDataset]);
+
+  useEffect(() => {
+    const syncTenant = () => {
+      const t = resolveTenantFromLocation(window.location);
+      if (t.mode === 'cms') {
+        setActiveSubdomain(null);
+        setViewMode((prev) => (prev === 'portal' ? 'portal' : 'staff_login'));
+      } else if (t.mode === 'org') {
+        setActiveSubdomain(t.subdomain);
+        setViewMode('home');
+      } else {
+        setActiveSubdomain(null);
+      }
+    };
+    window.addEventListener('popstate', syncTenant);
+    return () => window.removeEventListener('popstate', syncTenant);
+  }, []);
+
+  const activeSubdomainOrg = useMemo(() => {
+    if (!activeSubdomain) return null;
+    return (
+      portalDataset.organizations.find(
+        (o) =>
+          o.subdomain.toLowerCase() === activeSubdomain.toLowerCase() ||
+          o.slug.toLowerCase() === activeSubdomain.toLowerCase()
+      ) ?? null
+    );
+  }, [activeSubdomain, portalDataset.organizations]);
 
   const isFirebaseLive = Boolean(authReady && firebaseUser?.emailVerified);
   const isBootstrappedAdmin =
@@ -401,22 +482,46 @@ export default function App() {
     }
   };
 
+  const handleOpenOrgPortal = useCallback((subdomain: string) => {
+    const clean = sanitizeSubdomain(subdomain);
+    if (!clean) return;
+    if (!isPreviewDeployment()) {
+      window.location.href = buildPortalUrl(clean, '/');
+      return;
+    }
+    setActiveSubdomain(clean);
+    setActiveOrgSlug(null);
+    setViewMode('home');
+    window.history.pushState(null, '', `/?tenant=${encodeURIComponent(clean)}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
+
   const handleOpenCmsAccess = () => {
     if (isAuthorizedCmsAdmin) {
       setViewMode('portal');
       window.scrollTo({ top: 0, behavior: 'smooth' });
       return;
     }
+    if (!isPreviewDeployment()) {
+      window.location.href = buildPortalUrl('cms', '/');
+      return;
+    }
+    setActiveSubdomain(null);
     setViewMode('staff_login');
-    window.history.replaceState(null, '', '#cms-login');
+    window.history.pushState(null, '', '/?tenant=cms#cms-login');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleBackToPublicHome = () => {
+    if (!isPreviewDeployment() && activeSubdomain) {
+      window.location.href = buildPortalUrl('hub', '/');
+      return;
+    }
     setViewMode('home');
     setActiveOrgSlug(null);
+    setActiveSubdomain(null);
     setNotifOpen(false);
-    window.history.replaceState(null, '', '#top');
+    window.history.pushState(null, '', '/');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -467,11 +572,54 @@ export default function App() {
   }
 
   if (viewMode !== 'portal' || !isAuthorizedCmsAdmin) {
+    if (activeSubdomainOrg) {
+      return (
+        <div className="uprf-page-enter">
+          <PreviewPortalSwitcher
+            organizations={portalDataset.organizations}
+            activeMode="org"
+            activeSubdomain={activeSubdomainOrg.subdomain}
+            onSelectHub={handleBackToPublicHome}
+            onSelectOrg={handleOpenOrgPortal}
+            onSelectCms={handleOpenCmsAccess}
+          />
+          <Suspense
+            fallback={
+              <div className="flex min-h-screen items-center justify-center bg-stone-50 px-4 text-sm font-medium text-stone-600">
+                पोर्टल लोड हुँदैछ...
+              </div>
+            }
+          >
+            <OrganizationPortalView
+              org={activeSubdomainOrg}
+              allOrganizations={portalDataset.organizations}
+              articles={filterItemsForPortal(portalDataset.articles, activeSubdomainOrg.id)}
+              archives={filterItemsForPortal(portalDataset.archives, activeSubdomainOrg.id)}
+              publications={filterItemsForPortal(portalDataset.publications, activeSubdomainOrg.id)}
+              galleryItems={filterItemsForPortal(portalDataset.galleryItems, activeSubdomainOrg.id)}
+              onBackToHub={handleBackToPublicHome}
+              onSwitchOrg={handleOpenOrgPortal}
+            />
+          </Suspense>
+        </div>
+      );
+    }
+
     return (
       <div className="uprf-page-enter">
+        <PreviewPortalSwitcher
+          organizations={portalDataset.organizations}
+          activeMode="hub"
+          activeSubdomain={null}
+          onSelectHub={handleBackToPublicHome}
+          onSelectOrg={handleOpenOrgPortal}
+          onSelectCms={handleOpenCmsAccess}
+        />
         <HomeLandingPage
           activeOrgSlug={activeOrgSlug}
+          portalDataset={portalDataset}
           onSelectOrganization={handleSelectOrganization}
+          onOpenOrgPortal={handleOpenOrgPortal}
           onOpenStaffAccess={handleOpenCmsAccess}
         />
       </div>
@@ -764,6 +912,9 @@ export default function App() {
             staffUsers={staffUsers}
             staffInvites={staffInvites}
             adminNotifications={adminNotifications}
+            portalDataset={portalDataset}
+            onRefreshPortalDataset={reloadPortalDataset}
+            onOpenPortalPreview={handleOpenOrgPortal}
             requestedTab={requestedCmsTab}
             onClearRequestedTab={() => setRequestedCmsTab(null)}
             onPreviewSite={handleBackToPublicHome}

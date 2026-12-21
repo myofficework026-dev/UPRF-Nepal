@@ -196,7 +196,7 @@ export function normalizePublicSiteContent(
   return {
     homepage,
     organizations:
-      Array.isArray(content.organizations) && content.organizations.length === 4
+      Array.isArray(content.organizations) && content.organizations.length > 0
         ? content.organizations
         : DEFAULT_PUBLIC_SITE_CONTENT.organizations,
     posts: Array.isArray(content.posts)
@@ -399,7 +399,7 @@ export async function getPublicSiteContent(): Promise<PublicSiteContent> {
       !content ||
       !content.homepage ||
       !Array.isArray(content.organizations) ||
-      content.organizations.length !== 4
+      content.organizations.length === 0
     ) {
       return DEFAULT_PUBLIC_SITE_CONTENT;
     }

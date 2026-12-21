@@ -1100,5 +1100,192 @@ service cloud.firestore {
 
       allow update, delete: if false;
     }
+
+    /* ------------------------------------------------------------------ */
+    /* Multi-Tenant Dynamic Portal Collections                            */
+    /* Public read on published/active content; Super Admin writes with   */
+    /* strict ID, schema, size, author UID, and server-timestamp checks.  */
+    /* ------------------------------------------------------------------ */
+
+    function isValidOrgPortalDoc(data) {
+      return data.id is string && isValidId(data.id)
+        && data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 80
+        && data.subdomain is string && data.subdomain.size() >= 2 && data.subdomain.size() <= 48
+        && data.status in ['active', 'draft', 'archived']
+        && data.nameNe is string && data.nameNe.size() >= 1 && data.nameNe.size() <= 160
+        && data.nameEn is string && data.nameEn.size() <= 160
+        && data.shortTag is string && data.shortTag.size() <= 80
+        && data.descriptionNe is string && data.descriptionNe.size() <= 1500
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /organizations/{orgId} {
+      allow get: if isValidId(orgId);
+      allow list: if resource.data.status in ['active', 'draft', 'archived'];
+      allow create, update: if isValidId(orgId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidOrgPortalDoc(incoming())
+        && incoming().id == orgId;
+      allow delete: if isValidId(orgId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidPortalArticle(data) {
+      return data.id is string && isValidId(data.id)
+        && data.ownerOrgId is string && isValidId(data.ownerOrgId)
+        && data.sharedToHub is bool
+        && data.type in ['news', 'notice', 'press_release', 'event', 'opinion', 'document']
+        && data.titleNe is string && data.titleNe.size() >= 1 && data.titleNe.size() <= 220
+        && data.summaryNe is string && data.summaryNe.size() <= 600
+        && data.bodyNe is string && data.bodyNe.size() <= 12000
+        && data.status in ['draft', 'published']
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /articles/{articleId} {
+      allow get: if isValidId(articleId) && (
+        resource == null ||
+        resource.data.status == 'published' ||
+        (isVerifiedUser() && isSuperAdmin())
+      );
+      allow list: if resource.data.status == 'published' || (isVerifiedUser() && isSuperAdmin());
+      allow create, update: if isValidId(articleId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidPortalArticle(incoming())
+        && incoming().id == articleId;
+      allow delete: if isValidId(articleId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidPortalArchive(data) {
+      return data.id is string && isValidId(data.id)
+        && data.ownerOrgId is string && isValidId(data.ownerOrgId)
+        && data.sharedToHub is bool
+        && data.titleNe is string && data.titleNe.size() >= 1 && data.titleNe.size() <= 220
+        && data.descriptionNe is string && data.descriptionNe.size() <= 4000
+        && data.milestoneType in ['movement', 'agreement', 'memorandum', 'rally', 'assembly', 'report']
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /archives/{archiveId} {
+      allow get: if isValidId(archiveId);
+      allow list: if resource.data.sharedToHub in [true, false];
+      allow create, update: if isValidId(archiveId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidPortalArchive(incoming())
+        && incoming().id == archiveId;
+      allow delete: if isValidId(archiveId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidPortalPublication(data) {
+      return data.id is string && isValidId(data.id)
+        && data.ownerOrgId is string && isValidId(data.ownerOrgId)
+        && data.sharedToHub is bool
+        && data.type in ['manifesto', 'report', 'pamphlet', 'statement', 'book']
+        && data.titleNe is string && data.titleNe.size() >= 1 && data.titleNe.size() <= 220
+        && data.summaryNe is string && data.summaryNe.size() <= 800
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /publications/{pubId} {
+      allow get: if isValidId(pubId);
+      allow list: if resource.data.sharedToHub in [true, false];
+      allow create, update: if isValidId(pubId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidPortalPublication(incoming())
+        && incoming().id == pubId;
+      allow delete: if isValidId(pubId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidPortalGallery(data) {
+      return data.id is string && isValidId(data.id)
+        && data.ownerOrgId is string && isValidId(data.ownerOrgId)
+        && data.sharedToHub is bool
+        && data.mediaType in ['image', 'video']
+        && data.titleNe is string && data.titleNe.size() >= 1 && data.titleNe.size() <= 180
+        && data.captionNe is string && data.captionNe.size() <= 600
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /galleryItems/{itemId} {
+      allow get: if isValidId(itemId);
+      allow list: if resource.data.sharedToHub in [true, false];
+      allow create, update: if isValidId(itemId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidPortalGallery(incoming())
+        && incoming().id == itemId;
+      allow delete: if isValidId(itemId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidSolidarityCampaign(data) {
+      return data.id is string && isValidId(data.id)
+        && data.titleNe is string && data.titleNe.size() >= 1 && data.titleNe.size() <= 220
+        && data.summaryNe is string && data.summaryNe.size() <= 600
+        && data.bodyNe is string && data.bodyNe.size() <= 5000
+        && data.status in ['active', 'upcoming', 'completed']
+        && data.participatingOrgIds is list && data.participatingOrgIds.size() <= 20
+        && data.updatedBy == request.auth.uid
+        && data.updatedAt == request.time;
+    }
+
+    match /solidarityCampaigns/{campaignId} {
+      allow get: if isValidId(campaignId);
+      allow list: if resource.data.status in ['active', 'upcoming', 'completed'];
+      allow create, update: if isValidId(campaignId)
+        && isVerifiedUser()
+        && isSuperAdmin()
+        && isValidSolidarityCampaign(incoming())
+        && incoming().id == campaignId;
+      allow delete: if isValidId(campaignId) && isVerifiedUser() && isSuperAdmin();
+    }
+
+    function isValidContactSubmissionBase(data) {
+      return data.keys().hasAll([
+          'id', 'type', 'targetOrgId', 'name', 'contact',
+          'district', 'province', 'interest', 'message', 'status', 'createdAtClient', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'type', 'targetOrgId', 'name', 'contact',
+          'district', 'province', 'interest', 'message', 'status', 'createdAtClient', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && data.type in ['membership', 'contact', 'solidarity']
+        && data.targetOrgId is string && isValidId(data.targetOrgId)
+        && data.name is string && data.name.size() >= 2 && data.name.size() <= 120
+        && data.contact is string && data.contact.size() >= 6 && data.contact.size() <= 160
+        && data.district is string && data.district.size() <= 80
+        && data.province is string && data.province.size() <= 40
+        && data.interest is string && data.interest.size() <= 120
+        && data.message is string && data.message.size() <= 2000
+        && data.createdAtClient is string && data.createdAtClient.size() <= 40
+        && data.createdAt is timestamp;
+    }
+
+    match /contactSubmissions/{submissionId} {
+      allow get: if isValidId(submissionId) && isVerifiedUser() && (isSuperAdmin() || isTrustedAdminEmail());
+      allow list: if isVerifiedUser() && (isSuperAdmin() || isTrustedAdminEmail());
+      allow create: if isValidId(submissionId)
+        && isValidContactSubmissionBase(incoming())
+        && incoming().id == submissionId
+        && incoming().status == 'new'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(submissionId)
+        && isVerifiedUser()
+        && (isSuperAdmin() || isTrustedAdminEmail())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().status in ['new', 'reviewed', 'archived']
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && incoming().updatedAt == request.time;
+      allow delete: if isValidId(submissionId) && isVerifiedUser() && isSuperAdmin();
+    }
   }
 }

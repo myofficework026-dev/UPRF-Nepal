@@ -16,18 +16,23 @@ import {
   type SiteThemeConfig,
 } from "../data/siteTheme";
 import { sanitizeSafeUrl } from "../services/cmsMedia";
+import type { OrganizationPortalRecord } from "../types/multiTenant";
+import { getDisplaySubdomain } from "../services/tenantResolver";
 import { usePublicLang } from "./PublicLangContext";
 import { BackToTopButton, ScrollProgressBar } from "./ScrollEffects";
 import { SocialFollowBar, type SocialLinkItem } from "./SocialFollowBar";
+import { PWAInstallButton } from "./PWAInstallButton";
 
 interface PublicSiteShellProps {
   activeOrgSlug: OrganizationSlug | null;
   homepage?: HomepageContentConfig;
   organizations?: ConstituentOrganization[];
+  portalOrganizations?: OrganizationPortalRecord[];
   headerSocialLinks?: SocialLinkItem[];
   theme?: SiteThemeConfig;
   onNavigateHomeSection: (sectionId?: string) => void;
   onSelectOrganization: (slug: OrganizationSlug) => void;
+  onOpenOrgPortal?: (subdomain: string) => void;
   onOpenStaffAccess: () => void;
   onQuickSearch?: (query: string) => void;
   children: React.ReactNode;
@@ -41,30 +46,30 @@ type SubnavKey =
   | "navIdeology"
   | "navNews"
   | "navPublications"
+  | "navOrgs"
   | "navCampaigns"
   | "navGallery"
   | "navDirectory"
   | "navEvents"
   | "navDocuments"
+  | "navArchive"
+  | "navSolidarity"
   | "navContact"
   | "navMembership"
   | "navCalendar";
 
+/** Exact 10 core hub sections required for UPRF Nepal main website */
 const SUBNAV_SECTIONS: { id: string; key: SubnavKey }[] = [
   { id: "about", key: "navAbout" },
-  { id: "leadership", key: "navLeadership" },
-  { id: "objectives", key: "navObjectives" },
   { id: "ideology", key: "navIdeology" },
   { id: "public-updates", key: "navNews" },
   { id: "publications", key: "navPublications" },
-  { id: "campaigns", key: "navCampaigns" },
+  { id: "organizations", key: "navOrgs" },
+  { id: "archive", key: "navArchive" },
   { id: "gallery", key: "navGallery" },
-  { id: "directory", key: "navDirectory" },
-  { id: "events", key: "navEvents" },
-  { id: "public-pages", key: "navDocuments" },
-  { id: "membership", key: "navMembership" },
+  { id: "solidarity", key: "navSolidarity" },
+  { id: "leadership", key: "navLeadership" },
   { id: "contact", key: "navContact" },
-  { id: "calendar", key: "navCalendar" },
 ];
 
 const ORG_ACCENTS: Record<
@@ -96,10 +101,12 @@ const ORG_ACCENTS: Record<
 const ShellInner: React.FC<PublicSiteShellProps> = ({
   homepage,
   organizations,
+  portalOrganizations,
   headerSocialLinks,
   theme,
   onNavigateHomeSection,
   onSelectOrganization,
+  onOpenOrgPortal,
   onOpenStaffAccess,
   onQuickSearch,
   children,
@@ -379,50 +386,81 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                         </p>
                       </div>
                       <div className="mt-2 space-y-2">
-                        {activeOrgs.map((org) => {
-                          const color = ORG_ACCENTS[org.slug] ?? {
-                            color: "#991b1b",
-                            background: "#fef2f2",
-                            badge: "bg-red-100 text-red-700 ring-red-200",
-                          };
-                          return (
-                            <button
-                              key={org.slug}
-                              type="button"
-                              onClick={() => handleChooseOrg(org.slug)}
-                              className={`uprf-org-item uprf-org-item-${org.slug} flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200`}
-                              style={{
-                                color: color.color,
-                                backgroundColor: color.background,
-                              }}
-                            >
-                              <span
-                                className={`uprf-org-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ring-1 ${color.badge}`}
-                              >
-                                {org.slug === "meter-byaj-andolan"
-                                  ? "मि"
-                                  : org.slug === "bittiya-shoshan-andolan"
-                                    ? "वि"
-                                    : org.slug === "bhumi-adhikar-andolan"
-                                      ? "भू"
-                                      : "PF"}
-                              </span>
-                              <span
-                                className="uprf-org-name text-sm font-bold leading-6"
-                                style={{
-                                  color: color.color,
-                                  display: "block",
-                                  opacity: 1,
+                        {portalOrganizations && portalOrganizations.length > 0
+                          ? portalOrganizations.map((portal) => (
+                              <button
+                                key={portal.id}
+                                type="button"
+                                onClick={() => {
+                                  setDesktopDropdownOpen(false);
+                                  if (onOpenOrgPortal) {
+                                    onOpenOrgPortal(portal.subdomain);
+                                  } else {
+                                    handleChooseOrg(portal.slug);
+                                  }
                                 }}
+                                className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-zinc-50 border border-zinc-100"
                               >
-                                {org.name}
-                                <span className="uprf-org-subtitle">
-                                  {org.englishSubtitle}
+                                <span
+                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
+                                  style={{ backgroundColor: portal.branding.primaryColor }}
+                                >
+                                  {portal.branding.initials}
                                 </span>
-                              </span>
-                            </button>
-                          );
-                        })}
+                                <span className="min-w-0 flex-1">
+                                  <span
+                                    className="block truncate text-sm font-bold leading-snug"
+                                    style={{ color: portal.branding.primaryColor }}
+                                  >
+                                    {portal.nameNe}
+                                  </span>
+                                  <span className="block truncate text-[11px] font-mono text-zinc-500">
+                                    {getDisplaySubdomain(portal.subdomain)}
+                                  </span>
+                                </span>
+                              </button>
+                            ))
+                          : activeOrgs.map((org) => {
+                              const color = ORG_ACCENTS[org.slug] ?? {
+                                color: "#991b1b",
+                                background: "#fef2f2",
+                                badge: "bg-red-100 text-red-700 ring-red-200",
+                              };
+                              const fallbackInitials = (org.name || "स")
+                                .trim()
+                                .slice(0, 2);
+                              return (
+                                <button
+                                  key={org.slug}
+                                  type="button"
+                                  onClick={() => handleChooseOrg(org.slug)}
+                                  className={`uprf-org-item uprf-org-item-${org.slug} flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left transition-all duration-200`}
+                                  style={{
+                                    color: color.color,
+                                    backgroundColor: color.background,
+                                  }}
+                                >
+                                  <span
+                                    className={`uprf-org-badge flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-sm font-extrabold ring-1 ${color.badge}`}
+                                  >
+                                    {fallbackInitials}
+                                  </span>
+                                  <span
+                                    className="uprf-org-name text-sm font-bold leading-6"
+                                    style={{
+                                      color: color.color,
+                                      display: "block",
+                                      opacity: 1,
+                                    }}
+                                  >
+                                    {org.name}
+                                    <span className="uprf-org-subtitle">
+                                      {org.englishSubtitle}
+                                    </span>
+                                  </span>
+                                </button>
+                              );
+                            })}
                       </div>
                     </div>
                   )}
@@ -675,7 +713,10 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                 ))}
             </div>
 
-            <p className="text-xs text-zinc-500">{footer.copyright}</p>
+            <div className="flex flex-col items-start gap-3">
+              <PWAInstallButton lang={lang} />
+              <p className="text-xs text-zinc-500">{footer.copyright}</p>
+            </div>
           </div>
         </div>
       </footer>

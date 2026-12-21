@@ -48,7 +48,7 @@ export interface GalleryItem {
 export type NepalProvince =
   | 'कोशी'
   | 'मधेश'
-  | 'बगमती'
+  | 'बागमती'
   | 'गण्डकी'
   | 'लुम्बिनी'
   | 'कर्णाली'
@@ -167,25 +167,25 @@ export const IDEOLOGY_CONTENT: IdeologyContent = {
         'मिटरब्याज, भूमि शोषण र वित्तीय दोहनजस्ता आर्थिक शोषणका मूल कारणहरूविरुद्ध प्रत्यक्ष हस्तक्षेप गर्नु।',
     },
   ],
-  statementsHeading: 'राजनीतिक अभिव्यक्ति',
+  statementsHeading: 'साझा मञ्चको दृष्टिकोण',
   statements: [
     {
       id: 'ekikrit-abhiyan',
-      heading: 'एकीकृत अभियानको आवश्यकता',
+      heading: 'एकीकृत साझा मञ्चको आवश्यकता',
       body:
-        'छुट्टाछुट्टै आन्दोलनले शक्ति बाँड्छ; एकीकृत मोर्चाले शक्ति जोड्छ। मिटरब्याज विरुद्धको संघर्ष, भूमि अधिकारको लडाइँ, वित्तीय शोषणविरुद्धको अभियान र जनवादी शक्तिको निर्माण एउटै अधिकार-संघर्षका विभिन्न मोर्चाहरू हुन्।',
+        'छुट्टाछुट्टै आन्दोलनले शक्ति बाँड्छ; साझा डिजिटल मञ्चले आवाज र ऐक्यबद्धता जोड्छ। मिटरब्याज विरुद्धको संघर्ष, वित्तीय शोषणविरुद्धको अभियान, भूमि अधिकारको लडाइँ र Peoples Force Nepal एउटै जनअधिकार संघर्षका सहकार्यशील मोर्चाहरू हुन्।',
     },
     {
       id: 'janata-nai-master',
-      heading: 'जनता नै परिवर्तनको मुख्य शक्ति',
+      heading: 'जनता र संगठित ऐक्यबद्धता नै मुख्य शक्ति',
       body:
-        'संविधान, कानुन र नीतिमा जनताको पक्ष जित्न सकिने मुख्य शक्ति संगठित जनमत हो। मोर्चाले संसदीय अभ्यास, सडक संघर्ष र सामुदायिक एकतालाई संयोजन गर्छ।',
+        'कानुन, नीति र सामाजिक संरचनामा जनताको पक्ष बलियो बनाउने मुख्य आधार सचेत जनमत, तथ्यगत अभिलेख र विभिन्न जनसंगठनबीचको आपसी सहकार्य हो।',
     },
     {
       id: 'sasta-nyay',
-      heading: 'पीडितको पहिलो अधिकार — न्याय',
+      heading: 'इतिहास संरक्षण र न्यायको पहुँच',
       body:
-        'मिटरब्याज पीडित, भूमिहीन र श्रम शोषणका शिकार नागरिकको न्यायिक प्रक्रियामा पहुँच सुरक्षित गर्नु मोर्चाको दैनिक अभ्यास हो। यसै कारण मोर्चाले पीडित अभिलेख प्रणाली सञ्चालन गर्दछ।',
+        'जनआन्दोलनका तथ्य, घोषणापत्र, संघर्षका अभिलेख र पीडित समुदायको आवाज भावी पुस्ताका लागि सुरक्षित राख्नु र ऐक्यबद्धता प्रवर्द्धन गर्नु यस साझा प्लेटफर्मको मूल दायित्व हो।',
     },
   ],
 };
@@ -313,15 +313,15 @@ export const DISTRICT_DIRECTORY: DistrictDirectoryEntry[] = [
   { id: 'd06', districtNe: 'सप्तरी', districtEn: 'Saptari', province: 'मधेश', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd07', districtNe: 'बारा', districtEn: 'Bara', province: 'मधेश', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd08', districtNe: 'पर्सा', districtEn: 'Parsa', province: 'मधेश', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
-  { id: 'd09', districtNe: 'नवलपरासी (बर्दघाट सूस्ता पूर्व)', districtEn: 'Nawalparasi West', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
+  { id: 'd09', districtNe: 'नवलपरासी (बर्दघाट सुस्ता पश्चिम)', districtEn: 'Nawalparasi West', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd10', districtNe: 'रुपन्देही', districtEn: 'Rupandehi', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd11', districtNe: 'कपिलवस्तु', districtEn: 'Kapilvastu', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd12', districtNe: 'दाङ', districtEn: 'Dang', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd13', districtNe: 'बाँके', districtEn: 'Banke', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd14', districtNe: 'बर्दिया', districtEn: 'Bardiya', province: 'लुम्बिनी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd15', districtNe: 'कैलाली', districtEn: 'Kailali', province: 'सुदूरपश्चिम', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
-  { id: 'd16', districtNe: 'काठमाडौं', districtEn: 'Kathmandu', province: 'बगमती', coordinationNote: 'केन्द्रीय कार्यालय सहजीकरण', contact: '' },
-  { id: 'd17', districtNe: 'ललितपुर', districtEn: 'Lalitpur', province: 'बगमती', coordinationNote: 'केन्द्रीय कार्यालय सहजीकरण', contact: '' },
+  { id: 'd16', districtNe: 'काठमाडौं', districtEn: 'Kathmandu', province: 'बागमती', coordinationNote: 'केन्द्रीय कार्यालय सहजीकरण', contact: '' },
+  { id: 'd17', districtNe: 'ललितपुर', districtEn: 'Lalitpur', province: 'बागमती', coordinationNote: 'केन्द्रीय कार्यालय सहजीकरण', contact: '' },
   { id: 'd18', districtNe: 'मोरङ', districtEn: 'Morang', province: 'कोशी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd19', districtNe: 'सुनसरी', districtEn: 'Sunsari', province: 'कोशी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
   { id: 'd20', districtNe: 'झापा', districtEn: 'Jhapa', province: 'कोशी', coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत', contact: '' },
@@ -330,7 +330,7 @@ export const DISTRICT_DIRECTORY: DistrictDirectoryEntry[] = [
 export const PROVINCE_ORDER: NepalProvince[] = [
   'कोशी',
   'मधेश',
-  'बगमती',
+  'बागमती',
   'गण्डकी',
   'लुम्बिनी',
   'कर्णाली',

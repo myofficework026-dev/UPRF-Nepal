@@ -1,8 +1,4 @@
-export type OrganizationSlug =
-  | 'meter-byaj-andolan'
-  | 'bittiya-shoshan-andolan'
-  | 'bhumi-adhikar-andolan'
-  | 'peoples-force-nepal';
+export type OrganizationSlug = string;
 
 export interface OrganizationObjectiveItem {
   number: string;
@@ -170,7 +166,7 @@ export const CONSTITUENT_ORGANIZATIONS: ConstituentOrganization[] = [
   },
   {
     slug: 'bhumi-adhikar-andolan',
-    name: 'भूमि अधिकार आन्दोलन, नेपाल',
+    name: 'भूमि अधिकार आन्दोलन नेपाल',
     englishSubtitle: 'Land Rights Movement, Nepal',
     shortTag: 'भूमि तथा आवास अधिकार',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61562326557782',
@@ -234,7 +230,7 @@ export const CONSTITUENT_ORGANIZATIONS: ConstituentOrganization[] = [
   },
   {
     slug: 'peoples-force-nepal',
-    name: 'Peoples Force, Nepal',
+    name: 'Peoples Force Nepal',
     englishSubtitle: 'जनशक्ति, नेपाल · Civic & Working-Class Solidarity Front',
     shortTag: 'जनएकता र नागरिक अभियान',
     facebookUrl: 'https://www.facebook.com/profile.php?id=61584017043031',

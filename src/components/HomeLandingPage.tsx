@@ -53,6 +53,16 @@ import { OrganizationDetailPage } from './OrganizationDetailPage';
 import { NewsArticleReader } from './NewsArticleReader';
 import { LeadershipSection } from './LeadershipSection';
 import { MovementsPosterStack } from './MovementsPosterStack';
+import {
+  MovementArchiveSection,
+  SolidarityCollaborationSection,
+} from './hub/ArchiveAndSolidaritySections';
+import { submitPublicContactToFirestore } from '../services/multiTenantStore';
+import {
+  buildPortalUrl,
+  getDisplaySubdomain,
+} from '../services/tenantResolver';
+import type { MultiTenantDataset } from '../types/multiTenant';
 
 const organizationCardImages: Record<string, string> = {
   'meter-byaj-andolan': '/images/organizations/meterbyaj.jpg',
@@ -131,6 +141,8 @@ const ROUTABLE_SECTIONS = [
   'organizations',
   'activities',
   'campaigns',
+  'archive',
+  'solidarity',
   'gallery',
   'publications',
   'public-updates',
@@ -142,19 +154,47 @@ const ROUTABLE_SECTIONS = [
   'public-pages',
 ] as const;
 
+const CLEAN_PATH_TO_PAGE: Record<string, string> = {
+  '/': 'home',
+  '/about': 'about',
+  '/documents': 'ideology',
+  '/ideology': 'ideology',
+  '/news': 'public-updates',
+  '/publications': 'publications',
+  '/organizations': 'organizations',
+  '/archive': 'archive',
+  '/gallery': 'gallery',
+  '/solidarity': 'solidarity',
+  '/leadership': 'leadership',
+  '/contact': 'contact',
+  '/membership': 'membership',
+  '/calendar': 'calendar',
+};
+
+const PAGE_TO_CLEAN_PATH: Record<string, string> = {
+  home: '/',
+  about: '/about',
+  ideology: '/documents',
+  'public-updates': '/news',
+  publications: '/publications',
+  organizations: '/organizations',
+  archive: '/archive',
+  gallery: '/gallery',
+  solidarity: '/solidarity',
+  leadership: '/leadership',
+  contact: '/contact',
+  membership: '/membership',
+  calendar: '/calendar',
+};
+
 interface ParsedHash {
   page: string;
   postId: string | null;
 }
 
 /**
- * Public hash-router parser. Understands:
- *   #top | (empty)        → home
- *   #page/<section>       → a routed section
- *   #post-<id>            → news page scrolled to a specific article
- *   #<section>            → bare section anchor (hero CTAs, marquee links)
- * Unknown hashes fall back to home (org + staff-login hashes are owned by
- * App.tsx and never reach here in visible-section mode).
+ * Public router parser supporting clean History API paths (`/about`, `/archive`,
+ * `/solidarity`, `/news`, ...) as well as legacy `#page/<section>` & `#post-<id>`.
  */
 function parsePublicHash(hash: string): ParsedHash {
   if (hash.startsWith('#page/')) {
@@ -163,12 +203,15 @@ function parsePublicHash(hash: string): ParsedHash {
   if (hash.startsWith('#post-')) {
     return { page: 'public-updates', postId: hash.slice('#post-'.length) };
   }
-  if (hash === '' || hash === '#top' || hash === '#') {
-    return { page: 'home', postId: null };
-  }
-  const bare = hash.slice(1);
-  if ((ROUTABLE_SECTIONS as readonly string[]).includes(bare)) {
+  const bare = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (bare && (ROUTABLE_SECTIONS as readonly string[]).includes(bare)) {
     return { page: bare, postId: null };
+  }
+  if (typeof window !== 'undefined') {
+    const clean = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (CLEAN_PATH_TO_PAGE[clean]) {
+      return { page: CLEAN_PATH_TO_PAGE[clean], postId: null };
+    }
   }
   return { page: 'home', postId: null };
 }
@@ -201,13 +244,17 @@ const pad2 = (n: number): string => String(n).padStart(2, '0');
 
 export interface HomeLandingPageProps {
   activeOrgSlug: OrganizationSlug | null;
+  portalDataset?: MultiTenantDataset;
   onSelectOrganization: (slug: OrganizationSlug | null) => void;
+  onOpenOrgPortal?: (subdomain: string) => void;
   onOpenStaffAccess: () => void;
 }
 
 const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   activeOrgSlug,
+  portalDataset,
   onSelectOrganization,
+  onOpenOrgPortal,
   onOpenStaffAccess,
 }) => {
   const { lang, tr, trVar, trCategory } = usePublicLang();
@@ -696,8 +743,16 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     const page = !sectionId || sectionId === 'top' ? 'home' : sectionId;
     setCurrentPublicPage(page);
     setReadingPostId(null);
-    window.location.hash = page === 'home' ? 'top' : `page/${page}`;
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (typeof window !== 'undefined') {
+      const targetPath = PAGE_TO_CLEAN_PATH[page] ?? '/';
+      const keepSearch = window.location.search || '';
+      if (PAGE_TO_CLEAN_PATH[page]) {
+        window.history.pushState(null, '', `${targetPath}${keepSearch}`);
+      } else {
+        window.location.hash = page === 'home' ? 'top' : `page/${page}`;
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   const handleSelectOrgFromView = (slug: OrganizationSlug) => {
@@ -762,7 +817,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     }
   };
 
-  const handleContactSubmit = (e: React.FormEvent) => {
+  const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError('');
 
@@ -788,6 +843,21 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     if (cleanMessage.length < 10) {
       setFormError('कृपया कम्तीमा १० अक्षरको स्पष्ट सन्देश लेख्नुहोस्।');
       return;
+    }
+
+    try {
+      await submitPublicContactToFirestore({
+        type: 'contact',
+        targetOrgId: 'uprf-hub',
+        name: cleanName,
+        contact: cleanContact,
+        district: cleanDistrict || 'उल्लेख नभएको',
+        province: '',
+        interest: 'मुख्य मञ्च सम्पर्क',
+        message: cleanMessage,
+      });
+    } catch {
+      // Keep UX smooth even when offline; Firestore sync resumes online
     }
 
     setSubmittedRecord({
@@ -900,10 +970,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       activeOrgSlug={activeOrgSlug}
       homepage={siteContent.homepage}
       organizations={siteContent.organizations}
+      portalOrganizations={portalDataset?.organizations}
       headerSocialLinks={siteContent.headerSocialLinks}
       theme={siteContent.theme}
       onNavigateHomeSection={handleNavigateHomeSection}
       onSelectOrganization={handleSelectOrgFromView}
+      onOpenOrgPortal={onOpenOrgPortal}
       onOpenStaffAccess={onOpenStaffAccess}
       onQuickSearch={(query) => {
         setUprfNewsSearch(query);
@@ -1262,70 +1334,111 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                   style={{ textWrap: 'balance' }}
                   className="mt-2 font-display text-2xl font-bold leading-snug text-zinc-950 sm:text-3xl"
                 >
-                  संयुक्त जनअधिकार मोर्चा सम्बद्ध चार संगठनहरू
+                  आबद्ध जनसंगठनहरू र तिनका अलग डिजिटल पोर्टलहरू
                 </h2>
                 <p className="mt-3 text-sm leading-[1.75] text-zinc-600 sm:text-base">
-                  किसान, मजदुर, भूमिहीन तथा श्रमजीवी जनताको अधिकार र न्यायका लागि क्रियाशील घटक संगठनहरूको विस्तृत परिचय र आधिकारिक Facebook पेज।
+                  प्रत्येक जनसंगठनको आफ्नै Subdomain, रंग, लोगो, समाचार, अभिलेख र ग्यालरीसहितको छुट्टै पोर्टल उपलब्ध छ। भविष्यमा थप संगठन सहजै आबद्ध गर्न सकिन्छ।
                 </p>
               </div>
 
               <div className="mt-8 grid gap-6 md:grid-cols-2">
-                {siteContent.organizations.map((org, idx) => (
+                {(portalDataset?.organizations && portalDataset.organizations.length > 0
+                  ? portalDataset.organizations
+                  : []
+                ).map((portal, idx) => (
                   <article
-                    key={org.slug}
-                    className={`uprf-org-card uprf-org-card--${org.slug} flex flex-col justify-between overflow-hidden rounded-2xl border bg-white`}
+                    key={portal.id}
+                    className="flex flex-col justify-between overflow-hidden rounded-2xl border border-zinc-200 bg-white hover:border-zinc-300 transition-colors"
                   >
                     <div>
-                      <div className="uprf-org-card-media aspect-[16/9] w-full overflow-hidden">
-                        <img
-                          src={sanitizeSafeUrl(org.bannerImageSrc, organizationCardImages[org.slug] ?? '')}
-                          alt={org.bannerImageAlt}
-                          referrerPolicy="no-referrer"
-                          className="uprf-org-card-image h-full w-full object-contain object-center p-5 sm:p-7"
-                        />
+                      <div
+                        className="aspect-[16/9] w-full overflow-hidden relative"
+                        style={{ backgroundColor: portal.branding.surfaceColor }}
+                      >
+                        {portal.branding.coverUrl && (
+                          <img
+                            src={sanitizeSafeUrl(portal.branding.coverUrl, organizationCardImages[portal.slug] ?? '')}
+                            alt={portal.nameNe}
+                            referrerPolicy="no-referrer"
+                            className="h-full w-full object-cover object-center"
+                          />
+                        )}
                       </div>
-                      <div className="uprf-org-card-content p-6 sm:p-7">
-                        <p className="text-xs font-medium text-zinc-500">
-                          <span className="font-mono font-semibold text-[#B91C1C]">
-                            0{idx + 1}
+                      <div className="p-6 sm:p-7">
+                        <p className="text-xs font-medium text-zinc-500 flex flex-wrap items-center gap-x-2">
+                          <span
+                            className="font-mono font-semibold"
+                            style={{ color: portal.branding.primaryColor }}
+                          >
+                            {String(idx + 1).padStart(2, '0')}
                           </span>
-                          <span aria-hidden="true"> · </span>
-                          <span>{org.shortTag}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{portal.shortTag}</span>
+                          <span aria-hidden="true">·</span>
+                          <span className="font-mono text-[11px] text-zinc-500">
+                            {getDisplaySubdomain(portal.subdomain)}
+                          </span>
                         </p>
-                        <h3 className="uprf-org-card-title mt-2 font-display text-xl font-black leading-snug text-zinc-950 sm:text-2xl">
-                          {org.name}
+                        <h3 className="mt-2 font-display text-xl font-black leading-snug text-zinc-950 sm:text-2xl">
+                          {portal.nameNe}
                         </h3>
                         <p className="mt-2 text-sm leading-[1.7] text-zinc-600">
-                          {org.introLead}
+                          {portal.descriptionNe}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-100 px-6 py-4 bg-zinc-50/60">
-                      <button
-                        type="button"
-                        onClick={() => handleSelectOrgFromView(org.slug)}
-                        className="uprf-btn-primary inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-zinc-900 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#B91C1C] whitespace-nowrap"
-                      >
-                        <span>{tr('campaignViewOrg')}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-
                       <a
-                        href={sanitizeSafeUrl(org.facebookUrl, '#top')}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] whitespace-nowrap"
+                        href={buildPortalUrl(portal.subdomain, '/')}
+                        onClick={(e) => {
+                          if (onOpenOrgPortal) {
+                            e.preventDefault();
+                            onOpenOrgPortal(portal.subdomain);
+                          }
+                        }}
+                        className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
+                        style={{ backgroundColor: portal.branding.primaryColor }}
                       >
-                        <span>आधिकारिक Facebook पेज</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>अलग पोर्टल खोल्नुहोस्</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </a>
+
+                      {portal.contact.facebookUrl && (
+                        <a
+                          href={sanitizeSafeUrl(portal.contact.facebookUrl, '#top')}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] whitespace-nowrap"
+                        >
+                          <span>Facebook पेज</span>
+                          <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        </a>
+                      )}
                     </div>
                   </article>
                 ))}
               </div>
             </div>
           </section>
+
+          {/* आन्दोलनहरूको इतिहास तथा अभिलेख (Shared Archive Timeline) */}
+          {portalDataset && (
+            <MovementArchiveSection
+              archives={portalDataset.archives}
+              organizations={portalDataset.organizations}
+              onOpenOrgPortal={onOpenOrgPortal}
+            />
+          )}
+
+          {/* ऐक्यबद्धता तथा सहकार्य (Solidarity & Joint Campaigns) */}
+          {portalDataset && (
+            <SolidarityCollaborationSection
+              campaigns={portalDataset.solidarityCampaigns}
+              organizations={portalDataset.organizations}
+              onOpenOrgPortal={onOpenOrgPortal}
+            />
+          )}
 
           {/* 6. हाम्रा गतिविधिहरू (Our Activities — Editable Non-Fabricated Program Slots) */}
           <section

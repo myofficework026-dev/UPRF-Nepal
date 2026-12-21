@@ -1343,7 +1343,7 @@ export const DirectoryVisualEditor: React.FC<{
                   id: `d-${Date.now()}`,
                   districtNe: 'नयाँ जिल्ला',
                   districtEn: 'New District',
-                  province: 'बगमती',
+                  province: 'बागमती',
                   coordinationNote: 'जिल्ला समन्वय केन्द्रीय कार्यालयमार्फत',
                   contact: '',
                 },

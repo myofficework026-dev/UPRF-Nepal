@@ -1,6 +1,5 @@
 {
-  "name": "UPRF Victim Record Management System",
-  "description": "Mobile-first offline-capable case management system for Meter Byaj (usury) victims in Nepal with Bikram Sambat support, multi-lender ledgers, collateral tracking, and role-based audit logging.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "name": "UPRF Nepal — संयुक्त जनअधिकार मोर्चा, नेपाल",
+  "description": "संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal) — विभिन्न जनआन्दोलन र जनसंगठनहरूलाई जोड्ने, इतिहास अभिलेख सुरक्षित गर्ने तथा ऐक्यबद्धता र सहकार्य प्रवर्द्धन गर्ने साझा बहु-पोर्टल डिजिटल प्लेटफर्म।",
+  "requestFramePermissions": []
 }

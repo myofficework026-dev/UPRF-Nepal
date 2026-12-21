@@ -23,6 +23,8 @@ type StringKey =
   | 'navDirectory'
   | 'navEvents'
   | 'navDocuments'
+  | 'navArchive'
+  | 'navSolidarity'
   | 'navContact'
   | 'navMembership'
   | 'searchPlaceholder'
@@ -191,19 +193,21 @@ const STRINGS: Record<StringKey, Record<PublicLang, string>> = {
     en: 'CMS Login',
   },
   navHome: { ne: 'गृहपृष्ठ', en: 'Home' },
-  navAbout: { ne: 'हाम्रो बारेमा', en: 'About Us' },
+  navAbout: { ne: 'हाम्रो परिचय', en: 'About Us' },
   navLeadership: { ne: 'नेतृत्व', en: 'Leadership' },
   navObjectives: { ne: 'उद्देश्य र कार्यदिशा', en: 'Objectives' },
-  navIdeology: { ne: 'विचार र सिद्धान्त', en: 'Ideology' },
-  navNews: { ne: 'समाचार', en: 'News' },
-  navPublications: { ne: 'प्रकाशन', en: 'Publications' },
-  navOrgs: { ne: 'संगठन', en: 'Organizations' },
-  navOrgsHint: { ne: 'सम्बद्ध चार जनसंगठनहरू', en: 'Four constituent fronts' },
+  navIdeology: { ne: 'विचार तथा दस्तावेज', en: 'Ideas & Documents' },
+  navNews: { ne: 'समाचार तथा गतिविधि', en: 'News & Activities' },
+  navPublications: { ne: 'प्रकाशन तथा प्रतिवेदन', en: 'Publications' },
+  navOrgs: { ne: 'जनसंगठनहरू', en: 'Organizations' },
+  navOrgsHint: { ne: 'आबद्ध जनसंगठनका अलग डिजिटल पोर्टलहरू', en: 'Affiliated organization portals' },
   navCampaigns: { ne: 'अभियान', en: 'Campaigns' },
-  navGallery: { ne: 'ग्यालरी', en: 'Gallery' },
+  navGallery: { ne: 'फोटो तथा भिडियो ग्यालरी', en: 'Gallery' },
   navDirectory: { ne: 'कमिटी निर्देशिका', en: 'Committees' },
   navEvents: { ne: 'कार्यक्रम', en: 'Events' },
   navDocuments: { ne: 'दस्तावेज', en: 'Documents' },
+  navArchive: { ne: 'आन्दोलनहरूको इतिहास तथा अभिलेख', en: 'History & Archive' },
+  navSolidarity: { ne: 'ऐक्यबद्धता तथा सहकार्य', en: 'Solidarity' },
   navContact: { ne: 'सम्पर्क', en: 'Contact' },
   navMembership: { ne: 'सदस्यता', en: 'Membership' },
   searchPlaceholder: {
@@ -598,6 +602,14 @@ export const SEO_TITLES: Record<string, Record<PublicLang, string>> = {
   contact: {
     ne: 'सम्पर्क — UPRF नेपाल',
     en: 'Contact — UPRF Nepal',
+  },
+  archive: {
+    ne: 'आन्दोलनहरूको इतिहास तथा अभिलेख — UPRF नेपाल',
+    en: 'Movement History & Archive — UPRF Nepal',
+  },
+  solidarity: {
+    ne: 'ऐक्यबद्धता तथा सहकार्य — UPRF नेपाल',
+    en: 'Solidarity & Collaboration — UPRF Nepal',
   },
   calendar: {
     ne: 'कार्यक्रम पात्रो — UPRF नेपाल',

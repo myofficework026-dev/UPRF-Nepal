@@ -15,6 +15,7 @@ import {
   FileText,
   Globe,
   Image as ImageIcon,
+  Inbox,
   KeyRound,
   Layers,
   MapPin,
@@ -59,6 +60,8 @@ import {
 import { LeadershipEditor } from './cms/LeadershipEditor';
 import { MovementsAndSocialEditor } from './cms/MovementsAndSocialEditor';
 import { CmsStaffAccessPanel } from './cms/CmsStaffAccessPanel';
+import { MultiTenantCmsPanel } from './cms/MultiTenantCmsPanel';
+import type { MultiTenantDataset } from '../types/multiTenant';
 
 interface Props {
   currentUser: StaffUser | null;
@@ -67,6 +70,9 @@ interface Props {
   staffUsers?: StaffUser[];
   staffInvites?: StaffInvite[];
   adminNotifications?: AdminNotification[];
+  portalDataset?: MultiTenantDataset;
+  onRefreshPortalDataset?: () => Promise<void>;
+  onOpenPortalPreview?: (subdomain: string) => void;
   requestedTab?: CmsTabId | null;
   onClearRequestedTab?: () => void;
   onPreviewSite?: () => void;
@@ -82,6 +88,8 @@ type SocialChannelRecord = {
 };
 
 export type CmsTabId =
+  | 'multi_tenant'
+  | 'inbox'
   | 'style'
   | 'posts'
   | 'leaders'
@@ -106,6 +114,8 @@ const CMS_TABS: {
   label: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
+  { id: 'multi_tenant', label: 'पोर्टल र Subdomain केन्द्र', icon: Globe },
+  { id: 'inbox', label: 'सम्पर्क/सदस्यता Inbox', icon: Inbox },
   { id: 'style', label: 'रङ, फन्ट र स्टाइल', icon: Palette },
   { id: 'posts', label: 'समाचार / सूचना / कार्यक्रम', icon: Newspaper },
   { id: 'leaders', label: 'नेतृत्व विवरण (Leaders)', icon: UserCheck },
@@ -115,9 +125,9 @@ const CMS_TABS: {
   { id: 'about', label: 'हाम्रो परिचय', icon: Sparkles },
   { id: 'objectives', label: 'उद्देश्यहरू', icon: Layers },
   { id: 'activities', label: 'गतिविधिहरू', icon: Layers },
-  { id: 'ideology', label: 'विचार र घोषणापत्र', icon: FileText },
-  { id: 'organizations', label: '४ जनसंगठनहरू', icon: Users },
-  { id: 'publications', label: 'प्रकाशनहरू', icon: FileText },
+  { id: 'ideology', label: 'विचार तथा दस्तावेज', icon: FileText },
+  { id: 'organizations', label: 'जनसंगठनहरू', icon: Users },
+  { id: 'publications', label: 'प्रकाशन तथा प्रतिवेदन', icon: FileText },
   { id: 'gallery', label: 'फोटो र भिडियो ग्यालरी', icon: ImageIcon },
   { id: 'pages', label: 'थप पेजहरू (Pages)', icon: FileText },
   { id: 'directory', label: 'जिल्ला निर्देशिका', icon: MapPin },
@@ -160,6 +170,9 @@ export const WebsiteCmsView: React.FC<Props> = ({
   staffUsers = [],
   staffInvites = [],
   adminNotifications = [],
+  portalDataset,
+  onRefreshPortalDataset,
+  onOpenPortalPreview,
   requestedTab = null,
   onClearRequestedTab,
   onPreviewSite,
@@ -167,7 +180,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
   const [content, setContent] = useState<PublicSiteContent>(
     DEFAULT_PUBLIC_SITE_CONTENT
   );
-  const [section, setSection] = useState<CmsTabId>('style');
+  const [section, setSection] = useState<CmsTabId>('multi_tenant');
   const [organizationIndex, setOrganizationIndex] = useState(0);
 
   useEffect(() => {
@@ -941,6 +954,16 @@ export const WebsiteCmsView: React.FC<Props> = ({
           mediaLibrary={mediaLibrary}
           onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
           onNotify={showNotice}
+        />
+      )}
+
+      {/* TAB: Multi-Tenant Subdomain Portals & Inbox */}
+      {(section === 'multi_tenant' || section === 'inbox') && portalDataset && onRefreshPortalDataset && (
+        <MultiTenantCmsPanel
+          dataset={portalDataset}
+          onRefreshDataset={onRefreshPortalDataset}
+          initialSection={section === 'inbox' ? 'inbox' : 'workspace'}
+          onOpenPortalPreview={onOpenPortalPreview}
         />
       )}
 
