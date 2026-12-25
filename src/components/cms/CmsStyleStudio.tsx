@@ -78,7 +78,7 @@ export const CmsStyleStudio: React.FC<CmsStyleStudioProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Palette className="h-4 w-4 text-[#b91c1c]" aria-hidden="true" />
+              <Palette className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
               <span>तयारी थिम र स्टाइल प्रिसेट (One-Click Presets)</span>
             </h3>
             <p className="mt-0.5 text-xs text-slate-500">

@@ -60,7 +60,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
     branding: {
       logoUrl: METERBYAJ_LOGO_URL,
       coverUrl: orgMeterByajMovementImg,
-      primaryColor: '#991b1b',
+      primaryColor: '#B3140A',
       accentColor: '#d97706',
       surfaceColor: '#faf6f4',
       darkHero: true,
@@ -259,7 +259,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
       logoUrl: PEOPLES_FORCE_LOGO_URL,
       coverUrl: orgPeoplesForceNepalImg,
       primaryColor: '#111827',
-      accentColor: '#dc2626',
+      accentColor: '#B3140A',
       surfaceColor: '#f8f8f9',
       darkHero: true,
       initials: 'PF',

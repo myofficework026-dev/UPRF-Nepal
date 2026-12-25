@@ -176,7 +176,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#991B1B] hover:text-[#991B1B] whitespace-nowrap"
+              className="inline-flex min-h-[40px] shrink-0 items-center gap-2 rounded-lg border border-stone-300 bg-white px-3.5 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A] whitespace-nowrap"
             >
               <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span>{tr('newsBackToList')}</span>
@@ -209,7 +209,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
                   aria-pressed={fontScale === scale}
                   className={`min-h-[30px] rounded-md px-2.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                     fontScale === scale
-                      ? 'bg-[#991B1B] text-white'
+                      ? 'bg-[#B3140A] text-white'
                       : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900'
                   }`}
                 >
@@ -221,7 +221,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
             <button
               type="button"
               onClick={() => onCopyLink(post)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#991B1B] hover:text-[#991B1B] whitespace-nowrap"
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A] whitespace-nowrap"
             >
               {isCopied ? (
                 <Check className="h-3.5 w-3.5 text-emerald-700 shrink-0" aria-hidden="true" />
@@ -240,7 +240,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
             <button
               type="button"
               onClick={() => window.print()}
-              className="hidden min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#991B1B] hover:text-[#991B1B] sm:inline-flex whitespace-nowrap"
+              className="hidden min-h-[40px] items-center gap-1.5 rounded-lg border border-stone-300 bg-white px-3 py-2 text-xs font-semibold text-stone-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A] sm:inline-flex whitespace-nowrap"
             >
               <Printer className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               <span>{tr('newsPrint')}</span>
@@ -250,7 +250,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
               type="button"
               onClick={onClose}
               aria-label={tr('menuClose')}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#991B1B] hover:bg-[#991B1B] hover:text-white"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-stone-300 bg-white text-stone-700 transition-colors hover:border-[#B3140A] hover:bg-[#B3140A] hover:text-white"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -260,7 +260,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
         {/* Reading Depth Progress Bar */}
         <div className="h-[3px] w-full bg-stone-200/80" aria-hidden="true">
           <div
-            className="h-full bg-[#B91C1C] transition-[width] duration-150 ease-out"
+            className="h-full bg-[#B3140A] transition-[width] duration-150 ease-out"
             style={{ width: `${readProgress}%` }}
           />
         </div>
@@ -270,7 +270,7 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
       <article className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-12 lg:py-14">
         {/* Centered Headline Header */}
         <header className="mx-auto max-w-4xl border-b border-stone-300 pb-8">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold tracking-wide text-[#991B1B]">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-semibold tracking-wide text-[#B3140A]">
             <span>{trCategory(post.category)}</span>
             {post.featured && (
               <>
@@ -308,14 +308,14 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
 
           {post.sourceLabel && (
             <div className="mt-5 flex flex-wrap items-center gap-2 text-xs text-stone-600">
-              <Share2 className="h-3.5 w-3.5 text-[#991B1B]" aria-hidden="true" />
+              <Share2 className="h-3.5 w-3.5 text-[#B3140A]" aria-hidden="true" />
               <span className="font-semibold text-stone-700">{tr('newsSourceLabel')}:</span>
               {validSourceUrl ? (
                 <a
                   href={validSourceUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 font-semibold text-[#991B1B] underline underline-offset-4 hover:text-[#7F1D1D]"
+                  className="inline-flex items-center gap-1 font-semibold text-[#B3140A] underline underline-offset-4 hover:text-[#B3140A]"
                 >
                   <span>{post.sourceLabel}</span>
                   <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -372,13 +372,13 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectPost(prevPost.id)}
-                      className="group flex w-full flex-col items-start rounded-xl border border-stone-200 bg-white p-4 text-left transition-colors hover:border-[#991B1B]"
+                      className="group flex w-full flex-col items-start rounded-xl border border-stone-200 bg-white p-4 text-left transition-colors hover:border-[#B3140A]"
                     >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#991B1B]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B3140A]">
                         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{tr('newsPrevArticle')}</span>
                       </span>
-                      <span className="mt-1.5 line-clamp-2 font-display text-sm font-bold text-stone-900 group-hover:text-[#991B1B]">
+                      <span className="mt-1.5 line-clamp-2 font-display text-sm font-bold text-stone-900 group-hover:text-[#B3140A]">
                         {prevPost.title}
                       </span>
                     </button>
@@ -390,13 +390,13 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectPost(nextPost.id)}
-                      className="group flex w-full flex-col items-end rounded-xl border border-stone-200 bg-white p-4 text-right transition-colors hover:border-[#991B1B]"
+                      className="group flex w-full flex-col items-end rounded-xl border border-stone-200 bg-white p-4 text-right transition-colors hover:border-[#B3140A]"
                     >
-                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#991B1B]">
+                      <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#B3140A]">
                         <span>{tr('newsNextArticle')}</span>
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
-                      <span className="mt-1.5 line-clamp-2 font-display text-sm font-bold text-stone-900 group-hover:text-[#991B1B]">
+                      <span className="mt-1.5 line-clamp-2 font-display text-sm font-bold text-stone-900 group-hover:text-[#B3140A]">
                         {nextPost.title}
                       </span>
                     </button>
@@ -432,10 +432,10 @@ export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({
                         />
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-semibold text-[#991B1B]">
+                        <p className="text-[11px] font-semibold text-[#B3140A]">
                           {trCategory(item.category)}
                         </p>
-                        <p className="mt-0.5 line-clamp-2 font-display text-sm font-bold leading-snug text-stone-900 group-hover:text-[#991B1B]">
+                        <p className="mt-0.5 line-clamp-2 font-display text-sm font-bold leading-snug text-stone-900 group-hover:text-[#B3140A]">
                           {item.title}
                         </p>
                       </div>

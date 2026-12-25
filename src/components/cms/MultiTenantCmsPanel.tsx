@@ -466,7 +466,7 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
               type="button"
               disabled={busy}
               onClick={() => void handleSeedDefaults()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#991b1b] text-white text-xs font-semibold hover:bg-[#7f1d1d] disabled:opacity-60 cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#B3140A] text-white text-xs font-semibold hover:bg-[#B3140A] disabled:opacity-60 cursor-pointer"
             >
               <Database className="w-3.5 h-3.5" />
               Firestore मा प्रारम्भिक डेटा सेभ गर्नुहोस्
@@ -513,7 +513,7 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
             }}
             className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
               selectedWorkspaceId === HUB_ORG_ID && !creatingNewOrg
-                ? 'bg-[#991b1b] text-white border-[#991b1b]'
+                ? 'bg-[#B3140A] text-white border-[#B3140A]'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
           >
@@ -570,7 +570,7 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
                   onOpenPortalPreview(selectedOrg.subdomain);
                 }
               }}
-              className="inline-flex items-center gap-1 font-semibold text-[#991b1b] hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#B3140A] hover:underline"
             >
               पोर्टल प्रिव्यू खोल्नुहोस्
               <ExternalLink className="w-3 h-3" />
@@ -879,7 +879,7 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
           <button
             type="submit"
             disabled={busy}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#991b1b] text-white text-sm font-semibold hover:bg-[#7f1d1d] disabled:opacity-60 cursor-pointer"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#B3140A] text-white text-sm font-semibold hover:bg-[#B3140A] disabled:opacity-60 cursor-pointer"
           >
             <Save className="w-4 h-4" />
             {creatingNewOrg ? 'नयाँ पोर्टल सिर्जना गर्नुहोस्' : 'परिवर्तन सेभ गर्नुहोस्'}

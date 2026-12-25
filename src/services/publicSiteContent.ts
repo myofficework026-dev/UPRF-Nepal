@@ -271,7 +271,7 @@ export function normalizePublicSiteContent(
               typeof poster.accentColor === 'string' &&
               poster.accentColor.trim()
                 ? poster.accentColor.trim()
-                : '#b91c1c',
+                : '#B3140A',
             targetSlug: String(poster.targetSlug ?? '').trim(),
           }))
           .filter((poster) => poster.title.length > 0 || poster.titleNe.length > 0)
@@ -282,11 +282,17 @@ export function normalizePublicSiteContent(
             (item) => item && item.id === base.id
           );
           if (!saved) return { ...base, enabled: true };
+          const rawUrl = String(saved.url ?? '').trim();
+          const url =
+            base.id === 'facebook' &&
+            (!rawUrl || rawUrl === 'https://www.facebook.com/UPRFNepalOfficial')
+              ? base.url
+              : rawUrl;
           return {
             id: base.id,
             name: base.name,
             hoverColor: base.hoverColor,
-            url: String(saved.url ?? '').trim(),
+            url,
             enabled: saved.enabled !== false,
           };
         })

@@ -121,7 +121,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
               </div>
               <div className="flex items-start gap-2.5">
                 <KeyRound
-                  className="mt-0.5 h-4 w-4 shrink-0 text-[#991b1b]"
+                  className="mt-0.5 h-4 w-4 shrink-0 text-[#B3140A]"
                   aria-hidden="true"
                 />
                 <p className="leading-relaxed">
@@ -144,7 +144,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
               <div className="mt-5 space-y-4 rounded-xl border border-amber-300 bg-amber-50/70 p-4">
                 <div className="space-y-1">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-amber-950">
-                    <KeyRound className="h-4 w-4 text-[#991b1b]" aria-hidden="true" />
+                    <KeyRound className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
                     <span>६-अङ्कको सुरक्षा नम्बर प्रमाणीकरण आवश्यक</span>
                   </p>
                   <p className="text-xs leading-relaxed text-amber-900">
@@ -190,7 +190,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                   <button
                     type="submit"
                     disabled={verifyingCode || codeInput.length !== 6}
-                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#991b1b] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+                    className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#B3140A] disabled:opacity-50"
                   >
                     <Lock className="h-4 w-4" aria-hidden="true" />
                     <span>
@@ -221,7 +221,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#B91C1C] underline"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#B3140A] underline"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>साइन आउट</span>
@@ -248,7 +248,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                   <button
                     type="button"
                     onClick={onSignOut}
-                    className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[#B91C1C] underline"
+                    className="mt-3 inline-flex items-center gap-1.5 font-semibold text-[#B3140A] underline"
                   >
                     <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>अर्को खाताबाट प्रयास गर्न साइन आउट गर्नुहोस्</span>
@@ -266,7 +266,7 @@ export const StaffLoginView: React.FC<StaffLoginViewProps> = ({
                     <button
                       type="button"
                       onClick={onEnterWebsiteCms}
-                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#991b1b] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#7f1d1d]"
+                      className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-4 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B3140A]"
                     >
                       <Lock className="h-4 w-4" aria-hidden="true" />
                       <span>Website CMS स्टुडियो खोल्नुहोस्</span>

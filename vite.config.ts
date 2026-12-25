@@ -28,7 +28,7 @@ export default defineConfig(() => {
           short_name: 'UPRF Nepal',
           description:
             "United People's Rights Front Nepal (UPRF Nepal) — Official web portal for people's rights, social justice campaigns, news, and leadership.",
-          theme_color: '#b91c1c',
+          theme_color: '#B3140A',
           background_color: '#ffffff',
           display: 'standalone',
           lang: 'ne',

@@ -83,8 +83,8 @@ export const THEME_FONT_OPTIONS: {
 
 export const DEFAULT_SITE_THEME: SiteThemeConfig = {
   presetId: 'crimson-classic',
-  primaryColor: '#b91c1c',
-  primaryDarkColor: '#991b1b',
+  primaryColor: '#B3140A',
+  primaryDarkColor: '#B3140A',
   accentColor: '#fde047',
   backgroundColor: '#ffffff',
   surfaceColor: '#fafafa',
@@ -127,8 +127,8 @@ export const SITE_THEME_PRESETS: ThemePresetDefinition[] = [
     descriptionNe: 'तातो कागज पृष्ठभूमि र औपचारिक सेरिफ टाइपिङ',
     theme: {
       presetId: 'editorial-serif',
-      primaryColor: '#991b1b',
-      primaryDarkColor: '#7f1d1d',
+      primaryColor: '#B3140A',
+      primaryDarkColor: '#B3140A',
       accentColor: '#f59e0b',
       backgroundColor: '#fffdf9',
       surfaceColor: '#faf6ef',
@@ -167,9 +167,9 @@ export const SITE_THEME_PRESETS: ThemePresetDefinition[] = [
     descriptionNe: 'उच्च कन्ट्रास्ट र सहज पठनीयता केन्द्रित',
     theme: {
       presetId: 'minimal-news',
-      primaryColor: '#b91c1c',
-      primaryDarkColor: '#7f1d1d',
-      accentColor: '#dc2626',
+      primaryColor: '#B3140A',
+      primaryDarkColor: '#B3140A',
+      accentColor: '#B3140A',
       backgroundColor: '#ffffff',
       surfaceColor: '#f4f4f5',
       textColor: '#09090b',
@@ -239,13 +239,30 @@ function validFont(val: unknown, fallback: ThemeFontFamily): ThemeFontFamily {
     : fallback;
 }
 
+const LEGACY_RED_HEXES = new Set([
+  '#b91c1c',
+  '#991b1b',
+  '#c20000',
+  '#a50000',
+  '#9f0000',
+  '#7f0000',
+  '#6b0000',
+  '#7f1d1d',
+  '#dc2626',
+  '#c21f30',
+]);
+
+function normalizeBrandRed(hex: string): string {
+  return LEGACY_RED_HEXES.has(hex.toLowerCase()) ? '#B3140A' : hex;
+}
+
 export function normalizeSiteTheme(raw: unknown): SiteThemeConfig {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as Partial<SiteThemeConfig>;
   return {
     presetId: typeof obj.presetId === 'string' && obj.presetId.trim() ? obj.presetId.trim() : DEFAULT_SITE_THEME.presetId,
-    primaryColor: validHex(obj.primaryColor, DEFAULT_SITE_THEME.primaryColor),
-    primaryDarkColor: validHex(obj.primaryDarkColor, DEFAULT_SITE_THEME.primaryDarkColor),
-    accentColor: validHex(obj.accentColor, DEFAULT_SITE_THEME.accentColor),
+    primaryColor: normalizeBrandRed(validHex(obj.primaryColor, DEFAULT_SITE_THEME.primaryColor)),
+    primaryDarkColor: normalizeBrandRed(validHex(obj.primaryDarkColor, DEFAULT_SITE_THEME.primaryDarkColor)),
+    accentColor: normalizeBrandRed(validHex(obj.accentColor, DEFAULT_SITE_THEME.accentColor)),
     backgroundColor: validHex(obj.backgroundColor, DEFAULT_SITE_THEME.backgroundColor),
     surfaceColor: validHex(obj.surfaceColor, DEFAULT_SITE_THEME.surfaceColor),
     textColor: validHex(obj.textColor, DEFAULT_SITE_THEME.textColor),

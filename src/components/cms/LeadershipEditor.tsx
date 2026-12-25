@@ -194,7 +194,7 @@ export const LeadershipEditor: React.FC<LeadershipEditorProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <UserCheck className="h-4 w-4 text-[#991b1b]" aria-hidden="true" />
+              <UserCheck className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
               <span>
                 {editingId
                   ? 'नेतृत्व विवरण सम्पादन (Edit Leader)'
@@ -336,7 +336,7 @@ export const LeadershipEditor: React.FC<LeadershipEditorProps> = ({
             type="checkbox"
             checked={featured}
             onChange={(e) => setFeatured(e.target.checked)}
-            className="h-4 w-4 accent-[#991b1b]"
+            className="h-4 w-4 accent-[#B3140A]"
           />
           <span>शीर्ष / मुख्य नेतृत्वका रूपमा चिन्हित गर्नुहोस् (Featured Leadership)</span>
         </label>
@@ -374,12 +374,12 @@ export const LeadershipEditor: React.FC<LeadershipEditorProps> = ({
                   className="h-16 w-16 shrink-0 rounded-lg object-cover border border-slate-200"
                 />
               ) : (
-                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-base font-bold text-[#991b1b] border border-slate-200">
+                <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-base font-bold text-[#B3140A] border border-slate-200">
                   {getInitials(name)}
                 </div>
               )}
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-[#991b1b]">
+                <p className="text-xs font-semibold text-[#B3140A]">
                   {role.trim() || 'पद'}
                   {committee.trim() ? ` · ${committee.trim()}` : ''}
                 </p>
@@ -446,7 +446,7 @@ export const LeadershipEditor: React.FC<LeadershipEditorProps> = ({
                         className="h-12 w-12 shrink-0 rounded-lg object-cover border border-slate-200"
                       />
                     ) : (
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#991b1b] border border-slate-200">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-white text-sm font-bold text-[#B3140A] border border-slate-200">
                         {getInitials(leader.name)}
                       </div>
                     )}

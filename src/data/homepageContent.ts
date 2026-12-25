@@ -284,8 +284,8 @@ export const HOMEPAGE_CONTENT: HomepageContentConfig = {
       {
         id: 'facebook',
         label: 'फेसबुक पृष्ठ',
-        value: '@UPRFNepalOfficial (पृष्ठ लिङ्क अद्यावधिक गर्न मिल्ने)',
-        placeholderNote: 'आधिकारिक फेसबुक पेज URL थप्न मिल्ने',
+        value: 'https://www.facebook.com/UPRFNEPAL',
+        placeholderNote: 'आधिकारिक फेसबुक पेज URL',
       },
       {
         id: 'youtube',

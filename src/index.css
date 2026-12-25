@@ -1,12 +1,19 @@
 @import "tailwindcss";
 
+@theme {
+  --color-red-600: #B3140A;
+  --color-red-700: #B3140A;
+  --color-red-800: #B3140A;
+  --color-red-900: #B3140A;
+}
+
 @layer base {
   :root {
     --font-display: 'Plus Jakarta Sans', 'Noto Sans Devanagari', sans-serif;
     --font-sans: 'DM Sans', 'Noto Sans Devanagari', sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
-    --uprf-primary: #991b1b;
-    --uprf-primary-dark: #7f1d1d;
+    --uprf-primary: #B3140A;
+    --uprf-primary-dark: #B3140A;
     --uprf-accent: #d4a017;
     --uprf-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
@@ -34,7 +41,7 @@
 
 /* Keyboard accessibility */
 :focus-visible {
-  outline: 2px solid rgba(185, 28, 28, 0.65);
+  outline: 2px solid rgba(179, 20, 10, 0.65);
   outline-offset: 2px;
 }
 
@@ -138,7 +145,7 @@
 .uprf-public-site textarea:focus {
   outline: none;
   border-color: var(--uprf-primary);
-  box-shadow: 0 0 0 3px rgba(153, 27, 27, 0.12);
+  box-shadow: 0 0 0 3px rgba(179, 20, 10, 0.12);
 }
 
 /* ---- 3-Tier Crimson Portal Header ----------------------------------- */
@@ -147,7 +154,7 @@
   top: 0;
   z-index: 60;
   width: 100%;
-  background: #c20000;
+  background: #B3140A;
   color: #ffffff;
   border: 0;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.16);
@@ -164,7 +171,7 @@
 }
 
 .uprf-public-site .uprf-tier-slogan {
-  background: #a50000;
+  background: #B3140A;
   color: rgba(255, 255, 255, 0.94);
   font-size: 0.78rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.1);
@@ -226,7 +233,7 @@
 .uprf-public-site .uprf-tier-brand {
   position: relative;
   overflow: hidden;
-  background: #6b0000;
+  background: #B3140A;
   padding: 1.35rem 1.25rem 1.45rem;
 }
 
@@ -253,15 +260,15 @@
   background:
     radial-gradient(
       ellipse 56% 120% at 50% 50%,
-      rgba(95, 0, 0, 0.84) 0%,
-      rgba(120, 0, 0, 0.62) 52%,
-      rgba(65, 0, 0, 0.42) 100%
+      rgba(179, 20, 10, 0.84) 0%,
+      rgba(179, 20, 10, 0.62) 52%,
+      rgba(179, 20, 10, 0.42) 100%
     ),
     linear-gradient(
       180deg,
-      rgba(60, 0, 0, 0.36) 0%,
+      rgba(179, 20, 10, 0.36) 0%,
       transparent 40%,
-      rgba(60, 0, 0, 0.45) 100%
+      rgba(179, 20, 10, 0.45) 100%
     );
   pointer-events: none;
   z-index: 1;
@@ -275,7 +282,7 @@
   background: radial-gradient(
     ellipse 38% 65% at 50% 50%,
     rgba(253, 224, 71, 0.2) 0%,
-    rgba(220, 38, 38, 0.08) 45%,
+    rgba(179, 20, 10, 0.08) 45%,
     transparent 72%
   );
   will-change: transform, opacity;
@@ -347,7 +354,7 @@
   aspect-ratio: 1 / 1;
   border-radius: 9999px;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #b91c1c 0%, #6b0000 100%);
+  background: radial-gradient(circle at 50% 35%, #B3140A 0%, #B3140A 100%);
   border: 2px solid rgba(253, 224, 71, 0.92);
   box-shadow:
     0 6px 18px rgba(0, 0, 0, 0.35),
@@ -386,19 +393,19 @@
 }
 
 .uprf-public-site .uprf-tier-nav {
-  background: #9f0000;
+  background: #B3140A;
   border-top: 1px solid rgba(255, 255, 255, 0.16);
 }
 
 .uprf-public-site .uprf-tier-nav-inner {
-  max-width: 1240px;
+  max-width: 1400px;
   margin: 0 auto;
-  padding: 0 1.25rem;
+  padding: 0 1rem;
   min-height: 48px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.6rem;
 }
 
 .uprf-public-site .uprf-nav-mini-logo {
@@ -407,7 +414,7 @@
   height: 34px;
   padding: 4px;
   border-radius: 9999px;
-  background: #6b0000;
+  background: #B3140A;
   border: 1.5px solid rgba(253, 224, 71, 0.85);
   object-fit: contain;
   object-position: center;
@@ -415,15 +422,15 @@
 
 .uprf-public-site .uprf-nav-links {
   align-items: center;
-  gap: 0.15rem;
+  gap: 0.05rem;
 }
 
 .uprf-public-site .uprf-nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  padding: 0.7rem 0.85rem;
-  font-size: 0.88rem;
+  gap: 0.25rem;
+  padding: 0.72rem 0.5rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #ffffff;
   background: transparent;
@@ -461,7 +468,7 @@
 
 .uprf-public-site .uprf-nav-outline-btn:hover {
   background: #ffffff;
-  color: #991b1b;
+  color: #B3140A;
 }
 
 .uprf-public-site .uprf-nav-search-btn {
@@ -492,7 +499,7 @@
 }
 
 .uprf-public-site header .uprf-org-item-meter-byaj-andolan {
-  color: #991b1b;
+  color: #B3140A;
   background: #fee2e2;
   border-color: #fecaca;
 }
@@ -540,7 +547,7 @@
 /* Sub-navigation strip */
 .uprf-public-site .uprf-subnav {
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  background: #7f0000;
+  background: #B3140A;
 }
 
 .uprf-public-site .uprf-subnav-inner {
@@ -803,8 +810,8 @@
   height: 100%;
   transform-origin: 0 50%;
   transform: scaleX(0);
-  background: linear-gradient(90deg, #b91c1c 0%, #dc2626 55%, #fde047 100%);
-  box-shadow: 0 0 8px rgba(185, 28, 28, 0.5);
+  background: linear-gradient(90deg, #B3140A 0%, #B3140A 55%, #fde047 100%);
+  box-shadow: 0 0 8px rgba(179, 20, 10, 0.5);
 }
 
 .uprf-back-top {
@@ -818,17 +825,17 @@
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  background: #b91c1c;
+  background: #B3140A;
   border: 0;
   border-radius: 999px;
-  box-shadow: 0 10px 26px rgba(185, 28, 28, 0.4);
+  box-shadow: 0 10px 26px rgba(179, 20, 10, 0.4);
   cursor: pointer;
   animation: uprfBackTopIn 0.3s var(--uprf-ease) both;
   transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .uprf-back-top:hover {
-  background: #991b1b;
+  background: #B3140A;
   transform: translateY(-3px);
 }
 
@@ -849,7 +856,7 @@
   align-items: center;
   gap: 7px;
   margin: 0;
-  color: #b91c1c;
+  color: #B3140A;
   font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.08em;
@@ -876,7 +883,7 @@
   width: 56px;
   height: 4px;
   margin-top: 10px;
-  background: linear-gradient(90deg, #b91c1c 0 60%, #fde047 60% 100%);
+  background: linear-gradient(90deg, #B3140A 0 60%, #fde047 60% 100%);
 }
 
 .uprf-public-site .uprf-empty-note {
@@ -930,7 +937,7 @@
   align-items: center;
   justify-content: center;
   margin: 18px auto 16px;
-  color: #b91c1c;
+  color: #B3140A;
   background: #ffffff;
   border: 1px solid #e7e5e4;
   border-radius: 999px;
@@ -941,8 +948,8 @@
 
 .uprf-public-site .uprf-scroll-cue:hover {
   color: #ffffff;
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: #B3140A;
+  border-color: #B3140A;
 }
 
 @keyframes uprfCueBounce {
@@ -956,7 +963,7 @@
   overflow: hidden;
   color: #ffffff;
   background:
-    radial-gradient(1100px 420px at 85% -10%, rgba(185, 28, 28, 0.55), transparent 60%),
+    radial-gradient(1100px 420px at 85% -10%, rgba(179, 20, 10, 0.55), transparent 60%),
     linear-gradient(160deg, #16181d 0%, #111317 60%, #231012 100%);
 }
 
@@ -1004,7 +1011,7 @@
   overflow: hidden;
   border-top: 1px solid rgba(253, 224, 71, 0.25);
   border-bottom: 1px solid rgba(253, 224, 71, 0.25);
-  background: rgba(185, 28, 28, 0.16);
+  background: rgba(179, 20, 10, 0.16);
 }
 
 .uprf-public-site .uprf-marquee-track {
@@ -1058,7 +1065,7 @@
   padding: clamp(1.5rem, 4vw, 3rem);
   color: #e7e5e4;
   background: linear-gradient(150deg, #16181d 0%, #111317 55%, #1d1012 100%);
-  border-top: 4px solid #b91c1c;
+  border-top: 4px solid #B3140A;
   border-radius: 14px;
   box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
 }
@@ -1071,7 +1078,7 @@
   width: 240px;
   height: 240px;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(185, 28, 28, 0.35), transparent 70%);
+  background: radial-gradient(circle, rgba(179, 20, 10, 0.35), transparent 70%);
   pointer-events: none;
 }
 
@@ -1108,7 +1115,7 @@
   padding: 1.4rem 1.2rem 1.3rem;
   background: #fafaf9;
   border: 1px solid #e7e5e4;
-  border-top: 3px solid #b91c1c;
+  border-top: 3px solid #B3140A;
   border-radius: 10px;
 }
 
@@ -1119,7 +1126,7 @@
 
 .uprf-public-site .uprf-principle-number {
   display: inline-block;
-  color: #b91c1c;
+  color: #B3140A;
   font-family: var(--font-mono);
   font-size: 1.15rem;
   font-weight: 800;
@@ -1144,7 +1151,7 @@
   padding: 1.35rem 1.5rem;
   background: #ffffff;
   border: 1px solid #e7e5e4;
-  border-left: 4px solid #b91c1c;
+  border-left: 4px solid #B3140A;
   border-radius: 10px;
 }
 
@@ -1160,7 +1167,7 @@
 }
 
 .uprf-public-site .uprf-statement-card h4 svg {
-  color: #b91c1c;
+  color: #B3140A;
 }
 
 .uprf-public-site .uprf-statement-card p {
@@ -1211,7 +1218,7 @@
 }
 
 .uprf-public-site #organizations .uprf-org-card--meter-byaj-andolan {
-  --org-gradient: linear-gradient(90deg, #b91c1c, #f97316, #fbbf24);
+  --org-gradient: linear-gradient(90deg, #B3140A, #f97316, #fbbf24);
   --org-tint: #fff7ed;
 }
 
@@ -1265,7 +1272,7 @@
   padding: clamp(1.25rem, 3vw, 2rem);
   background: #181b20;
   border: 1px solid #2b2f36;
-  border-left: 5px solid #b91c1c;
+  border-left: 5px solid #B3140A;
   border-radius: 12px;
 }
 
@@ -1284,7 +1291,7 @@
   gap: 6px;
   padding: 7px 14px;
   color: #ffffff;
-  background: #b91c1c;
+  background: #B3140A;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 700;
@@ -1293,7 +1300,7 @@
 }
 
 .uprf-public-site .uprf-campaign-org-btn:hover {
-  background: #dc2626;
+  background: #B3140A;
 }
 
 .uprf-public-site .uprf-campaign-org-btn--ghost {
@@ -1457,7 +1464,7 @@
 }
 
 .uprf-lightbox-close:hover {
-  background: #b91c1c;
+  background: #B3140A;
 }
 
 .uprf-lightbox-media {
@@ -1500,7 +1507,7 @@
   padding: 1.4rem 1.3rem;
   background: #ffffff;
   border: 1px solid #e7e5e4;
-  border-top: 4px solid #b91c1c;
+  border-top: 4px solid #B3140A;
   border-radius: 12px;
 }
 
@@ -1526,7 +1533,7 @@
   text-transform: uppercase;
 }
 
-.uprf-public-site .uprf-pub-badge--manifesto { color: #7f1d1d; background: #fee2e2; }
+.uprf-public-site .uprf-pub-badge--manifesto { color: #B3140A; background: #fee2e2; }
 .uprf-public-site .uprf-pub-badge--report { color: #1e3a5f; background: #dbeafe; }
 .uprf-public-site .uprf-pub-badge--pamphlet { color: #14532d; background: #dcfce7; }
 .uprf-public-site .uprf-pub-badge--statement { color: #713f12; background: #fef9c3; }
@@ -1570,9 +1577,9 @@
   align-items: center;
   gap: 6px;
   padding: 7px 14px;
-  color: #991b1b;
+  color: #B3140A;
   background: #ffffff;
-  border: 1px solid #b91c1c;
+  border: 1px solid #B3140A;
   border-radius: 8px;
   font-size: 12px;
   font-weight: 800;
@@ -1582,16 +1589,16 @@
 
 .uprf-public-site .uprf-pub-btn:hover {
   color: #ffffff;
-  background: #b91c1c;
+  background: #B3140A;
 }
 
 .uprf-public-site .uprf-pub-btn--primary {
   color: #ffffff;
-  background: #b91c1c;
+  background: #B3140A;
 }
 
 .uprf-public-site .uprf-pub-btn--primary:hover {
-  background: #991b1b;
+  background: #B3140A;
 }
 
 .uprf-public-site .uprf-pub-office-note {
@@ -1610,7 +1617,7 @@
   margin-bottom: 24px;
   padding: 14px 16px;
   border: 1px solid #e5e7eb;
-  border-top: 3px solid #b91c1c;
+  border-top: 3px solid #B3140A;
   border-radius: 12px;
   background: #fafafa;
 }
@@ -1651,8 +1658,8 @@
 
 .uprf-public-site .uprf-news-categories button.active,
 .uprf-public-site .uprf-news-categories button:hover {
-  border-color: #991b1b;
-  background: #991b1b;
+  border-color: #B3140A;
+  background: #B3140A;
   color: #ffffff;
 }
 
@@ -1690,7 +1697,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
     align-items: stretch;
-    border-top: 4px solid #b91c1c;
+    border-top: 4px solid #B3140A;
   }
 
   .uprf-public-site .uprf-editorial-post-card:first-child img {
@@ -1728,7 +1735,7 @@
 }
 
 .uprf-public-site .uprf-editorial-post-card {
-  border-top: 3px solid #b91c1c;
+  border-top: 3px solid #B3140A;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
   transition: transform 0.24s var(--uprf-ease), box-shadow 0.24s ease;
 }
@@ -1766,7 +1773,7 @@
 }
 
 .uprf-public-site .uprf-post-flag--source:hover {
-  color: #b91c1c;
+  color: #B3140A;
 }
 
 .uprf-public-site .uprf-article-details {
@@ -1776,7 +1783,7 @@
 
 .uprf-public-site .uprf-article-details summary {
   cursor: pointer;
-  color: #991b1b;
+  color: #B3140A;
   font-weight: 800;
   list-style: none;
 }
@@ -1826,20 +1833,20 @@
 }
 
 .uprf-public-site .uprf-article-actions button:hover {
-  border-color: #b91c1c;
-  color: #b91c1c;
+  border-color: #B3140A;
+  color: #B3140A;
   background: #fef2f2;
 }
 
 .uprf-public-site .uprf-article-actions button.uprf-article-read-btn {
-  border-color: #991b1b;
-  background: #991b1b;
+  border-color: #B3140A;
+  background: #B3140A;
   color: #ffffff;
 }
 
 .uprf-public-site .uprf-article-actions button.uprf-article-read-btn:hover {
-  border-color: #7f1d1d;
-  background: #7f1d1d;
+  border-color: #B3140A;
+  background: #B3140A;
   color: #ffffff;
 }
 
@@ -1871,7 +1878,7 @@
   gap: 9px;
   padding: 14px 15px;
   color: #ffffff;
-  background: linear-gradient(110deg, #991b1b, #c21f30);
+  background: linear-gradient(110deg, #B3140A, #B3140A);
 }
 
 .uprf-public-site .uprf-news-side-heading h3 {
@@ -1936,7 +1943,7 @@
 
 .uprf-public-site .uprf-news-ticker-category,
 .uprf-public-site .uprf-news-popular-category {
-  color: #b91c1c;
+  color: #B3140A;
   font-size: 10px;
   font-weight: 800;
   text-transform: uppercase;
@@ -2001,7 +2008,7 @@
   left: 10px;
   padding: 3px 8px;
   color: #ffffff;
-  background: #991b1b;
+  background: #B3140A;
   border-radius: 5px;
   font-size: 11.5px;
   font-weight: 900;
@@ -2042,8 +2049,8 @@
 }
 
 .uprf-public-site .uprf-news-pagination button:not(:disabled):hover {
-  border-color: #b91c1c;
-  background: #b91c1c;
+  border-color: #B3140A;
+  background: #B3140A;
   color: #ffffff;
 }
 
@@ -2067,7 +2074,7 @@
   padding: clamp(1.25rem, 3vw, 1.75rem);
   background: #ffffff;
   border: 1px solid #e7e5e4;
-  border-top: 4px solid #b91c1c;
+  border-top: 4px solid #B3140A;
   border-radius: 12px;
 }
 
@@ -2089,8 +2096,8 @@
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: #b91c1c;
-  box-shadow: 0 0 0 4px rgba(185, 28, 28, 0.18);
+  background: #B3140A;
+  box-shadow: 0 0 0 4px rgba(179, 20, 10, 0.18);
   animation: uprfNewsPulse 1.6s infinite;
 }
 
@@ -2115,7 +2122,7 @@
 .uprf-public-site .uprf-event-date strong {
   display: block;
   min-width: 124px;
-  color: #991b1b;
+  color: #B3140A;
   font-size: 13px;
   font-weight: 800;
 }
@@ -2141,7 +2148,7 @@
 }
 
 .uprf-public-site .uprf-event-body h4 a:hover {
-  color: #b91c1c;
+  color: #B3140A;
 }
 
 .uprf-public-site .uprf-event-body > p:last-child {
@@ -2170,7 +2177,7 @@
   gap: 14px;
   padding: 1rem 1.1rem;
   background: #f5f5f4;
-  border-top: 3px solid #b91c1c;
+  border-top: 3px solid #B3140A;
   border-radius: 10px;
 }
 
@@ -2209,8 +2216,8 @@
 .uprf-public-site .uprf-directory-pills button.active,
 .uprf-public-site .uprf-directory-pills button:hover {
   color: #ffffff;
-  background: #991b1b;
-  border-color: #991b1b;
+  background: #B3140A;
+  border-color: #B3140A;
 }
 
 .uprf-public-site .uprf-directory-count {
@@ -2237,7 +2244,7 @@
 
 .uprf-public-site .uprf-directory-card:hover {
   transform: translateY(-3px);
-  border-top-color: #b91c1c;
+  border-top-color: #B3140A;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.08);
 }
 
@@ -2258,7 +2265,7 @@
 .uprf-public-site .uprf-directory-province {
   flex: 0 0 auto;
   padding: 3px 9px;
-  color: #7f1d1d;
+  color: #B3140A;
   background: #fee2e2;
   border-radius: 999px;
   font-size: 10.5px;
@@ -2295,7 +2302,7 @@
 
 .uprf-public-site .uprf-directory-contact {
   margin-top: 0.4rem;
-  color: #991b1b;
+  color: #B3140A;
   font-weight: 700;
 }
 
@@ -2318,7 +2325,7 @@
   gap: 1.5rem;
   padding: clamp(1.6rem, 4vw, 2.6rem);
   background:
-    radial-gradient(700px 300px at 0% 0%, rgba(185, 28, 28, 0.5), transparent 62%),
+    radial-gradient(700px 300px at 0% 0%, rgba(179, 20, 10, 0.5), transparent 62%),
     linear-gradient(140deg, #1c1f25 0%, #111317 70%);
   border: 1px solid #2b2f36;
   border-left: 5px solid #fde047;
@@ -2385,7 +2392,7 @@
   padding: clamp(1.15rem, 3vw, 1.75rem);
   background: #fafaf9;
   border: 1px solid #e7e5e4;
-  border-top: 4px solid #b91c1c;
+  border-top: 4px solid #B3140A;
   border-radius: 14px;
 }
 
@@ -2429,8 +2436,8 @@
 
 .uprf-public-site .uprf-calendar-nav button:hover {
   color: #ffffff;
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: #B3140A;
+  border-color: #B3140A;
 }
 
 .uprf-public-site .uprf-calendar-today-btn {
@@ -2470,9 +2477,9 @@
 }
 
 .uprf-public-site .uprf-cal-day:hover {
-  border-color: #b91c1c;
+  border-color: #B3140A;
   transform: translateY(-2px);
-  box-shadow: 0 6px 14px rgba(185, 28, 28, 0.16);
+  box-shadow: 0 6px 14px rgba(179, 20, 10, 0.16);
 }
 
 .uprf-public-site .uprf-cal-day--out {
@@ -2487,15 +2494,15 @@
 }
 
 .uprf-public-site .uprf-cal-day--event {
-  color: #7f1d1d;
+  color: #B3140A;
   background: #fee2e2;
   border-color: #fca5a5;
 }
 
 .uprf-public-site .uprf-cal-day--selected {
   color: #ffffff;
-  background: #b91c1c;
-  border-color: #b91c1c;
+  background: #B3140A;
+  border-color: #B3140A;
 }
 
 .uprf-public-site .uprf-cal-dot {
@@ -2505,7 +2512,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #b91c1c;
+  background: #B3140A;
   transform: translateX(-50%);
   animation: uprfCalPulse 1.8s ease-in-out infinite;
 }
@@ -2546,10 +2553,10 @@
 .uprf-public-site .uprf-cal-clear {
   margin: 0 0 0.8rem;
   padding: 0;
-  color: #991b1b;
+  color: #B3140A;
   font-size: 12px;
   font-weight: 800;
-  border-bottom: 1px dashed #b91c1c;
+  border-bottom: 1px dashed #B3140A;
   cursor: pointer;
 }
 
@@ -2561,7 +2568,7 @@
   padding: 7px;
   flex: 0 0 auto;
   border-radius: 9999px;
-  background: radial-gradient(circle at 50% 35%, #b91c1c 0%, #6b0000 100%);
+  background: radial-gradient(circle at 50% 35%, #B3140A 0%, #B3140A 100%);
   border: 1.5px solid rgba(253, 224, 71, 0.85);
   object-fit: contain;
   object-position: center;
@@ -2999,17 +3006,17 @@
 }
 
 .uprf-public-site header.uprf-smart-header {
-  background: var(--uprf-primary, #c20000);
+  background: var(--uprf-primary, #B3140A);
 }
 
 .uprf-public-site .uprf-tier-slogan,
 .uprf-public-site .uprf-tier-nav,
 .uprf-public-site .uprf-tier-searchbar {
-  background: var(--uprf-primary-dark, #9f0000);
+  background: var(--uprf-primary-dark, #B3140A);
 }
 
 .uprf-public-site .uprf-subnav {
-  background: color-mix(in srgb, var(--uprf-primary-dark, #7f0000) 82%, #000000);
+  background: var(--uprf-primary-dark, #B3140A);
 }
 
 .uprf-public-site .uprf-center-title-ne,
@@ -3024,18 +3031,18 @@
 .uprf-public-site .uprf-kicker,
 .uprf-public-site .uprf-principle-number,
 .uprf-public-site .uprf-pub-btn {
-  color: var(--uprf-primary, #b91c1c);
+  color: var(--uprf-primary, #B3140A);
 }
 
 .uprf-public-site .uprf-site-footer {
-  border-top-color: var(--uprf-primary, #c20000);
+  border-top-color: var(--uprf-primary, #B3140A);
 }
 
 .uprf-public-site .uprf-scroll-progress-bar {
   background: linear-gradient(
     90deg,
-    var(--uprf-primary-dark, #991b1b) 0%,
-    var(--uprf-primary, #dc2626) 55%,
+    var(--uprf-primary-dark, #B3140A) 0%,
+    var(--uprf-primary, #B3140A) 55%,
     var(--uprf-accent, #fde047) 100%
   );
 }
@@ -3044,8 +3051,8 @@
 .uprf-public-site .uprf-btn-primary,
 .uprf-public-site .uprf-pub-btn--primary,
 .uprf-public-site .uprf-article-actions button.uprf-article-read-btn {
-  background-color: var(--uprf-primary, #b91c1c);
-  border-color: var(--uprf-primary, #b91c1c);
+  background-color: var(--uprf-primary, #B3140A);
+  border-color: var(--uprf-primary, #B3140A);
   color: #ffffff;
 }
 
@@ -3053,8 +3060,8 @@
 .uprf-public-site .uprf-btn-primary:hover,
 .uprf-public-site .uprf-pub-btn--primary:hover,
 .uprf-public-site .uprf-article-actions button.uprf-article-read-btn:hover {
-  background-color: var(--uprf-primary-dark, #991b1b);
-  border-color: var(--uprf-primary-dark, #991b1b);
+  background-color: var(--uprf-primary-dark, #B3140A);
+  border-color: var(--uprf-primary-dark, #B3140A);
   color: #ffffff;
 }
 
@@ -3085,13 +3092,13 @@
 .uprf-public-site[data-btn-style='outline'] .uprf-btn-primary,
 .uprf-public-site[data-btn-style='outline'] .uprf-pub-btn--primary {
   background-color: transparent;
-  color: var(--uprf-primary, #b91c1c);
-  border: 2px solid var(--uprf-primary, #b91c1c);
+  color: var(--uprf-primary, #B3140A);
+  border: 2px solid var(--uprf-primary, #B3140A);
 }
 
 .uprf-public-site[data-btn-style='outline'] .uprf-btn-primary:hover,
 .uprf-public-site[data-btn-style='outline'] .uprf-pub-btn--primary:hover {
-  background-color: var(--uprf-primary, #b91c1c);
+  background-color: var(--uprf-primary, #B3140A);
   color: #ffffff;
 }
 
@@ -3194,7 +3201,7 @@
   z-index: 3;
   background: linear-gradient(
     90deg,
-    var(--uprf-primary, #b91c1c) 0%,
+    var(--uprf-primary, #B3140A) 0%,
     #d4a017 100%
   );
   transform: scaleX(0);
@@ -3211,7 +3218,7 @@
   background: linear-gradient(
     115deg,
     transparent 25%,
-    rgba(185, 28, 28, 0.04) 46%,
+    rgba(179, 20, 10, 0.04) 46%,
     rgba(212, 160, 23, 0.065) 53%,
     transparent 74%
   );
@@ -3222,10 +3229,10 @@
 .uprf-public-site .uprf-leadership-card:hover,
 .uprf-public-site .uprf-leadership-card:focus-within {
   transform: translate3d(0, -6px, 0);
-  border-color: rgba(185, 28, 28, 0.32);
+  border-color: rgba(179, 20, 10, 0.32);
   box-shadow:
     0 20px 42px -14px rgba(24, 24, 27, 0.14),
-    0 6px 14px -4px rgba(185, 28, 28, 0.09);
+    0 6px 14px -4px rgba(179, 20, 10, 0.09);
 }
 
 .uprf-public-site .uprf-leadership-card:hover::before,
@@ -3264,4 +3271,102 @@
     transform: translateX(125%);
   }
 }
+
+/* ---- Public Site Dark Mode (toggled from top slogan bar) ------------- */
+.uprf-public-site[data-theme="dark"] {
+  --uprf-bg: #0b0d12;
+  --uprf-surface: #12161f;
+  --uprf-text: #f4f4f5;
+  --uprf-muted: #a1a1aa;
+  background-color: #0b0d12;
+  color: #f4f4f5;
+  color-scheme: dark;
+}
+
+.uprf-public-site[data-theme="dark"] main {
+  background-color: #0b0d12;
+  color: #f4f4f5;
+}
+
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel {
+  background-color: #12161f;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f4f4f5;
+}
+
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel a {
+  background-color: #181d27;
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.uprf-public-site[data-theme="dark"] main .bg-white,
+.uprf-public-site[data-theme="dark"] main .bg-white\/90,
+.uprf-public-site[data-theme="dark"] main .bg-white\/95,
+.uprf-public-site[data-theme="dark"] .uprf-calendar-panel,
+.uprf-public-site[data-theme="dark"] .uprf-calendar-side,
+.uprf-public-site[data-theme="dark"] .uprf-event-card {
+  background-color: #151923 !important;
+  color: #f4f4f5;
+}
+
+.uprf-public-site[data-theme="dark"] main .bg-zinc-50,
+.uprf-public-site[data-theme="dark"] main .bg-zinc-50\/60,
+.uprf-public-site[data-theme="dark"] main .bg-zinc-100,
+.uprf-public-site[data-theme="dark"] main .bg-slate-50,
+.uprf-public-site[data-theme="dark"] main .bg-stone-50 {
+  background-color: #10141c !important;
+}
+
+.uprf-public-site[data-theme="dark"] main .border-zinc-100,
+.uprf-public-site[data-theme="dark"] main .border-zinc-200,
+.uprf-public-site[data-theme="dark"] main .border-zinc-300,
+.uprf-public-site[data-theme="dark"] main .border-slate-200,
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel .border-zinc-100,
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel .border-zinc-200 {
+  border-color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.uprf-public-site[data-theme="dark"] main .text-zinc-950,
+.uprf-public-site[data-theme="dark"] main .text-zinc-900,
+.uprf-public-site[data-theme="dark"] main .text-zinc-800,
+.uprf-public-site[data-theme="dark"] main .text-stone-900,
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel .text-zinc-900,
+.uprf-public-site[data-theme="dark"] .uprf-calendar-month,
+.uprf-public-site[data-theme="dark"] .uprf-events-heading {
+  color: #f4f4f5 !important;
+}
+
+.uprf-public-site[data-theme="dark"] main .text-zinc-700,
+.uprf-public-site[data-theme="dark"] main .text-zinc-600,
+.uprf-public-site[data-theme="dark"] main .text-zinc-500,
+.uprf-public-site[data-theme="dark"] main .text-stone-600,
+.uprf-public-site[data-theme="dark"] #uprf-orgs-mega-panel .text-zinc-500,
+.uprf-public-site[data-theme="dark"] .uprf-calendar-hint {
+  color: #cbd5e1 !important;
+}
+
+.uprf-public-site[data-theme="dark"] main input:not([type="checkbox"]):not([type="radio"]),
+.uprf-public-site[data-theme="dark"] main select,
+.uprf-public-site[data-theme="dark"] main textarea {
+  background-color: #0e121a;
+  color: #f4f4f5;
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+.uprf-public-site[data-theme="dark"] .uprf-cal-day {
+  background-color: #1b2130;
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #e4e4e7;
+}
+
+.uprf-public-site[data-theme="dark"] .uprf-cal-day--out {
+  background-color: transparent;
+}
+
+.uprf-public-site[data-theme="dark"] .uprf-cal-day--selected,
+.uprf-public-site[data-theme="dark"] .uprf-cal-day--today {
+  background-color: #B3140A;
+  color: #ffffff;
+}
+
 

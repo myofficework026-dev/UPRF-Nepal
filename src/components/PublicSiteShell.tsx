@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowUpRight, ChevronDown, Languages, Lock, Menu, Search, X } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Languages, Lock, Menu, Moon, Search, Sun, X } from "lucide-react";
 import {
   HOMEPAGE_CONTENT,
   type HomepageContentConfig,
@@ -101,8 +101,31 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   const [searchBarOpen, setSearchBarOpen] = useState(false);
   const [headerSearchQuery, setHeaderSearchQuery] = useState("");
   const [failedLogos, setFailedLogos] = useState<Record<string, boolean>>({});
+  const [colorMode, setColorMode] = useState<"light" | "dark">(() => {
+    try {
+      const saved =
+        typeof window !== "undefined"
+          ? window.localStorage.getItem("uprf-color-mode")
+          : null;
+      return saved === "dark" ? "dark" : "light";
+    } catch {
+      return "light";
+    }
+  });
   const navAreaRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const toggleColorMode = () => {
+    setColorMode((prev) => {
+      const next = prev === "dark" ? "light" : "dark";
+      try {
+        window.localStorage.setItem("uprf-color-mode", next);
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   const isPreview = isPreviewDeployment();
   const activeHomepage = homepage ?? HOMEPAGE_CONTENT;
@@ -231,13 +254,13 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   };
 
   const navAboutLabel = lang === "en" ? tr("navAbout") : navigation.about || tr("navAbout");
-  const navOrgsLabel = tr("navOrgs");
   const navContactLabel = lang === "en" ? tr("navContact") : navigation.contact || tr("navContact");
 
   return (
     <div
       className="uprf-public-site min-h-screen"
       style={themeVars}
+      data-theme={colorMode}
       data-btn-style={activeTheme.buttonStyle}
       data-card-style={activeTheme.cardStyle}
       data-spacing={activeTheme.sectionSpacing}
@@ -265,20 +288,33 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               </span>
               <button
                 type="button"
-                onClick={toggleLang}
+                onClick={toggleColorMode}
                 className="uprf-lang-toggle"
-                aria-label={`${tr("langToggleLabel")}: ${lang === "ne" ? "English" : "नेपाली"}`}
+                aria-pressed={colorMode === "dark"}
+                aria-label={
+                  colorMode === "dark"
+                    ? lang === "ne"
+                      ? "लाइट मोडमा बदल्नुहोस्"
+                      : "Switch to light mode"
+                    : lang === "ne"
+                      ? "डार्क मोडमा बदल्नुहोस्"
+                      : "Switch to dark mode"
+                }
               >
-                <Languages className="h-3 w-3" aria-hidden="true" />
-                <span>{lang === "ne" ? "English" : "नेपाली"}</span>
-              </button>
-              <button
-                type="button"
-                onClick={handleDiscreetLogin}
-                className="uprf-staff-access-link"
-              >
-                <Lock className="h-3 w-3" aria-hidden="true" />
-                <span>{tr("staffAccess")}</span>
+                {colorMode === "dark" ? (
+                  <Sun className="h-3 w-3" aria-hidden="true" />
+                ) : (
+                  <Moon className="h-3 w-3" aria-hidden="true" />
+                )}
+                <span>
+                  {colorMode === "dark"
+                    ? lang === "ne"
+                      ? "लाइट मोड"
+                      : "Light"
+                    : lang === "ne"
+                      ? "डार्क मोड"
+                      : "Dark"}
+                </span>
               </button>
             </span>
           </div>
@@ -329,79 +365,42 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
 
               <nav
                 aria-label="मुख्य नेभिगेसन"
-                className="hidden lg:flex uprf-nav-links"
+                className="hidden lg:flex uprf-nav-links min-w-0 flex-1 overflow-x-auto no-scrollbar"
               >
-                {!hiddenSet.has("about") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("about")}
-                    className="uprf-nav-link"
-                  >
-                    {navAboutLabel}
-                  </button>
-                )}
-                {!hiddenSet.has("leadership") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("leadership")}
-                    className="uprf-nav-link"
-                  >
-                    {tr("navLeadership")}
-                  </button>
-                )}
-                {!hiddenSet.has("public-updates") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("public-updates")}
-                    className="uprf-nav-link"
-                  >
-                    {tr("navNews")}
-                  </button>
-                )}
-
-                {/* जनसंगठनहरू Subdomain Panel Toggle */}
-                <button
-                  type="button"
-                  onClick={() => setDesktopDropdownOpen((prev) => !prev)}
-                  aria-expanded={desktopDropdownOpen}
-                  aria-controls="uprf-orgs-mega-panel"
-                  className={`uprf-nav-link ${desktopDropdownOpen ? "is-active" : ""}`}
-                >
-                  <span>{navOrgsLabel}</span>
-                  <ChevronDown
-                    className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                      desktopDropdownOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {!hiddenSet.has("ideology") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("ideology")}
-                    className="uprf-nav-link"
-                  >
-                    {tr("navIdeology")}
-                  </button>
-                )}
-                {!hiddenSet.has("publications") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("publications")}
-                    className="uprf-nav-link"
-                  >
-                    {tr("navPublications")}
-                  </button>
-                )}
-                {!hiddenSet.has("contact") && (
-                  <button
-                    type="button"
-                    onClick={() => handleNavSection("contact")}
-                    className="uprf-nav-link"
-                  >
-                    {navContactLabel}
-                  </button>
-                )}
+                {visibleSubnav.map((item) => {
+                  const label =
+                    item.id === "about"
+                      ? navAboutLabel
+                      : item.id === "contact"
+                        ? navContactLabel
+                        : tr(item.key);
+                  return item.id === "organizations" ? (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setDesktopDropdownOpen((prev) => !prev)}
+                      aria-expanded={desktopDropdownOpen}
+                      aria-controls="uprf-orgs-mega-panel"
+                      className={`uprf-nav-link shrink-0 ${desktopDropdownOpen ? "is-active" : ""}`}
+                    >
+                      <span>{label}</span>
+                      <ChevronDown
+                        className={`h-3.5 w-3.5 transition-transform duration-200 ${
+                          desktopDropdownOpen ? "rotate-180" : ""
+                        }`}
+                      />
+                    </button>
+                  ) : (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => handleNavSection(item.id)}
+                      className="uprf-nav-link shrink-0"
+                    >
+                      {label}
+                    </button>
+                  );
+                })}
               </nav>
             </div>
 
@@ -415,6 +414,15 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   {tr("navMembership")}
                 </button>
               )}
+              <button
+                type="button"
+                onClick={toggleLang}
+                className="uprf-nav-outline-btn hidden sm:inline-flex items-center gap-1.5"
+                aria-label={`${tr("langToggleLabel")}: ${lang === "ne" ? "English" : "नेपाली"}`}
+              >
+                <Languages className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+              </button>
               <button
                 type="button"
                 onClick={() => setSearchBarOpen((prev) => !prev)}
@@ -462,42 +470,6 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               </form>
             </div>
           )}
-
-          {/* Section strip */}
-          <nav aria-label="सार्वजनिक खण्डहरू" className="uprf-subnav lg:block">
-            <div className="uprf-subnav-inner">
-              {visibleSubnav.map((item) =>
-                item.id === "organizations" ? (
-                  <button
-                    key={item.id}
-                    type="button"
-                    aria-expanded={desktopDropdownOpen}
-                    aria-controls="uprf-orgs-mega-panel"
-                    onClick={() => setDesktopDropdownOpen((prev) => !prev)}
-                    className={`uprf-subnav-link inline-flex items-center gap-1 ${
-                      desktopDropdownOpen ? "!text-yellow-300 !border-b-yellow-300 bg-black/20" : ""
-                    }`}
-                  >
-                    <span>{tr(item.key)}</span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 transition-transform duration-200 ${
-                        desktopDropdownOpen ? "rotate-180" : ""
-                      }`}
-                    />
-                  </button>
-                ) : (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => handleNavSection(item.id)}
-                    className="uprf-subnav-link"
-                  >
-                    {tr(item.key)}
-                  </button>
-                )
-              )}
-            </div>
-          </nav>
 
           {/* 4-in-a-row Subdomain Portal Panel anchored below navigation bar */}
           <AnimatePresence>
@@ -548,7 +520,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                     {portalList.map((portal) => {
                       const logoSrc = getPortalLogoSrc(portal);
-                      const accent = portal.branding.primaryColor || "#991b1b";
+                      const accent = portal.branding.primaryColor || "#B3140A";
                       return (
                         <a
                           key={portal.id}
@@ -660,7 +632,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                     <X className="h-5 w-5" />
                   </button>
                 </div>
-                <div className="uprf-mobile-drawer-lang">
+                <div className="uprf-mobile-drawer-lang flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     onClick={toggleLang}
@@ -668,6 +640,27 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   >
                     <Languages className="h-3 w-3" aria-hidden="true" />
                     <span>{lang === "ne" ? "English" : "नेपाली"}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={toggleColorMode}
+                    aria-pressed={colorMode === "dark"}
+                    className="uprf-lang-toggle uprf-lang-toggle--drawer"
+                  >
+                    {colorMode === "dark" ? (
+                      <Sun className="h-3 w-3" aria-hidden="true" />
+                    ) : (
+                      <Moon className="h-3 w-3" aria-hidden="true" />
+                    )}
+                    <span>
+                      {colorMode === "dark"
+                        ? lang === "ne"
+                          ? "लाइट मोड"
+                          : "Light"
+                        : lang === "ne"
+                          ? "डार्क मोड"
+                          : "Dark"}
+                    </span>
                   </button>
                 </div>
                 <nav className="uprf-mobile-drawer-links">

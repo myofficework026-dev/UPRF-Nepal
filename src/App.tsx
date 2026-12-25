@@ -670,7 +670,7 @@ export default function App() {
               <Bell className="h-4 w-4 text-[#1e3a5f]" aria-hidden="true" />
               <span className="hidden md:inline">सूचना</span>
               {unreadNotifications.length > 0 && (
-                <span className="inline-flex min-w-[18px] items-center justify-center rounded-md bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                <span className="inline-flex min-w-[18px] items-center justify-center rounded-md bg-[#B3140A] px-1.5 py-0.5 text-[10px] font-bold text-white">
                   {unreadNotifications.length}
                 </span>
               )}
@@ -684,7 +684,7 @@ export default function App() {
               >
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-2">
                   <p className="flex items-center gap-1.5 text-xs font-bold text-slate-900">
-                    <KeyRound className="h-3.5 w-3.5 text-[#991b1b]" />
+                    <KeyRound className="h-3.5 w-3.5 text-[#B3140A]" />
                     <span>स्टाफ सुरक्षा नम्बर सूचनाहरू</span>
                   </p>
                   <button
@@ -842,7 +842,7 @@ export default function App() {
           className="mx-auto mt-3 flex max-w-7xl flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 sm:px-6"
         >
           <div className="flex flex-wrap items-center gap-2">
-            <KeyRound className="h-4 w-4 shrink-0 text-[#991b1b]" aria-hidden="true" />
+            <KeyRound className="h-4 w-4 shrink-0 text-[#B3140A]" aria-hidden="true" />
             <span>
               {unreadNotifications[0].type === 'code_requested'
                 ? `${unreadNotifications[0].staffName} (${unreadNotifications[0].staffEmail}) ले नयाँ सुरक्षा नम्बर अनुरोध गर्नुभएको छ।`

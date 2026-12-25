@@ -197,7 +197,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
               {tr('leadershipHeading')}
             </h2>
             <span
-              className="mt-3 block h-[2px] w-14 bg-gradient-to-r from-[#991b1b] to-[#d4a017]"
+              className="mt-3 block h-[2px] w-14 bg-gradient-to-r from-[#B3140A] to-[#d4a017]"
               aria-hidden="true"
             />
             <p className="mt-3.5 text-sm leading-[1.75] text-zinc-600 sm:text-base">
@@ -231,7 +231,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={tr('leadershipSearchPlaceholder')}
                     aria-label={tr('leadershipSearchPlaceholder')}
-                    className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3.5 text-sm text-zinc-900 transition-colors focus:border-[#B91C1C] focus:outline-none"
+                    className="h-11 w-full rounded-lg border border-zinc-300 bg-white pl-10 pr-3.5 text-sm text-zinc-900 transition-colors focus:border-[#B3140A] focus:outline-none"
                   />
                 </div>
 
@@ -241,7 +241,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                       value={selectedProvince}
                       onChange={(e) => setSelectedProvince(e.target.value)}
                       aria-label={tr('leadershipAllProvinces')}
-                      className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 transition-colors focus:border-[#B91C1C] focus:outline-none"
+                      className="h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm text-zinc-900 transition-colors focus:border-[#B3140A] focus:outline-none"
                     >
                       <option value="all">
                         {tr('leadershipAllProvinces')}
@@ -263,7 +263,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                       aria-pressed={featuredOnly}
                       className={`h-11 w-full whitespace-nowrap rounded-lg border px-3.5 text-xs font-semibold transition-colors ${
                         featuredOnly
-                          ? 'border-[#B91C1C] bg-[#B91C1C] text-white'
+                          ? 'border-[#B3140A] bg-[#B3140A] text-white'
                           : 'border-zinc-300 bg-white text-zinc-800 hover:border-zinc-900'
                       }`}
                     >
@@ -432,7 +432,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                           </div>
 
                           <div className="p-5 sm:p-6">
-                            <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
+                            <p className="text-xs font-semibold tracking-wide text-[#B3140A]">
                               <span>{leader.role}</span>
                               {leader.committee && (
                                 <>
@@ -450,7 +450,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                               )}
                             </p>
 
-                            <h3 className="mt-2 font-display text-lg font-bold text-zinc-950 transition-colors duration-200 group-hover:text-[#991b1b]">
+                            <h3 className="mt-2 font-display text-lg font-bold text-zinc-950 transition-colors duration-200 group-hover:text-[#B3140A]">
                               {leader.name}
                             </h3>
                             {leader.nameEn && (
@@ -474,9 +474,9 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                               e.stopPropagation();
                               openProfile(leader);
                             }}
-                            className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#B91C1C] transition-colors group-hover:text-[#991b1b]"
+                            className="inline-flex min-h-[36px] items-center gap-1.5 whitespace-nowrap text-xs font-semibold text-[#B3140A] transition-colors group-hover:text-[#B3140A]"
                           >
-                            <span className="decoration-[#B91C1C]/40 underline-offset-4 group-hover:underline">
+                            <span className="decoration-[#B3140A]/40 underline-offset-4 group-hover:underline">
                               {tr('leadershipViewProfile')}
                             </span>
                             <ArrowRight
@@ -492,7 +492,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label={leader.phone}
                                 title={leader.phone}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B3140A] hover:text-[#B3140A]"
                               >
                                 <Phone className="h-3.5 w-3.5" aria-hidden="true" />
                               </a>
@@ -503,7 +503,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label={leader.email}
                                 title={leader.email}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B3140A] hover:text-[#B3140A]"
                               >
                                 <Mail className="h-3.5 w-3.5" aria-hidden="true" />
                               </a>
@@ -516,7 +516,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                                 onClick={(e) => e.stopPropagation()}
                                 aria-label={tr('leadershipSocialLink')}
                                 title={tr('leadershipSocialLink')}
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-700 transition-colors hover:border-[#B3140A] hover:text-[#B3140A]"
                               >
                                 <ExternalLink
                                   className="h-3.5 w-3.5"
@@ -573,7 +573,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
             >
               {/* Top Crimson-to-Gold Institutional Hairline */}
               <div
-                className="h-1 w-full shrink-0 bg-gradient-to-r from-[#991b1b] via-[#dc2626] to-[#d4a017]"
+                className="h-1 w-full shrink-0 bg-gradient-to-r from-[#B3140A] via-[#B3140A] to-[#d4a017]"
                 aria-hidden="true"
               />
 
@@ -720,7 +720,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                   <div className="flex-1 overflow-y-auto p-6 sm:p-8">
                     <div className="flex items-start justify-between gap-4">
                       <div className="min-w-0">
-                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
+                        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#B3140A]">
                           {activeLeader.committee || tr('leadershipKicker')}
                         </p>
                         <h3
@@ -747,7 +747,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                     </div>
 
                     <span
-                      className="mt-4 block h-[2px] w-12 bg-gradient-to-r from-[#991b1b] to-[#d4a017]"
+                      className="mt-4 block h-[2px] w-12 bg-gradient-to-r from-[#B3140A] to-[#d4a017]"
                       aria-hidden="true"
                     />
 
@@ -777,7 +777,7 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                           <p
                             className={`mt-3 max-w-prose whitespace-pre-wrap text-[15px] leading-[1.85] text-zinc-700 ${
                               activeLeader.bio.trim().length >= 40
-                                ? 'first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:font-display first-letter:text-4xl first-letter:font-bold first-letter:leading-none first-letter:text-[#991b1b]'
+                                ? 'first-letter:float-left first-letter:mr-2.5 first-letter:mt-1 first-letter:font-display first-letter:text-4xl first-letter:font-bold first-letter:leading-none first-letter:text-[#B3140A]'
                                 : ''
                             }`}
                           >
@@ -804,10 +804,10 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                           <div className="inline-flex items-stretch overflow-hidden rounded-lg border border-zinc-200 bg-white">
                             <a
                               href={`tel:${activeLeader.phone.replace(/\s+/g, '')}`}
-                              className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 hover:text-[#B91C1C]"
+                              className="inline-flex items-center gap-1.5 whitespace-nowrap px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:bg-zinc-50 hover:text-[#B3140A]"
                             >
                               <Phone
-                                className="h-3.5 w-3.5 text-[#B91C1C]"
+                                className="h-3.5 w-3.5 text-[#B3140A]"
                                 aria-hidden="true"
                               />
                               <span>{activeLeader.phone}</span>
@@ -844,10 +844,10 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                         {activeLeader.email && (
                           <a
                             href={`mailto:${activeLeader.email}`}
-                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A]"
                           >
                             <Mail
-                              className="h-3.5 w-3.5 text-[#B91C1C]"
+                              className="h-3.5 w-3.5 text-[#B3140A]"
                               aria-hidden="true"
                             />
                             <span>{activeLeader.email}</span>
@@ -859,10 +859,10 @@ export const LeadershipSection: React.FC<LeadershipSectionProps> = ({
                             href={activeSocial}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C]"
+                            className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A]"
                           >
                             <ExternalLink
-                              className="h-3.5 w-3.5 text-[#B91C1C]"
+                              className="h-3.5 w-3.5 text-[#B3140A]"
                               aria-hidden="true"
                             />
                             <span>{tr('leadershipSocialLink')}</span>

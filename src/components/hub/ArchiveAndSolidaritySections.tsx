@@ -84,7 +84,7 @@ export const MovementArchiveSection: React.FC<ArchiveSectionProps> = ({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
         <RevealBlock className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-stone-300">
           <div className="max-w-2xl">
-            <p className="text-xs font-semibold tracking-wider text-[#991b1b] mb-2">
+            <p className="text-xs font-semibold tracking-wider text-[#B3140A] mb-2">
               इतिहास संरक्षण · साझा दस्तावेज
             </p>
             <h2
@@ -104,7 +104,7 @@ export const MovementArchiveSection: React.FC<ArchiveSectionProps> = ({
             <select
               value={selectedOrgId}
               onChange={(e) => setSelectedOrgId(e.target.value)}
-              className="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#991b1b]/30"
+              className="px-3.5 py-2 rounded-lg border border-stone-300 bg-white text-xs sm:text-sm text-stone-800 focus:outline-none focus:ring-2 focus:ring-[#B3140A]/30"
               aria-label="जनसंगठन छान्नुहोस्"
             >
               <option value="all">सबै जनसंगठन</option>
@@ -175,7 +175,7 @@ export const MovementArchiveSection: React.FC<ArchiveSectionProps> = ({
                 {filtered.map((item, idx) => {
                   const owner = orgMap.get(item.ownerOrgId);
                   const isExpanded = expandedId === item.id;
-                  const nodeColor = owner?.branding.primaryColor || '#991b1b';
+                  const nodeColor = owner?.branding.primaryColor || '#B3140A';
 
                   return (
                     <motion.article
@@ -407,7 +407,7 @@ export const SolidarityCollaborationSection: React.FC<SolidaritySectionProps> = 
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
         <RevealBlock className="max-w-3xl">
-          <p className="text-xs font-semibold tracking-wider text-[#991b1b] mb-2">
+          <p className="text-xs font-semibold tracking-wider text-[#B3140A] mb-2">
             संयुक्त अभियान · साझा आवाज
           </p>
           <h2
@@ -451,7 +451,7 @@ export const SolidarityCollaborationSection: React.FC<SolidaritySectionProps> = 
               )}
               <div className="p-6 flex-1 flex flex-col gap-3">
                 <div className="text-xs text-stone-500 flex flex-wrap items-center gap-2">
-                  <span className="font-semibold text-[#991b1b]">
+                  <span className="font-semibold text-[#B3140A]">
                     {SOLIDARITY_STATUS_LABEL[camp.status] || camp.status}
                   </span>
                   {camp.location && (
@@ -476,7 +476,7 @@ export const SolidarityCollaborationSection: React.FC<SolidaritySectionProps> = 
 
                 <div className="pt-4 border-t border-stone-200 space-y-2">
                   <div className="text-xs text-stone-500 flex items-center gap-1.5">
-                    <Handshake className="w-3.5 h-3.5 text-[#991b1b]" />
+                    <Handshake className="w-3.5 h-3.5 text-[#B3140A]" />
                     सहभागी जनसंगठनहरू:
                   </div>
                   <div className="flex flex-wrap gap-x-4 gap-y-1.5">
@@ -589,7 +589,7 @@ export const SolidarityCollaborationSection: React.FC<SolidaritySectionProps> = 
                   <button
                     type="submit"
                     disabled={submitting}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#b91c1c] hover:bg-[#991b1b] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#B3140A] hover:bg-[#B3140A] text-white font-semibold text-sm transition-colors disabled:opacity-60 cursor-pointer"
                   >
                     <Send className="w-4 h-4" />
                     {submitting ? 'पठाउँदै...' : 'ऐक्यबद्धता अनुरोध पठाउनुहोस्'}

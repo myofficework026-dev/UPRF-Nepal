@@ -35,7 +35,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
             <button
               type="button"
               onClick={onBackHome}
-              className="font-medium hover:text-[#B91C1C]"
+              className="font-medium hover:text-[#B3140A]"
             >
               गृहपृष्ठ
             </button>
@@ -50,7 +50,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
           <button
             type="button"
             onClick={onBackHome}
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-zinc-700 hover:text-[#B91C1C]"
+            className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-semibold text-zinc-700 hover:text-[#B3140A]"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
             <span>गृहपृष्ठमा फर्कनुहोस्</span>
@@ -72,7 +72,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                   />
                 </span>
               )}
-              <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
+              <p className="text-xs font-semibold tracking-wide text-[#B3140A]">
                 {organization.shortTag} · संयुक्त जनअधिकार मोर्चा सम्बद्ध संगठन
               </p>
             </div>
@@ -101,7 +101,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                 href={safeFacebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
+                className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B3140A] whitespace-nowrap"
               >
                 <span>आधिकारिक Facebook पेज</span>
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -121,7 +121,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                 href={safeFacebookUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-mono text-zinc-700 underline underline-offset-2 hover:text-[#B91C1C] break-all"
+                className="font-mono text-zinc-700 underline underline-offset-2 hover:text-[#B3140A] break-all"
               >
                 {organization.facebookUrl}
               </a>
@@ -190,7 +190,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
+              <p className="text-xs font-semibold tracking-wide text-[#B3140A]">
                 गतिविधि तथा अभियानहरू
               </p>
               <h2 className="mt-2 font-display text-2xl font-bold text-zinc-950 sm:text-3xl">
@@ -206,7 +206,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                     key={camp.id}
                     className="rounded-xl border border-zinc-200 bg-white p-6"
                   >
-                    <p className="text-xs font-semibold text-[#B91C1C]">
+                    <p className="text-xs font-semibold text-[#B3140A]">
                       {camp.categoryLabel} · सम्पादनयोग्य विवरण
                     </p>
                     <h3 className="mt-1.5 font-display text-lg font-bold text-zinc-950">
@@ -227,7 +227,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
 
             <div className="lg:col-span-5">
               <div className="rounded-xl border border-zinc-200 bg-zinc-50 p-6 sm:p-7">
-                <p className="text-xs font-semibold text-[#B91C1C]">
+                <p className="text-xs font-semibold text-[#B3140A]">
                   संगठन सम्पर्क तथा आधिकारिक लिङ्क
                 </p>
                 <h3 className="mt-1.5 font-display text-xl font-bold text-zinc-950">
@@ -237,7 +237,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                 <div className="mt-5 divide-y divide-zinc-200 border-y border-zinc-200 text-sm">
                   <div className="py-3.5">
                     <p className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-                      <MapPin className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                      <MapPin className="h-3.5 w-3.5 text-[#B3140A]" aria-hidden="true" />
                       <span>कार्यालय / समन्वय स्थान</span>
                     </p>
                     <p className="mt-1 font-medium text-zinc-900">
@@ -246,7 +246,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                   </div>
                   <div className="py-3.5">
                     <p className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
-                      <Shield className="h-3.5 w-3.5 text-[#B91C1C]" aria-hidden="true" />
+                      <Shield className="h-3.5 w-3.5 text-[#B3140A]" aria-hidden="true" />
                       <span>सम्पर्क सचिवालय</span>
                     </p>
                     <p className="mt-1 font-medium text-zinc-900">
@@ -268,7 +268,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                     href={safeFacebookUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="uprf-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B]"
+                    className="uprf-btn-primary inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B3140A]"
                   >
                     <span>आधिकारिक Facebook पेज</span>
                     <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -293,7 +293,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                 className="flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-5"
               >
                 <div>
-                  <p className="text-xs font-semibold text-[#B91C1C]">
+                  <p className="text-xs font-semibold text-[#B3140A]">
                     {other.shortTag}
                   </p>
                   <h3 className="mt-1.5 font-display text-base font-bold leading-snug text-zinc-950">
@@ -308,7 +308,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                   <button
                     type="button"
                     onClick={() => onSelectOrganization(other.slug)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-[#B91C1C]"
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-zinc-900 hover:text-[#B3140A]"
                   >
                     <span>पृष्ठ हेर्नुहोस्</span>
                     <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -317,7 +317,7 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
                     href={sanitizeSafeUrl(other.facebookUrl, '#top')}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs font-medium text-[#B91C1C] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-[#B3140A] hover:underline"
                   >
                     <span>Facebook</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />

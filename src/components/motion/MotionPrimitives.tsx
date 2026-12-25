@@ -17,7 +17,7 @@ interface ScrollProgressProps {
  * Thin GPU-accelerated reading progress bar pinned to the top edge of the viewport.
  */
 export const PortalScrollProgressBar: React.FC<ScrollProgressProps> = ({
-  color = '#b91c1c',
+  color = '#B3140A',
 }) => {
   const prefersReduced = useReducedMotion();
   const { scrollYProgress } = useScroll();

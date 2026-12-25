@@ -87,7 +87,7 @@ const organizationCardImages: Record<string, string> = {
 
 /** Accent palette per constituent front (kept distinct from the UPRF emblem). */
 const ORG_ACCENTS: Record<string, string> = {
-  'meter-byaj-andolan': '#b91c1c',
+  'meter-byaj-andolan': '#B3140A',
   'bittiya-shoshan-andolan': '#1d4ed8',
   'bhumi-adhikar-andolan': '#15803d',
   'peoples-force-nepal': '#7e22ce',
@@ -1084,7 +1084,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
           {/* 1. Hero Section */}
           <section data-section-id="hero" className="relative overflow-hidden bg-white">
             <div
-              className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#B91C1C]/[0.04] blur-3xl"
+              className="pointer-events-none absolute -top-24 right-0 h-80 w-80 rounded-full bg-[#B3140A]/[0.04] blur-3xl"
               aria-hidden="true"
             />
             <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-12 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:px-8 lg:py-20">
@@ -1096,7 +1096,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                     className="h-12 w-12 rounded-xl object-contain shrink-0"
                   />
                   <div>
-                    <p className="text-sm font-semibold text-[#B91C1C]">
+                    <p className="text-sm font-semibold text-[#B3140A]">
                       {lang === 'en' ? organization.nameEn : organization.nameNe}
                     </p>
                     <p className="text-xs font-medium text-zinc-500">
@@ -1123,7 +1123,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       e.preventDefault();
                       handleNavigateHomeSection('about');
                     }}
-                    className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#991B1B] whitespace-nowrap"
+                    className="uprf-btn-primary inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-6 py-3 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B3140A] whitespace-nowrap"
                   >
                     <span>{hero.primaryCta}</span>
                     <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -1257,7 +1257,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
 
               <div className="uprf-reveal flex flex-col justify-between gap-8 lg:col-span-7" data-reveal="right">
                 <div>
-                  <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
+                  <p className="text-xs font-semibold tracking-wide text-[#B3140A]">
                     {about.kicker}
                   </p>
                   <h2
@@ -1515,7 +1515,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           href={sanitizeSafeUrl(portal.contact.facebookUrl, '#top')}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B91C1C] hover:text-[#B91C1C] whitespace-nowrap"
+                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-xs font-semibold text-zinc-800 transition-colors hover:border-[#B3140A] hover:text-[#B3140A] whitespace-nowrap"
                         >
                           <span>Facebook पेज</span>
                           <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -1583,7 +1583,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                         onClick={() => setSelectedCategory(cat.id)}
                         className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                           active
-                            ? 'bg-[#B91C1C] text-white'
+                            ? 'bg-[#B3140A] text-white'
                             : 'text-zinc-700 hover:bg-white hover:text-zinc-950'
                         }`}
                       >
@@ -1615,7 +1615,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       className="rounded-xl border border-zinc-200 bg-white p-6 transition-colors hover:border-zinc-300"
                     >
                       <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-zinc-500">
-                        <span className="font-semibold text-[#B91C1C]">
+                        <span className="font-semibold text-[#B3140A]">
                           {item.categoryLabel}
                         </span>
                         <span aria-hidden="true">·</span>
@@ -1768,7 +1768,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       onClick={() => setGalleryFilter(value)}
                       className={`min-h-[36px] rounded-md px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
                         galleryFilter === value
-                          ? 'bg-[#B91C1C] text-white'
+                          ? 'bg-[#B3140A] text-white'
                           : 'text-zinc-700 hover:bg-white hover:text-zinc-950'
                       }`}
                     >
@@ -2039,7 +2039,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             )}
                             <div className="flex flex-col justify-between space-y-3 p-5">
                               <div className="space-y-3">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#B91C1C]">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#B3140A]">
                                   <span>{trCategory(post.category)}</span>
                                   {post.featured && (
                                     <>
@@ -2052,7 +2052,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                                       <span className="text-slate-300" aria-hidden="true">·</span>
                                       {post.sourceUrl ? (
                                         <a
-                                          className="inline-flex items-center gap-1 text-slate-600 hover:text-[#B91C1C]"
+                                          className="inline-flex items-center gap-1 text-slate-600 hover:text-[#B3140A]"
                                           href={sanitizeSafeUrl(post.sourceUrl, '#public-updates')}
                                           target="_blank"
                                           rel="noopener noreferrer"
@@ -2073,7 +2073,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                                   <button
                                     type="button"
                                     onClick={() => openNewsArticle(post.id)}
-                                    className="text-left transition-colors hover:text-[#B91C1C]"
+                                    className="text-left transition-colors hover:text-[#B3140A]"
                                   >
                                     {post.title}
                                   </button>
@@ -2502,7 +2502,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             value={memberName}
                             onChange={(e) => setMemberName(e.target.value)}
                             placeholder={lang === 'en' ? 'Your full name' : 'तपाईंको पूरा नाम'}
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           />
                         </div>
                         <div>
@@ -2515,7 +2515,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             value={memberContact}
                             onChange={(e) => setMemberContact(e.target.value)}
                             placeholder="+977-98XXXXXXXX वा email@example.com"
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -2534,7 +2534,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             placeholder={lang === 'en'
                               ? 'e.g. Sarlahi, Kathmandu...'
                               : 'उदाहरण: सर्लाही, काठमाडौं...'}
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           />
                           <datalist id="uprf-district-options">
                             {siteContent.directory.map((entry) => (
@@ -2552,7 +2552,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             id="member-province"
                             value={memberProvince}
                             onChange={(e) => setMemberProvince(e.target.value)}
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           >
                             <option value="">{tr('membershipProvinceNone')}</option>
                             {PROVINCE_ORDER.map((province) => (
@@ -2572,7 +2572,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           id="member-interest"
                           value={memberInterest}
                           onChange={(e) => setMemberInterest(e.target.value)}
-                          className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                          className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                         >
                           <option value="general">{tr('membershipInterestGeneral')}</option>
                           <option value="meter_byaj">{tr('membershipInterestMeterByaj')}</option>
@@ -2594,7 +2594,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           placeholder={lang === 'en'
                             ? 'Tell us briefly about yourself...'
                             : 'तपाईंको छोटो परिचय वा सन्देश लेख्नुहोस्...'}
-                          className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                          className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                         />
                       </div>
 
@@ -2602,7 +2602,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                         <button
                           type="submit"
                           disabled={membershipSubmitting}
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap disabled:opacity-60"
+                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B3140A] whitespace-nowrap disabled:opacity-60"
                         >
                           <span>
                             {membershipSubmitting
@@ -2659,25 +2659,25 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                       <div className="flex items-center gap-2 text-xs font-medium text-zinc-500">
                         {item.id === 'address' && (
                           <MapPin
-                            className="h-3.5 w-3.5 text-[#B91C1C]"
+                            className="h-3.5 w-3.5 text-[#B3140A]"
                             aria-hidden="true"
                           />
                         )}
                         {item.id === 'phone' && (
                           <Phone
-                            className="h-3.5 w-3.5 text-[#B91C1C]"
+                            className="h-3.5 w-3.5 text-[#B3140A]"
                             aria-hidden="true"
                           />
                         )}
                         {item.id === 'email' && (
                           <Mail
-                            className="h-3.5 w-3.5 text-[#B91C1C]"
+                            className="h-3.5 w-3.5 text-[#B3140A]"
                             aria-hidden="true"
                           />
                         )}
                         {item.id === 'hours' && (
                           <Shield
-                            className="h-3.5 w-3.5 text-[#B91C1C]"
+                            className="h-3.5 w-3.5 text-[#B3140A]"
                             aria-hidden="true"
                           />
                         )}
@@ -2706,12 +2706,12 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-500">
                               {soc.id === 'website' ? (
                                 <Globe
-                                  className="h-3.5 w-3.5 text-[#B91C1C]"
+                                  className="h-3.5 w-3.5 text-[#B3140A]"
                                   aria-hidden="true"
                                 />
                               ) : (
                                 <Share2
-                                  className="h-3.5 w-3.5 text-[#B91C1C]"
+                                  className="h-3.5 w-3.5 text-[#B3140A]"
                                   aria-hidden="true"
                                 />
                               )}
@@ -2723,7 +2723,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 aria-label={soc.label}
-                                className="text-zinc-500 hover:text-[#B91C1C]"
+                                className="text-zinc-500 hover:text-[#B3140A]"
                               >
                                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                               </a>
@@ -2734,7 +2734,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                               href={validHref}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="mt-1 inline-block text-sm font-medium text-zinc-900 hover:text-[#B91C1C] hover:underline break-words"
+                              className="mt-1 inline-block text-sm font-medium text-zinc-900 hover:text-[#B3140A] hover:underline break-words"
                             >
                               {soc.value}
                             </a>
@@ -2816,7 +2816,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             htmlFor="contact-name"
                             className="block text-xs font-semibold text-zinc-800"
                           >
-                            पूरा नाम <span className="text-[#B91C1C]">*</span>
+                            पूरा नाम <span className="text-[#B3140A]">*</span>
                           </label>
                           <input
                             id="contact-name"
@@ -2824,7 +2824,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             value={senderName}
                             onChange={(e) => setSenderName(e.target.value)}
                             placeholder="तपाईंको पूरा नाम"
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           />
                         </div>
 
@@ -2834,7 +2834,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             className="block text-xs font-semibold text-zinc-800"
                           >
                             फोन नम्बर वा इमेल{' '}
-                            <span className="text-[#B91C1C]">*</span>
+                            <span className="text-[#B3140A]">*</span>
                           </label>
                           <input
                             id="contact-info"
@@ -2842,7 +2842,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                             value={senderContact}
                             onChange={(e) => setSenderContact(e.target.value)}
                             placeholder="+977-98XXXXXXXX वा email@example.com"
-                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                            className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                           />
                         </div>
                       </div>
@@ -2860,7 +2860,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           value={senderDistrict}
                           onChange={(e) => setSenderDistrict(e.target.value)}
                           placeholder="उदाहरण: सर्लाही, काठमाडौं, नवलपरासी..."
-                          className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                          className="mt-1.5 w-full min-h-[44px] rounded-lg border border-zinc-300 bg-white px-3.5 py-2 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                         />
                       </div>
 
@@ -2870,7 +2870,7 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           className="block text-xs font-semibold text-zinc-800"
                         >
                           सन्देश वा विषय{' '}
-                          <span className="text-[#B91C1C]">*</span>
+                          <span className="text-[#B3140A]">*</span>
                         </label>
                         <textarea
                           id="contact-message"
@@ -2878,14 +2878,14 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                           value={senderMessage}
                           onChange={(e) => setSenderMessage(e.target.value)}
                           placeholder="तपाईंको विषय, सुझाव वा सम्पर्क प्रयोजन स्पष्ट लेख्नुहोस्..."
-                          className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#B91C1C] focus:outline-none"
+                          className="mt-1.5 w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-sm text-zinc-900 focus:border-[#B3140A] focus:outline-none"
                         />
                       </div>
 
                       <div className="pt-1">
                         <button
                           type="submit"
-                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B91C1C] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#991B1B] whitespace-nowrap"
+                          className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#B3140A] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#B3140A] whitespace-nowrap"
                         >
                           <span>सन्देश पठाउनुहोस्</span>
                           <ArrowRight

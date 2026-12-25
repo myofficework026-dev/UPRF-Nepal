@@ -53,7 +53,7 @@ export const MOVEMENTS_POSTERS: MovementPoster[] = [
     demandNe: 'जाली तमसुक खारेजी र हडपिएको लालपुर्जा पीडित परिवारलाई फिर्ता।',
     imageUrl: '/images/organizations/meterbyaj.jpg',
     imageAlt: 'Community march in Nepal demanding justice against usury exploitation',
-    accentColor: '#b91c1c',
+    accentColor: '#B3140A',
     targetSlug: 'meter-byaj-andolan',
   },
   {
@@ -70,7 +70,7 @@ export const MOVEMENTS_POSTERS: MovementPoster[] = [
     demandNe: 'पारदर्शी ऋण प्रणाली, न्यायपूर्ण ब्याजदर र पीडित परिवारको सामाजिक सुरक्षा।',
     imageUrl: '/images/organizations/financial-exploitation.jpg',
     imageAlt: 'Citizens reviewing financial records at a community rights gathering',
-    accentColor: '#991b1b',
+    accentColor: '#B3140A',
     targetSlug: 'bittiya-shoshan-andolan',
   },
   {
@@ -104,7 +104,7 @@ export const MOVEMENTS_POSTERS: MovementPoster[] = [
     demandNe: 'निःशुल्क तथा गुणस्तरीय सार्वजनिक शिक्षा र स्वदेशमै मर्यादित रोजगारी।',
     imageUrl: '/images/organizations/peoples-force.jpg',
     imageAlt: 'Nepali youth and civic activists rallying together for social reform',
-    accentColor: '#7f1d1d',
+    accentColor: '#B3140A',
     targetSlug: 'peoples-force-nepal',
   },
 ];
@@ -124,7 +124,7 @@ const FALLBACK_SVG_ILLUSTRATION = (
     aria-hidden="true"
   >
     <rect width="320" height="220" fill="#18181b" />
-    <circle cx="255" cy="52" r="78" fill="#991b1b" fillOpacity="0.28" />
+    <circle cx="255" cy="52" r="78" fill="#B3140A" fillOpacity="0.28" />
     <circle cx="65" cy="185" r="72" fill="#d4a017" fillOpacity="0.16" />
     <path
       d="M24 176 L108 106 L166 150 L226 88 L298 176 Z"
@@ -251,7 +251,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
       {/* Section Header + Controls */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B91C1C]">
+          <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B3140A]">
             <Sparkles className="h-3.5 w-3.5 text-[#d4a017]" aria-hidden="true" />
             <span>
               {lang === 'ne'
@@ -298,7 +298,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
             type="button"
             onClick={goPrev}
             aria-label={lang === 'ne' ? 'अघिल्लो पोस्टर' : 'Previous poster'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-800 transition-colors hover:border-[#B91C1C] hover:bg-[#B91C1C] hover:text-white"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-300 bg-white text-zinc-800 transition-colors hover:border-[#B3140A] hover:bg-[#B3140A] hover:text-white"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -306,7 +306,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
             type="button"
             onClick={goNext}
             aria-label={lang === 'ne' ? 'अर्को पोस्टर' : 'Next poster'}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-900 bg-zinc-900 text-white transition-colors hover:border-[#B91C1C] hover:bg-[#B91C1C]"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-zinc-900 bg-zinc-900 text-white transition-colors hover:border-[#B3140A] hover:bg-[#B3140A]"
           >
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -402,7 +402,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
                   <div
                     className="h-1 w-full"
                     style={{
-                      background: `linear-gradient(90deg, ${poster.accentColor} 0%, #dc2626 55%, #d4a017 100%)`,
+                      background: `linear-gradient(90deg, ${poster.accentColor} 0%, #B3140A 55%, #d4a017 100%)`,
                     }}
                     aria-hidden="true"
                   />
@@ -487,7 +487,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
                         <button
                           type="button"
                           onClick={(e) => handleReadMoreClick(e, poster)}
-                          className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#B91C1C] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#dc2626]"
+                          className="inline-flex min-h-[36px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#B3140A] px-4 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#B3140A]"
                         >
                           <span>
                             {lang === 'ne' ? 'थप पढ्नुहोस्' : 'Read More'}
@@ -529,7 +529,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
                   onClick={() => goTo(idx)}
                   className={`h-2 rounded-full transition-all duration-300 ${
                     isActive
-                      ? 'w-8 bg-[#B91C1C]'
+                      ? 'w-8 bg-[#B3140A]'
                       : 'w-2 bg-zinc-300 hover:bg-zinc-500'
                   }`}
                 />
@@ -553,7 +553,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
                     ease: 'linear',
                   }}
                   style={{ transformOrigin: 'left center' }}
-                  className="h-full w-full bg-gradient-to-r from-[#991b1b] to-[#d4a017]"
+                  className="h-full w-full bg-gradient-to-r from-[#B3140A] to-[#d4a017]"
                 />
               ) : (
                 <div
@@ -588,7 +588,7 @@ export const MovementsPosterStack: React.FC<MovementsPosterStackProps> = ({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-lg overflow-hidden rounded-2xl border border-zinc-800 bg-[#14161b] text-[#FAF8F5] shadow-2xl"
             >
-              <div className="h-1 w-full bg-gradient-to-r from-[#991b1b] to-[#d4a017]" />
+              <div className="h-1 w-full bg-gradient-to-r from-[#B3140A] to-[#d4a017]" />
               <div className="p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>

@@ -18,7 +18,7 @@ export const socialLinks: SocialLinkItem[] = [
   {
     id: 'facebook',
     name: 'Facebook',
-    url: 'https://www.facebook.com/UPRFNepalOfficial',
+    url: 'https://www.facebook.com/UPRFNEPAL',
     hoverColor: '#1877F2',
   },
   {
@@ -37,7 +37,7 @@ export const socialLinks: SocialLinkItem[] = [
     id: 'youtube',
     name: 'YouTube',
     url: 'https://www.youtube.com/@uprfnepal',
-    hoverColor: '#DC2626',
+    hoverColor: '#B3140A',
   },
   {
     id: 'x',

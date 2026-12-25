@@ -883,7 +883,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
             type="button"
             disabled={saving}
             onClick={() => void saveContent(true)}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-[#991b1b] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#B3140A] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#B3140A] disabled:opacity-50"
           >
             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
             <span>{saving ? 'Publishing...' : 'Publish Website'}</span>
@@ -932,7 +932,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
                     <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                     <span>{tab.label}</span>
                     {tab.id === 'staff_access' && unreadSecurityCount > 0 && (
-                      <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                      <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#B3140A] px-1.5 py-0.5 text-[10px] font-bold text-white">
                         {unreadSecurityCount}
                       </span>
                     )}
@@ -1299,7 +1299,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
                 )}
                 <div className="space-y-2 p-4">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-xs font-semibold uppercase text-[#B91C1C]">
+                    <p className="text-xs font-semibold uppercase text-[#B3140A]">
                       {
                         CATEGORY_OPTIONS.find((o) => o.value === postCategory)
                           ?.label
@@ -1986,7 +1986,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
             type="button"
             disabled={saving}
             onClick={() => void saveContent(true)}
-            className="rounded-lg bg-[#991b1b] px-5 py-3 text-sm font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+            className="rounded-lg bg-[#B3140A] px-5 py-3 text-sm font-semibold text-white hover:bg-[#B3140A] disabled:opacity-50"
           >
             {saving ? 'Publishing...' : 'Publish Website'}
           </button>

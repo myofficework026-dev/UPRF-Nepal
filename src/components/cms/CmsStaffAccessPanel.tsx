@@ -287,7 +287,7 @@ export const CmsStaffAccessPanel: React.FC<Props> = ({
       <div className="rounded-xl border border-slate-200 bg-white p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-[#991b1b]" aria-hidden="true" />
+            <Bell className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
             <h4 className="text-sm font-bold text-slate-900 sm:text-base">
               एडमिन सुरक्षा सूचनाहरू (Security Verification Notifications)
             </h4>
@@ -319,7 +319,7 @@ export const CmsStaffAccessPanel: React.FC<Props> = ({
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       {!notif.read && (
-                        <span className="rounded bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        <span className="rounded bg-[#B3140A] px-1.5 py-0.5 text-[10px] font-bold text-white">
                           नयाँ
                         </span>
                       )}
@@ -460,7 +460,7 @@ export const CmsStaffAccessPanel: React.FC<Props> = ({
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#991b1b] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#7f1d1d] disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg bg-[#B3140A] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#B3140A] disabled:opacity-50"
         >
           <KeyRound className="h-4 w-4" aria-hidden="true" />
           <span>

@@ -31,8 +31,8 @@ interface MovementsAndSocialEditorProps {
 }
 
 const ACCENT_PRESETS: { value: string; label: string }[] = [
-  { value: '#b91c1c', label: 'Crimson Red (#b91c1c)' },
-  { value: '#991b1b', label: 'Deep Crimson (#991b1b)' },
+  { value: '#B3140A', label: 'Crimson Red (#B3140A)' },
+  { value: '#B3140A', label: 'Deep Crimson (#B3140A)' },
   { value: '#b45309', label: 'Warm Amber (#b45309)' },
   { value: '#1d4ed8', label: 'Cobalt Blue (#1d4ed8)' },
   { value: '#15803d', label: 'Forest Green (#15803d)' },
@@ -75,7 +75,7 @@ export const MovementsAndSocialEditor: React.FC<
   const [demandNe, setDemandNe] = useState('');
   const [imageUrl, setImageUrl] = useState('');
   const [imageAlt, setImageAlt] = useState('');
-  const [accentColor, setAccentColor] = useState('#b91c1c');
+  const [accentColor, setAccentColor] = useState('#B3140A');
   const [targetSlug, setTargetSlug] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
 
@@ -91,7 +91,7 @@ export const MovementsAndSocialEditor: React.FC<
     setDemandNe('');
     setImageUrl('');
     setImageAlt('');
-    setAccentColor('#b91c1c');
+    setAccentColor('#B3140A');
     setTargetSlug('');
   };
 
@@ -147,7 +147,7 @@ export const MovementsAndSocialEditor: React.FC<
     setDemandNe(poster.demandNe);
     setImageUrl(poster.imageUrl);
     setImageAlt(poster.imageAlt);
-    setAccentColor(poster.accentColor || '#b91c1c');
+    setAccentColor(poster.accentColor || '#B3140A');
     setTargetSlug(poster.targetSlug || '');
     setConfirmDeleteId(null);
   };
@@ -186,7 +186,7 @@ export const MovementsAndSocialEditor: React.FC<
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-              <Share2 className="h-4 w-4 text-[#991b1b]" aria-hidden="true" />
+              <Share2 className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
               <span>
                 हेडर &quot;Follow Us&quot; सामाजिक सञ्जाल लिङ्कहरू (Header Social Bar)
               </span>
@@ -213,7 +213,7 @@ export const MovementsAndSocialEditor: React.FC<
                     onChange={(e) =>
                       updateSocialItem(item.id, { enabled: e.target.checked })
                     }
-                    className="h-4 w-4 rounded border-slate-300 text-[#991b1b] focus:ring-[#991b1b]"
+                    className="h-4 w-4 rounded border-slate-300 text-[#B3140A] focus:ring-[#B3140A]"
                   />
                   <label
                     htmlFor={`social-toggle-${item.id}`}
@@ -239,7 +239,7 @@ export const MovementsAndSocialEditor: React.FC<
                     }}
                     placeholder={`https://... (${item.name} Profile URL)`}
                     aria-label={`${item.name} URL`}
-                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#991b1b] focus:outline-none"
+                    className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#B3140A] focus:outline-none"
                   />
                 </div>
               </div>
@@ -252,7 +252,7 @@ export const MovementsAndSocialEditor: React.FC<
       <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-5">
         <div>
           <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
-            <Layers className="h-4 w-4 text-[#991b1b]" aria-hidden="true" />
+            <Layers className="h-4 w-4 text-[#B3140A]" aria-hidden="true" />
             <span>
               {editingId
                 ? 'आन्दोलन पोस्टर सम्पादन (Edit Movement Poster)'
@@ -454,13 +454,13 @@ export const MovementsAndSocialEditor: React.FC<
                       ) : (
                         <div
                           className="flex h-12 w-16 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white"
-                          style={{ backgroundColor: poster.accentColor || '#b91c1c' }}
+                          style={{ backgroundColor: poster.accentColor || '#B3140A' }}
                         >
                           {String(idx + 1).padStart(2, '0')}
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#991b1b]">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#B3140A]">
                           {String(idx + 1).padStart(2, '0')} · {poster.category}
                           {poster.categoryNe ? ` / ${poster.categoryNe}` : ''}
                         </p>
