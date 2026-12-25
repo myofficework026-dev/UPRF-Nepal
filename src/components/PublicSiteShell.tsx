@@ -609,9 +609,9 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               <motion.aside
                 className="uprf-mobile-drawer"
                 aria-label={tr("drawerTitle")}
-                initial={{ x: "100%" }}
+                initial={{ x: "-100%" }}
                 animate={{ x: 0 }}
-                exit={{ x: "100%" }}
+                exit={{ x: "-100%" }}
                 transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
               >
                 <div className="uprf-mobile-drawer-heading">
