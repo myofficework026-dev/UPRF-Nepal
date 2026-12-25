@@ -425,6 +425,15 @@
   gap: 0.05rem;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .uprf-public-site .uprf-nav-link {
   display: inline-flex;
   align-items: center;

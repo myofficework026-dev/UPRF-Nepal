@@ -353,7 +353,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
         {/* Tier 3: Primary Navigation Bar */}
         <div ref={navAreaRef} className="uprf-tier-nav relative">
           <div className="uprf-tier-nav-inner">
-            <div className="flex items-center gap-3 min-w-0">
+            <div className="flex flex-1 items-center gap-3 min-w-0">
               <button
                 type="button"
                 onClick={() => handleNavSection("top")}
@@ -365,7 +365,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
 
               <nav
                 aria-label="मुख्य नेभिगेसन"
-                className="hidden lg:flex uprf-nav-links min-w-0 flex-1 overflow-x-auto no-scrollbar"
+                className="hidden md:flex uprf-nav-links min-w-0 flex-1 overflow-x-auto no-scrollbar"
               >
                 {visibleSubnav.map((item) => {
                   const label =
@@ -434,7 +434,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen((prev) => !prev)}
-                className="inline-flex lg:hidden h-9 w-9 items-center justify-center rounded border border-white/40 text-white"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/40 text-white hover:bg-black/20 cursor-pointer"
                 aria-label={mobileMenuOpen ? tr("menuClose") : tr("menuOpen")}
                 aria-expanded={mobileMenuOpen}
               >
@@ -595,7 +595,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
       {createPortal(
         <AnimatePresence>
           {mobileMenuOpen && (
-            <div className="uprf-mobile-drawer-layer lg:hidden" style={themeVars}>
+            <div className="uprf-mobile-drawer-layer" style={themeVars}>
               <motion.button
                 type="button"
                 aria-label={tr("menuClose")}
