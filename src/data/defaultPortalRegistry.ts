@@ -11,11 +11,22 @@ import orgMeterByajMovementImg from '../assets/images/org_meter_byaj_movement_17
 import orgFinancialJusticeMovementImg from '../assets/images/org_financial_justice_movement_1794928743805.jpg';
 import orgLandRightsMovementImg from '../assets/images/org_land_rights_movement_1794928744715.jpg';
 import orgPeoplesForceNepalImg from '../assets/images/org_peoples_force_nepal_1794928745688.jpg';
+import logoMeterByajAndolanImg from '../assets/images/logo_meterbyaj_andolan_1797852939913.jpg';
+import logoBittiyaShoshanAndolanImg from '../assets/images/logo_bittiya_shoshan_1797852940530.jpg';
+import logoBhumiAdhikarAndolanImg from '../assets/images/logo_bhumi_adhikar_1797852940852.jpg';
+import logoPeoplesForceNepalImg from '../assets/images/logo_peoples_force_1797852939744.jpg';
 import heroNepalSolidarityImg from '../assets/images/hero_nepal_solidarity_1794927851887.jpg';
 import aboutDialogueAssemblyImg from '../assets/images/about_dialogue_assembly_1794927853001.jpg';
 import activitiesFieldOutreachImg from '../assets/images/activities_field_outreach_1794927853187.jpg';
 
 export const HUB_ORG_ID = 'uprf-hub';
+
+export const DEFAULT_ORG_LOGO_MAP: Record<string, string> = {
+  'meter-byaj-andolan': logoMeterByajAndolanImg,
+  'bittiya-shoshan-andolan': logoBittiyaShoshanAndolanImg,
+  'bhumi-adhikar-andolan': logoBhumiAdhikarAndolanImg,
+  'peoples-force-nepal': logoPeoplesForceNepalImg,
+};
 
 export const DEFAULT_PORTAL_NAV: PortalCustomNavItem[] = [
   { id: 'home', labelNe: 'गृहपृष्ठ', labelEn: 'Home', enabled: true },
@@ -46,7 +57,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
       'संगठनका समिति नामावली, ऐतिहासिक सहमति, प्रतिवेदन र आगामी कार्यक्रम तालिकाहरू केन्द्रीय CMS बाट प्रत्यक्ष अद्यावधिक हुन्छन्।',
     ],
     branding: {
-      logoUrl: '/images/uprf-nepal-logo.png',
+      logoUrl: logoMeterByajAndolanImg,
       coverUrl: orgMeterByajMovementImg,
       primaryColor: '#991b1b',
       accentColor: '#d97706',
@@ -112,7 +123,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
       'यस पोर्टलमा विशेष प्रतिवेदन, वित्तीय सचेतना सामग्री, दस्तावेज र स्थानीय कार्यक्रमका सूचनाहरू अलग रूपमा व्यवस्थित गरिन्छन्।',
     ],
     branding: {
-      logoUrl: '/images/uprf-nepal-logo.png',
+      logoUrl: logoBittiyaShoshanAndolanImg,
       coverUrl: orgFinancialJusticeMovementImg,
       primaryColor: '#1e3a5f',
       accentColor: '#d97706',
@@ -178,7 +189,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
       'यस पोर्टलले भूमि संघर्षको इतिहास, स्थानीय समुदायका कथा, फोटो अभिलेख र आगामी भेलाहरूको आधिकारिक विवरण सुरक्षित राख्छ।',
     ],
     branding: {
-      logoUrl: '/images/uprf-nepal-logo.png',
+      logoUrl: logoBhumiAdhikarAndolanImg,
       coverUrl: orgLandRightsMovementImg,
       primaryColor: '#14532d',
       accentColor: '#a16207',
@@ -244,7 +255,7 @@ export const DEFAULT_ORGANIZATIONS: OrganizationPortalRecord[] = [
       'यस पोर्टलमार्फत युवा अभियान, स्वयंसेवी कार्यक्रम, गतिविधि ग्यालरी र संयुक्त मोर्चाका सहकार्य विवरणहरू प्रत्यक्ष प्रकाशित गरिन्छन्।',
     ],
     branding: {
-      logoUrl: '/images/uprf-nepal-logo.png',
+      logoUrl: logoPeoplesForceNepalImg,
       coverUrl: orgPeoplesForceNepalImg,
       primaryColor: '#111827',
       accentColor: '#dc2626',

@@ -5,6 +5,7 @@ import type {
   OrganizationSlug,
 } from '../data/organizationsContent';
 import { sanitizeSafeUrl } from '../services/cmsMedia';
+import { DEFAULT_ORG_LOGO_MAP } from '../data/defaultPortalRegistry';
 import { EditorialMediaFrame } from './EditorialMediaFrame';
 
 interface OrganizationDetailPageProps {
@@ -61,9 +62,20 @@ export const OrganizationDetailPage: React.FC<OrganizationDetailPageProps> = ({
       <section className="bg-white py-12 sm:py-16">
         <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:items-stretch lg:gap-12 lg:px-8">
           <div className="flex flex-col justify-center lg:col-span-6">
-            <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
-              {organization.shortTag} · संयुक्त जनअधिकार मोर्चा सम्बद्ध संगठन
-            </p>
+            <div className="flex items-center gap-3">
+              {DEFAULT_ORG_LOGO_MAP[organization.slug] && (
+                <span className="h-14 w-14 shrink-0 rounded-full bg-white ring-1 ring-zinc-200 overflow-hidden p-0.5 shadow-sm">
+                  <img
+                    src={DEFAULT_ORG_LOGO_MAP[organization.slug]}
+                    alt={`${organization.name} Logo`}
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </span>
+              )}
+              <p className="text-xs font-semibold tracking-wide text-[#B91C1C]">
+                {organization.shortTag} · संयुक्त जनअधिकार मोर्चा सम्बद्ध संगठन
+              </p>
+            </div>
             <h1
               style={{ textWrap: 'balance' }}
               className="mt-3 font-display text-2xl font-bold leading-snug tracking-tight text-zinc-950 sm:text-4xl"

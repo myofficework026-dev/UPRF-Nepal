@@ -7,6 +7,7 @@ import {VitePWA} from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   return {
+    base: '/',
     plugins: [
       react(),
       tailwindcss(),
@@ -63,7 +64,10 @@ export default defineConfig(() => {
             /^\/__\/auth/,
             /^\/cdn-cgi\//,
             /^\/assets\//,
+            /^\/images\//,
             /^\/src\//,
+            /^\/favicon/,
+            /^\/sw\.js$/,
             /^\/_redirects$/,
             /^\/_headers$/,
             /^\/robots\.txt$/,

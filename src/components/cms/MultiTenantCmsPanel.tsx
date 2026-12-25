@@ -536,10 +536,18 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
                 }`}
                 style={active ? { backgroundColor: org.branding.primaryColor } : undefined}
               >
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: active ? '#fff' : org.branding.primaryColor }}
-                />
+                {org.branding.logoUrl ? (
+                  <img
+                    src={org.branding.logoUrl}
+                    alt=""
+                    className="w-5 h-5 rounded-full bg-white object-cover ring-1 ring-white/50 shrink-0"
+                  />
+                ) : (
+                  <span
+                    className="w-2.5 h-2.5 rounded-full shrink-0"
+                    style={{ backgroundColor: active ? '#fff' : org.branding.primaryColor }}
+                  />
+                )}
                 {org.nameNe}
                 <span className="font-mono text-[10px] opacity-80">
                   ({org.subdomain})
@@ -782,18 +790,34 @@ export const MultiTenantCmsPanel: React.FC<Props> = ({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <label className="space-y-1 text-xs">
-              <span className="font-semibold text-slate-700">Logo URL</span>
-              <input
-                value={orgDraft.branding.logoUrl}
-                onChange={(e) =>
-                  setOrgDraft({
-                    ...orgDraft,
-                    branding: { ...orgDraft.branding, logoUrl: e.target.value },
-                  })
-                }
-                placeholder="/images/uprf-nepal-logo.png"
-                className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm"
-              />
+              <span className="font-semibold text-slate-700">Logo URL (छुट्टै संगठन लोगो)</span>
+              <div className="flex items-center gap-2.5">
+                <span
+                  className="h-11 w-11 shrink-0 rounded-full bg-white ring-1 ring-slate-300 overflow-hidden p-0.5 flex items-center justify-center font-bold text-xs"
+                  style={{ color: orgDraft.branding.primaryColor }}
+                >
+                  {orgDraft.branding.logoUrl ? (
+                    <img
+                      src={orgDraft.branding.logoUrl}
+                      alt={orgDraft.nameNe}
+                      className="h-full w-full rounded-full object-cover"
+                    />
+                  ) : (
+                    orgDraft.branding.initials
+                  )}
+                </span>
+                <input
+                  value={orgDraft.branding.logoUrl}
+                  onChange={(e) =>
+                    setOrgDraft({
+                      ...orgDraft,
+                      branding: { ...orgDraft.branding, logoUrl: e.target.value },
+                    })
+                  }
+                  placeholder="/images/..."
+                  className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-sm"
+                />
+              </div>
             </label>
             <label className="space-y-1 text-xs">
               <span className="font-semibold text-slate-700">Cover Image URL</span>

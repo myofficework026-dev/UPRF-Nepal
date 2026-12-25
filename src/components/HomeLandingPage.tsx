@@ -57,7 +57,10 @@ import {
   MovementArchiveSection,
   SolidarityCollaborationSection,
 } from './hub/ArchiveAndSolidaritySections';
-import { submitPublicContactToFirestore } from '../services/multiTenantStore';
+import {
+  filterItemsForPortal,
+  submitPublicContactToFirestore,
+} from '../services/multiTenantStore';
 import {
   buildPortalUrl,
   getDisplaySubdomain,
@@ -208,6 +211,9 @@ function parsePublicHash(hash: string): ParsedHash {
     return { page: 'public-updates', postId: hash.slice('#post-'.length) };
   }
   const bare = hash.startsWith('#') ? hash.slice(1) : hash;
+  if (bare === 'top') {
+    return { page: 'home', postId: null };
+  }
   if (bare && (ROUTABLE_SECTIONS as readonly string[]).includes(bare)) {
     return { page: bare, postId: null };
   }
@@ -416,10 +422,33 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   const [copyErrorPostId, setCopyErrorPostId] = useState<string | null>(null);
   const UPRF_NEWS_PER_PAGE = 6;
 
-  const publishedPosts = useMemo(
-    () => siteContent.posts.filter((post) => post.status === 'published'),
-    [siteContent.posts]
-  );
+  const publishedPosts = useMemo<PublicPost[]>(() => {
+    const portalArticles = portalDataset
+      ? filterItemsForPortal(portalDataset.articles, 'hub').filter(
+          (a) => a.status === 'published'
+        )
+      : [];
+    if (portalArticles.length > 0) {
+      return portalArticles.map((art) => ({
+        id: art.id,
+        title: art.titleNe,
+        summary: art.summaryNe,
+        body: art.bodyNe,
+        category:
+          art.type === 'notice' ||
+          art.type === 'press_release' ||
+          art.type === 'event'
+            ? art.type
+            : 'news',
+        imageUrl: art.coverUrl,
+        status: 'published',
+        sourceLabel: art.author || undefined,
+        eventDate: art.eventDate,
+        createdAt: art.publishedAt,
+      }));
+    }
+    return siteContent.posts.filter((post) => post.status === 'published');
+  }, [portalDataset, siteContent.posts]);
 
   const activeReadingPost = useMemo(
     () =>
@@ -551,12 +580,52 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'photo' | 'video'>('all');
   const [lightboxItem, setLightboxItem] = useState<GalleryItem | null>(null);
 
+  const hubGallery = useMemo<GalleryItem[]>(() => {
+    const portalGal = portalDataset
+      ? filterItemsForPortal(portalDataset.galleryItems, 'hub')
+      : [];
+    if (portalGal.length > 0) {
+      return portalGal.map((g) => ({
+        id: g.id,
+        kind: g.mediaType === 'video' ? 'video' : 'photo',
+        src: g.url || g.thumbnailUrl,
+        title: g.titleNe,
+        caption: g.captionNe,
+      }));
+    }
+    return siteContent.gallery;
+  }, [portalDataset, siteContent.gallery]);
+
+  const hubPublications = useMemo<PublicationItem[]>(() => {
+    const portalPubs = portalDataset
+      ? filterItemsForPortal(portalDataset.publications, 'hub')
+      : [];
+    if (portalPubs.length > 0) {
+      return portalPubs.map((p) => ({
+        id: p.id,
+        title: p.titleNe,
+        type:
+          p.type === 'manifesto' ||
+          p.type === 'report' ||
+          p.type === 'pamphlet' ||
+          p.type === 'statement'
+            ? p.type
+            : 'report',
+        description: p.summaryNe,
+        fileUrl: p.fileUrl,
+        readUrl: '',
+        year: p.year,
+      }));
+    }
+    return siteContent.publications;
+  }, [portalDataset, siteContent.publications]);
+
   const filteredGallery = useMemo(
     () =>
       galleryFilter === 'all'
-        ? siteContent.gallery
-        : siteContent.gallery.filter((item) => item.kind === galleryFilter),
-    [siteContent.gallery, galleryFilter]
+        ? hubGallery
+        : hubGallery.filter((item) => item.kind === galleryFilter),
+    [hubGallery, galleryFilter]
   );
 
   // Close the gallery lightbox with Escape.
@@ -751,7 +820,11 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
       const targetPath = PAGE_TO_CLEAN_PATH[page] ?? '/';
       const keepSearch = window.location.search || '';
       if (PAGE_TO_CLEAN_PATH[page]) {
-        window.history.pushState(null, '', `${targetPath}${keepSearch}`);
+        try {
+          window.history.pushState(null, '', `${targetPath}${keepSearch}`);
+        } catch {
+          window.location.hash = page === 'home' ? 'top' : `page/${page}`;
+        }
       } else {
         window.location.hash = page === 'home' ? 'top' : `page/${page}`;
       }
@@ -1372,24 +1445,43 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                         )}
                       </div>
                       <div className="p-6 sm:p-7">
-                        <p className="text-xs font-medium text-zinc-500 flex flex-wrap items-center gap-x-2">
-                          <span
-                            className="font-mono font-semibold"
+                        <div className="flex items-start gap-3.5">
+                          <div
+                            className="h-12 w-12 shrink-0 rounded-full bg-white ring-1 ring-zinc-200 overflow-hidden p-0.5 shadow-sm flex items-center justify-center font-bold text-xs"
                             style={{ color: portal.branding.primaryColor }}
                           >
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                          <span aria-hidden="true">·</span>
-                          <span>{portal.shortTag}</span>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono text-[11px] text-zinc-500">
-                            {getDisplaySubdomain(portal.subdomain)}
-                          </span>
-                        </p>
-                        <h3 className="mt-2 font-display text-xl font-black leading-snug text-zinc-950 sm:text-2xl">
-                          {portal.nameNe}
-                        </h3>
-                        <p className="mt-2 text-sm leading-[1.7] text-zinc-600">
+                            {portal.branding.logoUrl ? (
+                              <img
+                                src={sanitizeSafeUrl(portal.branding.logoUrl, '')}
+                                alt={`${portal.nameNe} Logo`}
+                                referrerPolicy="no-referrer"
+                                className="h-full w-full rounded-full object-cover"
+                              />
+                            ) : (
+                              portal.branding.initials
+                            )}
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="text-xs font-medium text-zinc-500 flex flex-wrap items-center gap-x-2">
+                              <span
+                                className="font-mono font-semibold"
+                                style={{ color: portal.branding.primaryColor }}
+                              >
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span aria-hidden="true">·</span>
+                              <span>{portal.shortTag}</span>
+                              <span aria-hidden="true">·</span>
+                              <span className="font-mono text-[11px] text-zinc-500">
+                                {getDisplaySubdomain(portal.subdomain)}
+                              </span>
+                            </p>
+                            <h3 className="mt-1 font-display text-xl font-black leading-snug text-zinc-950 sm:text-2xl">
+                              {portal.nameNe}
+                            </h3>
+                          </div>
+                        </div>
+                        <p className="mt-3 text-sm leading-[1.7] text-zinc-600">
                           {portal.descriptionNe}
                         </p>
                       </div>
@@ -1778,11 +1870,11 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                 </p>
               </div>
 
-              {siteContent.publications.length === 0 ? (
+              {hubPublications.length === 0 ? (
                 <p className="uprf-empty-note mt-8">{tr('pubEmpty')}</p>
               ) : (
                 <div className="uprf-publications-grid mt-8">
-                  {siteContent.publications.map((pub: PublicationItem) => (
+                  {hubPublications.map((pub: PublicationItem) => (
                     <article key={pub.id} className="uprf-publication-card">
                       <div className="uprf-publication-head">
                         <span className={`uprf-pub-badge ${PUBLICATION_TONES[pub.type] ?? ''}`}>

@@ -23,6 +23,7 @@ import { usePublicLang } from "./PublicLangContext";
 import { BackToTopButton, ScrollProgressBar } from "./ScrollEffects";
 import { SocialFollowBar, type SocialLinkItem } from "./SocialFollowBar";
 import { PWAInstallButton } from "./PWAInstallButton";
+import heroNepalSolidarityImg from "../assets/images/hero_nepal_solidarity_1794927851887.jpg";
 
 interface PublicSiteShellProps {
   activeOrgSlug: OrganizationSlug | null;
@@ -113,31 +114,6 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
   children,
 }) => {
   const { lang, toggleLang, tr } = usePublicLang();
-
-  useEffect(() => {
-    const header = document.querySelector("header");
-    if (!header) return;
-    header.classList.add("uprf-smart-header");
-    header.classList.remove("uprf-header-hidden");
-    let lastY = window.scrollY;
-    const handleScroll = () => {
-      const currentY = window.scrollY;
-      const difference = currentY - lastY;
-      if (currentY < 90) {
-        header.classList.remove("uprf-header-hidden");
-      } else if (difference > 8) {
-        header.classList.add("uprf-header-hidden");
-      } else if (difference < -8) {
-        header.classList.remove("uprf-header-hidden");
-      }
-      lastY = currentY;
-    };
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      header.classList.remove("uprf-header-hidden", "uprf-smart-header");
-    };
-  }, []);
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [desktopDropdownOpen, setDesktopDropdownOpen] = useState(false);
@@ -294,8 +270,15 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
           </div>
         </div>
 
-        {/* Tier 2: Centered Brand Emblem + Nepali & English Title */}
+        {/* Tier 2: Heading Banner Image + Centered Brand Emblem & Title */}
         <div className="uprf-tier-brand">
+          <img
+            src={heroNepalSolidarityImg}
+            alt=""
+            aria-hidden="true"
+            className="uprf-tier-brand-bg"
+          />
+          <div className="uprf-tier-brand-scrim" aria-hidden="true" />
           <div className="uprf-tier-brand-inner">
             <button
               type="button"
@@ -374,7 +357,7 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                   </button>
                   {desktopDropdownOpen && (
                     <div
-                      className="absolute left-0 top-full z-50 mt-1.5 w-[380px] max-w-[calc(100vw-2rem)] rounded-lg border border-gray-300 bg-white p-3 shadow-xl"
+                      className="absolute left-0 top-full z-[70] mt-1.5 w-[380px] max-w-[calc(100vw-2rem)] rounded-lg border border-gray-300 bg-white p-3 shadow-xl"
                       style={{
                         backgroundColor: "#ffffff",
                         color: "#111827",
@@ -403,10 +386,18 @@ const ShellInner: React.FC<PublicSiteShellProps> = ({
                                 className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-zinc-50 border border-zinc-100"
                               >
                                 <span
-                                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-extrabold text-white"
-                                  style={{ backgroundColor: portal.branding.primaryColor }}
+                                  className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white p-0.5 text-xs font-extrabold ring-1 ring-zinc-200"
+                                  style={{ color: portal.branding.primaryColor }}
                                 >
-                                  {portal.branding.initials}
+                                  {portal.branding.logoUrl ? (
+                                    <img
+                                      src={sanitizeSafeUrl(portal.branding.logoUrl, "")}
+                                      alt=""
+                                      className="h-full w-full rounded-full object-cover"
+                                    />
+                                  ) : (
+                                    portal.branding.initials
+                                  )}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                   <span

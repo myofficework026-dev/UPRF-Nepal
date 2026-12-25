@@ -15,11 +15,9 @@ import {
   FileText,
   Globe,
   Image as ImageIcon,
-  Inbox,
   KeyRound,
   Layers,
   MapPin,
-  Newspaper,
   Palette,
   Phone,
   RotateCcw,
@@ -27,7 +25,6 @@ import {
   Share2,
   Sparkles,
   UserCheck,
-  Users,
 } from 'lucide-react';
 import { auth, db, formatFirestoreFriendlyError } from '../firebase/config';
 import { normalizeSiteTheme } from '../data/siteTheme';
@@ -55,7 +52,6 @@ import {
   IdentityHeroEditor,
   IdeologyVisualEditor,
   ObjectivesVisualEditor,
-  OrganizationVisualEditor,
 } from './cms/CmsSectionEditors';
 import { LeadershipEditor } from './cms/LeadershipEditor';
 import { MovementsAndSocialEditor } from './cms/MovementsAndSocialEditor';
@@ -100,7 +96,6 @@ export type CmsTabId =
   | 'objectives'
   | 'activities'
   | 'ideology'
-  | 'organizations'
   | 'publications'
   | 'gallery'
   | 'pages'
@@ -109,31 +104,52 @@ export type CmsTabId =
   | 'media'
   | 'json';
 
-const CMS_TABS: {
-  id: CmsTabId;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
+const CMS_TAB_GROUPS: {
+  id: string;
+  title: string;
+  subtitle: string;
+  tabs: {
+    id: CmsTabId;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }[];
 }[] = [
-  { id: 'multi_tenant', label: 'पोर्टल र Subdomain केन्द्र', icon: Globe },
-  { id: 'inbox', label: 'सम्पर्क/सदस्यता Inbox', icon: Inbox },
-  { id: 'style', label: 'रङ, फन्ट र स्टाइल', icon: Palette },
-  { id: 'posts', label: 'समाचार / सूचना / कार्यक्रम', icon: Newspaper },
-  { id: 'leaders', label: 'नेतृत्व विवरण (Leaders)', icon: UserCheck },
-  { id: 'movements_social', label: 'पोस्टर स्ट्याक र सामाजिक लिङ्क', icon: Share2 },
-  { id: 'staff_access', label: 'स्टाफ पहुँच र सुरक्षा', icon: KeyRound },
-  { id: 'organization', label: 'परिचय, ब्यानर, लोगो र फुटर', icon: Globe },
-  { id: 'about', label: 'हाम्रो परिचय', icon: Sparkles },
-  { id: 'objectives', label: 'उद्देश्यहरू', icon: Layers },
-  { id: 'activities', label: 'गतिविधिहरू', icon: Layers },
-  { id: 'ideology', label: 'विचार तथा दस्तावेज', icon: FileText },
-  { id: 'organizations', label: 'जनसंगठनहरू', icon: Users },
-  { id: 'publications', label: 'प्रकाशन तथा प्रतिवेदन', icon: FileText },
-  { id: 'gallery', label: 'फोटो र भिडियो ग्यालरी', icon: ImageIcon },
-  { id: 'pages', label: 'थप पेजहरू (Pages)', icon: FileText },
-  { id: 'directory', label: 'जिल्ला निर्देशिका', icon: MapPin },
-  { id: 'contact', label: 'सम्पर्क विवरण', icon: Phone },
-  { id: 'media', label: 'मिडिया लाइब्रेरी', icon: ImageIcon },
-  { id: 'json', label: 'Advanced JSON', icon: Code2 },
+  {
+    id: 'portals',
+    title: '१. पोर्टल, समाचार, प्रकाशन, ग्यालरी र Inbox',
+    subtitle: 'मुख्य पेज र ४ वटै जनसंगठनका अलग लोगो, Subdomain, समाचार, अभिलेख, प्रकाशन, ग्यालरी र Inbox एउटै ठाउँमा',
+    tabs: [
+      { id: 'multi_tenant', label: 'जनसंगठन, लोगो र Subdomain पोर्टल केन्द्र', icon: Globe },
+    ],
+  },
+  {
+    id: 'hub',
+    title: '२. मुख्य वेबसाइट लेआउट र परिचय',
+    subtitle: 'मुख्य गृहपृष्ठको डिजाइन, हेडिङ, ब्यानर, परिचय, नेतृत्व र जिल्ला निर्देशिका',
+    tabs: [
+      { id: 'style', label: 'रङ, फन्ट र स्टाइल', icon: Palette },
+      { id: 'organization', label: 'लोगो, ब्यानर र फुटर', icon: Globe },
+      { id: 'movements_social', label: 'पोस्टर स्ट्याक र सामाजिक लिङ्क', icon: Share2 },
+      { id: 'about', label: 'हाम्रो परिचय', icon: Sparkles },
+      { id: 'objectives', label: 'उद्देश्यहरू', icon: Layers },
+      { id: 'activities', label: 'गतिविधिहरू', icon: Layers },
+      { id: 'ideology', label: 'विचार तथा दस्तावेज', icon: FileText },
+      { id: 'leaders', label: 'नेतृत्व विवरण', icon: UserCheck },
+      { id: 'pages', label: 'थप पेजहरू', icon: FileText },
+      { id: 'directory', label: 'जिल्ला निर्देशिका', icon: MapPin },
+      { id: 'contact', label: 'सम्पर्क विवरण', icon: Phone },
+      { id: 'media', label: 'मिडिया लाइब्रेरी', icon: ImageIcon },
+    ],
+  },
+  {
+    id: 'system',
+    title: '३. प्रणाली र सुरक्षा',
+    subtitle: 'स्टाफ पहुँच नियन्त्रण र उन्नत ब्याकअप JSON',
+    tabs: [
+      { id: 'staff_access', label: 'स्टाफ पहुँच र सुरक्षा', icon: KeyRound },
+      { id: 'json', label: 'Advanced JSON', icon: Code2 },
+    ],
+  },
 ];
 
 const CATEGORY_OPTIONS: { value: PublicPost['category']; label: string }[] = [
@@ -181,7 +197,6 @@ export const WebsiteCmsView: React.FC<Props> = ({
     DEFAULT_PUBLIC_SITE_CONTENT
   );
   const [section, setSection] = useState<CmsTabId>('multi_tenant');
-  const [organizationIndex, setOrganizationIndex] = useState(0);
 
   useEffect(() => {
     if (requestedTab) {
@@ -833,10 +848,10 @@ export const WebsiteCmsView: React.FC<Props> = ({
       <div className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="text-xl font-bold text-slate-900 sm:text-2xl">
-            Website CMS — सम्पूर्ण वेबसाइट सम्पादन केन्द्र
+            UPRF Nepal एकीकृत CMS
           </h2>
           <p className="mt-1 text-xs text-slate-500 sm:text-sm">
-            कोड वा JSON नलेखी नै वेबसाइटका रङ, फन्ट, साइज, स्टाइल, तस्बिर, समाचार, पृष्ठ र संगठन सामग्री सम्पादन गरी Publish गर्नुहोस्।
+            सबै ४ जनसंगठनका अलग Subdomain पोर्टल, लोगो, समाचार, अभिलेख र मुख्य वेबसाइट एउटै स्पष्ट CMS बाट व्यवस्थापन गर्नुहोस्।
           </p>
         </div>
 
@@ -891,32 +906,42 @@ export const WebsiteCmsView: React.FC<Props> = ({
         </div>
       )}
 
-      {/* Visual Section Tabs */}
-      <div className="flex flex-wrap gap-2 rounded-xl border border-slate-200 bg-slate-50 p-3">
-        {CMS_TABS.map((tab) => {
-          const Icon = tab.icon;
-          const active = section === tab.id;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setSection(tab.id)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors sm:text-sm ${
-                active
-                  ? 'bg-[#1e3a5f] text-white shadow-sm'
-                  : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
-              }`}
-            >
-              <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span>{tab.label}</span>
-              {tab.id === 'staff_access' && unreadSecurityCount > 0 && (
-                <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
-                  {unreadSecurityCount}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* Unified Grouped Section Tabs */}
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+        {CMS_TAB_GROUPS.map((group) => (
+          <div key={group.id} className="space-y-2">
+            <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 px-1">
+              <span className="text-xs font-bold text-slate-900">{group.title}</span>
+              <span className="text-[11px] text-slate-500">{group.subtitle}</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {group.tabs.map((tab) => {
+                const Icon = tab.icon;
+                const active = section === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setSection(tab.id)}
+                    className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors sm:text-[13px] cursor-pointer ${
+                      active
+                        ? 'bg-[#1e3a5f] text-white shadow-sm'
+                        : 'border border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span>{tab.label}</span>
+                    {tab.id === 'staff_access' && unreadSecurityCount > 0 && (
+                      <span className="ml-0.5 inline-flex min-w-[18px] items-center justify-center rounded-full bg-[#991b1b] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                        {unreadSecurityCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* TAB 1: Style & Theme Studio */}
@@ -1037,20 +1062,7 @@ export const WebsiteCmsView: React.FC<Props> = ({
         />
       )}
 
-      {/* TAB 7: 4 Constituent Organizations */}
-      {section === 'organizations' && (
-        <OrganizationVisualEditor
-          organizations={content.organizations}
-          selectedIndex={organizationIndex}
-          onSelectIndex={setOrganizationIndex}
-          onChange={(organizations) =>
-            setContent((prev) => ({ ...prev, organizations }))
-          }
-          creatorUid={creatorUid}
-          mediaLibrary={mediaLibrary}
-          onMediaAdded={(item) => setMediaLibrary((prev) => [item, ...prev])}
-        />
-      )}
+      {/* Note: Constituent organizations, logos, themes & subdomains are managed centrally in Tab 1 (जनसंगठन, लोगो र Subdomain पोर्टल). */}
 
       {/* TAB 8: Contact & Social */}
       {section === 'contact' && (

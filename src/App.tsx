@@ -592,7 +592,6 @@ export default function App() {
                 activeSubdomain={activeSubdomainOrg.subdomain}
                 onSelectHub={handleBackToPublicHome}
                 onSelectOrg={handleOpenOrgPortal}
-                onSelectCms={handleOpenCmsAccess}
               />
               <Suspense
                 fallback={
@@ -627,7 +626,6 @@ export default function App() {
                 activeSubdomain={null}
                 onSelectHub={handleBackToPublicHome}
                 onSelectOrg={handleOpenOrgPortal}
-                onSelectCms={handleOpenCmsAccess}
               />
               <HomeLandingPage
                 activeOrgSlug={activeOrgSlug}

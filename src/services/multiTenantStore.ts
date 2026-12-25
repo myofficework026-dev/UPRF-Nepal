@@ -19,6 +19,7 @@ import {
 } from '../firebase/config';
 import {
   DEFAULT_ORGANIZATIONS,
+  DEFAULT_ORG_LOGO_MAP,
   DEFAULT_PORTAL_ARCHIVES,
   DEFAULT_PORTAL_ARTICLES,
   DEFAULT_PORTAL_GALLERY,
@@ -75,7 +76,24 @@ export async function loadMultiTenantPublicData(): Promise<MultiTenantDataset> {
     ]);
 
     const organizations = orgSnap.docs
-      .map((d) => ({ ...(d.data() as OrganizationPortalRecord), id: d.id }))
+      .map((d) => {
+        const raw = { ...(d.data() as OrganizationPortalRecord), id: d.id };
+        const defaultLogo = DEFAULT_ORG_LOGO_MAP[raw.id];
+        const currentLogo = (raw.branding?.logoUrl || '').trim();
+        if (
+          defaultLogo &&
+          (!currentLogo || currentLogo === '/images/uprf-nepal-logo.png')
+        ) {
+          return {
+            ...raw,
+            branding: {
+              ...raw.branding,
+              logoUrl: defaultLogo,
+            },
+          };
+        }
+        return raw;
+      })
       .filter((o) => o.status !== 'archived')
       .sort((a, b) => (a.sortOrder ?? 99) - (b.sortOrder ?? 99));
 
@@ -233,7 +251,14 @@ export async function saveOrganizationInFirestore(
     descriptionNe: org.descriptionNe.trim().slice(0, 1500),
     branding: {
       ...org.branding,
-      logoUrl: sanitizeSafeUrl(org.branding.logoUrl, '/images/uprf-nepal-logo.png'),
+      logoUrl:
+        org.branding.logoUrl?.trim() &&
+        org.branding.logoUrl.trim() !== '/images/uprf-nepal-logo.png'
+          ? sanitizeSafeUrl(
+              org.branding.logoUrl,
+              DEFAULT_ORG_LOGO_MAP[id] ?? '/images/uprf-nepal-logo.png'
+            )
+          : DEFAULT_ORG_LOGO_MAP[id] ?? '/images/uprf-nepal-logo.png',
       coverUrl: sanitizeSafeUrl(org.branding.coverUrl, ''),
       initials: org.branding.initials.trim().slice(0, 4) || 'स',
     },

@@ -103,6 +103,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
   const [galleryFilter, setGalleryFilter] = useState<'all' | 'image' | 'video'>('all');
   const [archiveYearFilter, setArchiveYearFilter] = useState<string>('all');
   const [expandedArchiveId, setExpandedArchiveId] = useState<string | null>(null);
+  const [logoFailed, setLogoFailed] = useState(false);
 
   // Contact form state
   const [senderName, setSenderName] = useState('');
@@ -164,6 +165,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
     setArchiveYearFilter('all');
     setExpandedArchiveId(null);
     setMobileMenuOpen(false);
+    setLogoFailed(false);
     if (typeof document !== 'undefined') {
       document.title = `${org.nameNe} — ${displayHost}`;
     }
@@ -278,14 +280,32 @@ export const OrganizationPortalView: React.FC<Props> = ({
           />
           <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22">
             <div className="max-w-3xl">
-              <motion.p
+              <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 12 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
-                className="text-xs tracking-wider font-medium text-amber-200 mb-3"
+                className="flex items-center gap-3 mb-4"
               >
-                {displayHost} · {org.shortTag}
-              </motion.p>
+                <span
+                  className="w-14 h-14 rounded-full bg-white ring-2 ring-white/40 flex items-center justify-center font-bold text-base shrink-0 overflow-hidden p-0.5 shadow-lg"
+                  style={{ color: primary }}
+                >
+                  {org.branding.logoUrl && !logoFailed ? (
+                    <img
+                      src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                      alt={org.nameNe}
+                      referrerPolicy="no-referrer"
+                      onError={() => setLogoFailed(true)}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    org.branding.initials
+                  )}
+                </span>
+                <p className="text-xs tracking-wider font-medium text-amber-200">
+                  {displayHost} · {org.shortTag}
+                </p>
+              </motion.div>
               <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
                 {org.portalLayout.heroHeadlineNe || org.nameNe}
               </AnimatedHeadline>
@@ -352,15 +372,35 @@ export const OrganizationPortalView: React.FC<Props> = ({
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
               <div className="lg:col-span-7 flex flex-col justify-center">
-                <motion.p
+                <motion.div
                   initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
-                  className="text-xs font-semibold tracking-wider mb-3"
-                  style={{ color: primary }}
+                  className="flex items-center gap-3 mb-4"
                 >
-                  {displayHost} · {org.shortTag}
-                </motion.p>
+                  <span
+                    className="w-14 h-14 rounded-full bg-white ring-1 ring-stone-200 flex items-center justify-center font-bold text-base shrink-0 overflow-hidden p-0.5 shadow-sm"
+                    style={{ color: primary }}
+                  >
+                    {org.branding.logoUrl && !logoFailed ? (
+                      <img
+                        src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                        alt={org.nameNe}
+                        referrerPolicy="no-referrer"
+                        onError={() => setLogoFailed(true)}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      org.branding.initials
+                    )}
+                  </span>
+                  <p
+                    className="text-xs font-semibold tracking-wider"
+                    style={{ color: primary }}
+                  >
+                    {displayHost} · {org.shortTag}
+                  </p>
+                </motion.div>
                 <AnimatedHeadline className="text-3xl sm:text-4xl lg:text-5xl font-bold text-stone-900 leading-tight">
                   {org.portalLayout.heroHeadlineNe || org.nameNe}
                 </AnimatedHeadline>
@@ -464,15 +504,35 @@ export const OrganizationPortalView: React.FC<Props> = ({
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-16">
             <div className="text-center max-w-4xl mx-auto pb-8 border-b border-stone-300">
-              <motion.p
+              <motion.div
                 initial={prefersReduced ? false : { opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.45, ease: EDITORIAL_EASE }}
-                className="text-xs tracking-[0.16em] font-semibold mb-3"
-                style={{ color: accent }}
+                className="flex flex-col items-center gap-2.5 mb-3"
               >
-                {displayHost} · {org.shortTag}
-              </motion.p>
+                <span
+                  className="w-16 h-16 rounded-full bg-white ring-1 ring-stone-300 flex items-center justify-center font-bold text-lg shrink-0 overflow-hidden p-0.5 shadow-sm"
+                  style={{ color: primary }}
+                >
+                  {org.branding.logoUrl && !logoFailed ? (
+                    <img
+                      src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                      alt={org.nameNe}
+                      referrerPolicy="no-referrer"
+                      onError={() => setLogoFailed(true)}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    org.branding.initials
+                  )}
+                </span>
+                <p
+                  className="text-xs tracking-[0.16em] font-semibold"
+                  style={{ color: accent }}
+                >
+                  {displayHost} · {org.shortTag}
+                </p>
+              </motion.div>
               <AnimatedHeadline
                 className="text-3xl sm:text-5xl font-bold leading-tight"
                 style={{ color: primary }}
@@ -558,15 +618,35 @@ export const OrganizationPortalView: React.FC<Props> = ({
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-22">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <div className="lg:col-span-6 space-y-5">
-              <motion.p
+              <motion.div
                 initial={prefersReduced ? false : { opacity: 0, x: -10 }}
                 animate={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.4, ease: EDITORIAL_EASE }}
-                className="text-xs font-semibold tracking-wider"
-                style={{ color: accent }}
+                className="flex items-center gap-3"
               >
-                {displayHost} · {org.shortTag}
-              </motion.p>
+                <span
+                  className="w-14 h-14 rounded-full bg-white ring-2 ring-white/25 flex items-center justify-center font-bold text-base shrink-0 overflow-hidden p-0.5 shadow-lg"
+                  style={{ color: primary }}
+                >
+                  {org.branding.logoUrl && !logoFailed ? (
+                    <img
+                      src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                      alt={org.nameNe}
+                      referrerPolicy="no-referrer"
+                      onError={() => setLogoFailed(true)}
+                      className="w-full h-full object-cover rounded-full"
+                    />
+                  ) : (
+                    org.branding.initials
+                  )}
+                </span>
+                <p
+                  className="text-xs font-semibold tracking-wider"
+                  style={{ color: accent }}
+                >
+                  {displayHost} · {org.shortTag}
+                </p>
+              </motion.div>
               <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight">
                 {org.portalLayout.heroHeadlineNe || org.nameNe}
               </AnimatedHeadline>
@@ -1457,15 +1537,16 @@ export const OrganizationPortalView: React.FC<Props> = ({
             className="flex items-center gap-3 text-left min-w-0 cursor-pointer"
           >
             <div
-              className="w-10 h-10 rounded-lg flex items-center justify-center text-white font-bold text-sm shrink-0 overflow-hidden"
-              style={{ backgroundColor: primary }}
+              className="w-11 h-11 rounded-full bg-white ring-1 ring-stone-200 flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden p-0.5 shadow-sm"
+              style={{ color: primary }}
             >
-              {org.branding.logoUrl ? (
+              {org.branding.logoUrl && !logoFailed ? (
                 <img
-                  src={sanitizeSafeUrl(org.branding.logoUrl, '/images/uprf-nepal-logo.png')}
+                  src={sanitizeSafeUrl(org.branding.logoUrl, '')}
                   alt={org.nameNe}
                   referrerPolicy="no-referrer"
-                  className="w-7 h-7 object-contain"
+                  onError={() => setLogoFailed(true)}
+                  className="w-full h-full object-cover rounded-full"
                 />
               ) : (
                 org.branding.initials
@@ -1545,9 +1626,27 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 className="px-5 py-4 text-white flex items-center justify-between"
                 style={{ backgroundColor: primary }}
               >
-                <div className="min-w-0">
-                  <div className="text-sm font-bold truncate">{org.nameNe}</div>
-                  <div className="text-[11px] text-white/80 font-mono truncate">{displayHost}</div>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div
+                    className="w-9 h-9 rounded-full bg-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden p-0.5"
+                    style={{ color: primary }}
+                  >
+                    {org.branding.logoUrl && !logoFailed ? (
+                      <img
+                        src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                        alt=""
+                        referrerPolicy="no-referrer"
+                        onError={() => setLogoFailed(true)}
+                        className="w-full h-full object-cover rounded-full"
+                      />
+                    ) : (
+                      org.branding.initials
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-sm font-bold truncate">{org.nameNe}</div>
+                    <div className="text-[11px] text-white/80 font-mono truncate">{displayHost}</div>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -1619,7 +1718,25 @@ export const OrganizationPortalView: React.FC<Props> = ({
       <footer className="bg-stone-950 text-stone-300 mt-12">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-3 gap-8">
           <div className="space-y-3">
-            <div className="text-base font-bold text-white">{org.nameNe}</div>
+            <div className="flex items-center gap-3">
+              <div
+                className="w-11 h-11 rounded-full bg-white flex items-center justify-center font-bold text-xs shrink-0 overflow-hidden p-0.5"
+                style={{ color: primary }}
+              >
+                {org.branding.logoUrl && !logoFailed ? (
+                  <img
+                    src={sanitizeSafeUrl(org.branding.logoUrl, '')}
+                    alt={org.nameNe}
+                    referrerPolicy="no-referrer"
+                    onError={() => setLogoFailed(true)}
+                    className="w-full h-full object-cover rounded-full"
+                  />
+                ) : (
+                  org.branding.initials
+                )}
+              </div>
+              <div className="text-base font-bold text-white leading-snug">{org.nameNe}</div>
+            </div>
             <p className="text-xs text-stone-400 leading-relaxed">
               {org.taglineNe || org.descriptionNe}
             </p>
