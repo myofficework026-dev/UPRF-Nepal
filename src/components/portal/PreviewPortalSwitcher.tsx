@@ -103,7 +103,7 @@ export const PreviewPortalSwitcher: React.FC<Props> = ({
                   }
                 }}
                 aria-current={isCurrent ? 'page' : undefined}
-                title={`${org.nameNe} (${org.subdomain}.uprfnepal.org)`}
+                title={org.nameNe}
                 className={`group relative inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   isCurrent
                     ? 'text-white'

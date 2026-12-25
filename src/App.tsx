@@ -620,13 +620,6 @@ export default function App() {
               exit={{ opacity: 0 }}
               transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
             >
-              <PreviewPortalSwitcher
-                organizations={portalDataset.organizations}
-                activeMode="hub"
-                activeSubdomain={null}
-                onSelectHub={handleBackToPublicHome}
-                onSelectOrg={handleOpenOrgPortal}
-              />
               <HomeLandingPage
                 activeOrgSlug={activeOrgSlug}
                 portalDataset={portalDataset}

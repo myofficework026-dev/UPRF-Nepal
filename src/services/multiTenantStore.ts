@@ -82,7 +82,16 @@ export async function loadMultiTenantPublicData(): Promise<MultiTenantDataset> {
         const currentLogo = (raw.branding?.logoUrl || '').trim();
         if (
           defaultLogo &&
-          (!currentLogo || currentLogo === '/images/uprf-nepal-logo.png')
+          (!currentLogo ||
+            currentLogo === '/images/uprf-nepal-logo.png' ||
+            (raw.id === 'meter-byaj-andolan' &&
+              currentLogo.includes('logo_meterbyaj_andolan_1797852939913')) ||
+            (raw.id === 'bittiya-shoshan-andolan' &&
+              currentLogo.includes('logo_bittiya_shoshan_1797852940530')) ||
+            (raw.id === 'bhumi-adhikar-andolan' &&
+              currentLogo.includes('logo_bhumi_adhikar_1797852940852')) ||
+            (raw.id === 'peoples-force-nepal' &&
+              currentLogo.includes('logo_peoples_force_1797852939744')))
         ) {
           return {
             ...raw,

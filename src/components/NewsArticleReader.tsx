@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { PublicPost } from '../services/publicSiteContent';
 import { usePublicLang } from './PublicLangContext';
+import { formatDisplayDate } from '../utils/bsDate';
 
 interface NewsArticleReaderProps {
   post: PublicPost;
@@ -35,17 +36,11 @@ function formatPublishedDate(
   lang: 'ne' | 'en'
 ): string | null {
   if (!iso) return null;
-  try {
-    const parsed = iso.length === 10 ? new Date(`${iso}T00:00:00`) : new Date(iso);
-    if (Number.isNaN(parsed.getTime())) return iso;
-    return parsed.toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
+  const datePart = iso.slice(0, 10);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(datePart)) {
+    return formatDisplayDate(datePart, 'BS', lang);
   }
+  return iso;
 }
 
 export const NewsArticleReader: React.FC<NewsArticleReaderProps> = ({

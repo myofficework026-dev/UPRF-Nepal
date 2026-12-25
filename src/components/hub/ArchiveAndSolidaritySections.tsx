@@ -17,10 +17,7 @@ import type {
   PortalArchiveItem,
   SolidarityCampaign,
 } from '../../types/multiTenant';
-import {
-  buildPortalUrl,
-  getDisplaySubdomain,
-} from '../../services/tenantResolver';
+import { buildPortalUrl } from '../../services/tenantResolver';
 import { submitPublicContactToFirestore } from '../../services/multiTenantStore';
 import { sanitizeSafeUrl } from '../../services/cmsMedia';
 import { EDITORIAL_EASE, RevealBlock } from '../motion/MotionPrimitives';
@@ -498,7 +495,7 @@ export const SolidarityCollaborationSection: React.FC<SolidaritySectionProps> = 
                           }}
                           className="text-xs font-semibold hover:underline inline-flex items-center gap-1"
                           style={{ color: org.branding.primaryColor }}
-                          title={getDisplaySubdomain(org.subdomain)}
+                          title={org.nameNe}
                         >
                           {org.nameNe}
                           <ArrowRight className="w-3 h-3" />

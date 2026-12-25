@@ -27,12 +27,10 @@ import type {
   PortalGalleryItem,
   PortalPublication,
 } from '../../types/multiTenant';
-import {
-  buildPortalUrl,
-  getDisplaySubdomain,
-} from '../../services/tenantResolver';
+import { buildPortalUrl } from '../../services/tenantResolver';
 import { submitPublicContactToFirestore } from '../../services/multiTenantStore';
 import { sanitizeSafeUrl } from '../../services/cmsMedia';
+import { formatDisplayDate } from '../../utils/bsDate';
 import {
   AnimatedHeadline,
   CinematicHeroImage,
@@ -113,8 +111,6 @@ export const OrganizationPortalView: React.FC<Props> = ({
   const [submitting, setSubmitting] = useState(false);
   const [submitDoneRef, setSubmitDoneRef] = useState<string | null>(null);
   const [submitError, setSubmitError] = useState('');
-
-  const displayHost = getDisplaySubdomain(org.subdomain);
   const primary = org.branding.primaryColor || '#991b1b';
   const accent = org.branding.accentColor || '#d97706';
   const surface = org.branding.surfaceColor || '#faf8f5';
@@ -167,12 +163,12 @@ export const OrganizationPortalView: React.FC<Props> = ({
     setMobileMenuOpen(false);
     setLogoFailed(false);
     if (typeof document !== 'undefined') {
-      document.title = `${org.nameNe} — ${displayHost}`;
+      document.title = org.nameNe;
     }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: prefersReduced ? 'auto' : 'smooth' });
     }
-  }, [org.id, org.nameNe, displayHost, prefersReduced]);
+  }, [org.id, org.nameNe, prefersReduced]);
 
   // Escape & arrow navigation for Lightbox and Mobile Menu
   const stepLightbox = useCallback(
@@ -303,7 +299,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   )}
                 </span>
                 <p className="text-xs tracking-wider font-medium text-amber-200">
-                  {displayHost} · {org.shortTag}
+                  {org.shortTag}
                 </p>
               </motion.div>
               <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight tracking-tight">
@@ -398,7 +394,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                     className="text-xs font-semibold tracking-wider"
                     style={{ color: primary }}
                   >
-                    {displayHost} · {org.shortTag}
+                    {org.shortTag}
                   </p>
                 </motion.div>
                 <AnimatedHeadline className="text-3xl sm:text-4xl lg:text-5xl font-bold text-stone-900 leading-tight">
@@ -530,7 +526,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   className="text-xs tracking-[0.16em] font-semibold"
                   style={{ color: accent }}
                 >
-                  {displayHost} · {org.shortTag}
+                  {org.shortTag}
                 </p>
               </motion.div>
               <AnimatedHeadline
@@ -644,7 +640,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   className="text-xs font-semibold tracking-wider"
                   style={{ color: accent }}
                 >
-                  {displayHost} · {org.shortTag}
+                  {org.shortTag}
                 </p>
               </motion.div>
               <AnimatedHeadline className="text-3xl sm:text-5xl font-bold leading-tight">
@@ -736,7 +732,9 @@ export const OrganizationPortalView: React.FC<Props> = ({
             {ARTICLE_TYPE_LABEL[article.type] || article.type}
           </span>
           <span aria-hidden="true">·</span>
-          <span className="tabular-nums">{article.publishedAt}</span>
+          <span className="tabular-nums">
+            {formatDisplayDate((article.publishedAt || '').slice(0, 10), 'BS', 'ne')}
+          </span>
         </div>
         <h3 className="mt-2 text-lg font-bold text-stone-900 leading-snug">
           {article.titleNe}
@@ -773,7 +771,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
           <RevealBlock className="flex flex-wrap items-end justify-between gap-4 pb-4 border-b border-stone-200 mb-6">
             <div>
               <p className="text-xs font-medium text-stone-500">
-                {displayHost} · आधिकारिक अपडेट
+                आधिकारिक अपडेट
               </p>
               <h2 className="text-2xl sm:text-3xl font-bold text-stone-900">
                 समाचार तथा गतिविधि
@@ -964,7 +962,7 @@ export const OrganizationPortalView: React.FC<Props> = ({
   const renderAbout = () => (
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-10">
       <div className="pb-6 border-b border-stone-200">
-        <p className="text-xs font-medium text-stone-500 mb-2">{displayHost} · परिचय</p>
+        <p className="text-xs font-medium text-stone-500 mb-2">परिचय</p>
         <AnimatedHeadline className="text-3xl sm:text-4xl font-bold text-stone-900">
           {org.nameNe}
         </AnimatedHeadline>
@@ -1030,7 +1028,9 @@ export const OrganizationPortalView: React.FC<Props> = ({
                 {ARTICLE_TYPE_LABEL[selectedArticle.type] || selectedArticle.type}
               </span>
               <span aria-hidden="true">·</span>
-              <span className="tabular-nums">{selectedArticle.publishedAt}</span>
+              <span className="tabular-nums">
+                {formatDisplayDate((selectedArticle.publishedAt || '').slice(0, 10), 'BS', 'ne')}
+              </span>
               <span aria-hidden="true">·</span>
               <span>{selectedArticle.author}</span>
             </div>
@@ -1380,7 +1380,6 @@ export const OrganizationPortalView: React.FC<Props> = ({
     <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 lg:grid-cols-12 gap-10">
       <div className="lg:col-span-5 space-y-5">
         <div>
-          <p className="text-xs font-medium text-stone-500">{displayHost}</p>
           <h1 className="text-3xl font-bold text-stone-900">सम्पर्क गर्नुहोस्</h1>
           <p className="mt-2 text-sm text-stone-600 leading-relaxed">
             {org.nameNe} सँग समन्वय, सूचना वा ऐक्यबद्धताका लागि सीधा सन्देश पठाउनुहोस्।
@@ -1522,9 +1521,6 @@ export const OrganizationPortalView: React.FC<Props> = ({
             <ArrowLeft className="w-3.5 h-3.5" />
             संयुक्त जनअधिकार मोर्चा, नेपाल (UPRF Nepal) मुख्य पोर्टल
           </button>
-          <span className="hidden sm:inline text-stone-400 font-mono text-[11px] truncate">
-            {displayHost}
-          </span>
         </div>
       </div>
 
@@ -1645,7 +1641,6 @@ export const OrganizationPortalView: React.FC<Props> = ({
                   </div>
                   <div className="min-w-0">
                     <div className="text-sm font-bold truncate">{org.nameNe}</div>
-                    <div className="text-[11px] text-white/80 font-mono truncate">{displayHost}</div>
                   </div>
                 </div>
                 <button
@@ -1740,7 +1735,6 @@ export const OrganizationPortalView: React.FC<Props> = ({
             <p className="text-xs text-stone-400 leading-relaxed">
               {org.taglineNe || org.descriptionNe}
             </p>
-            <div className="text-xs font-mono text-stone-500">{displayHost}</div>
           </div>
 
           <div className="space-y-2">

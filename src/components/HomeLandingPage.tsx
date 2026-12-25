@@ -61,11 +61,18 @@ import {
   filterItemsForPortal,
   submitPublicContactToFirestore,
 } from '../services/multiTenantStore';
-import {
-  buildPortalUrl,
-  getDisplaySubdomain,
-} from '../services/tenantResolver';
+import { buildPortalUrl } from '../services/tenantResolver';
 import type { MultiTenantDataset } from '../types/multiTenant';
+import {
+  BS_MONTHS_EN,
+  BS_MONTHS_NE,
+  adToBs,
+  bsToAd,
+  formatDisplayDate,
+  getBsMonthDays,
+  getSupportedBsYears,
+  toDevanagariDigits,
+} from '../utils/bsDate';
 import {
   AnimatedHeadline,
   ParallaxFrame,
@@ -226,18 +233,15 @@ function parsePublicHash(hash: string): ParsedHash {
   return { page: 'home', postId: null };
 }
 
+const BS_WEEKDAYS_NE = ['आइत', 'सोम', 'मंगल', 'बुध', 'बिही', 'शुक्र', 'शनि'];
+const BS_WEEKDAYS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const SUPPORTED_BS_YEARS = getSupportedBsYears();
+const MIN_BS_YEAR = Math.min(...SUPPORTED_BS_YEARS);
+const MAX_BS_YEAR = Math.max(...SUPPORTED_BS_YEARS);
+
 function formatEventDate(iso: string, lang: PublicLang): string {
-  try {
-    const date = new Date(`${iso}T00:00:00`);
-    if (Number.isNaN(date.getTime())) return iso;
-    return date.toLocaleDateString(lang === 'ne' ? 'ne-NP' : 'en-GB', {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    });
-  } catch {
-    return iso;
-  }
+  if (!iso) return '';
+  return formatDisplayDate(iso.slice(0, 10), 'BS', lang);
 }
 
 function isPastEventDate(iso: string): boolean {
@@ -682,10 +686,17 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     .slice()
     .reverse();
 
-  /* ---------------------- Calendar state (पात्रो) ------------------- */
-  const [calCursor, setCalCursor] = useState(() => {
+  /* ---------------------- Calendar state (नेपाली पात्रो - वि.सं.) ------------------- */
+  const todayISO = useMemo(() => {
     const now = new Date();
-    return { y: now.getFullYear(), m: now.getMonth() };
+    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+  }, []);
+
+  const [calCursor, setCalCursor] = useState<{ y: number; m: number }>(() => {
+    const now = new Date();
+    const iso = `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
+    const bs = adToBs(iso);
+    return { y: bs.year, m: bs.month };
   });
   const [calSelected, setCalSelected] = useState<string | null>(null);
 
@@ -700,55 +711,44 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
     return map;
   }, [eventPosts]);
 
-  const todayISO = useMemo(() => {
-    const now = new Date();
-    return `${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}`;
-  }, []);
-
   const calCells = useMemo(() => {
-    const lead = new Date(calCursor.y, calCursor.m, 1).getDay();
-    const total = new Date(calCursor.y, calCursor.m + 1, 0).getDate();
-    const cells: (string | null)[] = [];
+    const firstAdIso = bsToAd(calCursor.y, calCursor.m, 1);
+    const lead = new Date(`${firstAdIso}T00:00:00`).getDay();
+    const total = getBsMonthDays(calCursor.y, calCursor.m);
+    const cells: ({ adIso: string; bsDay: number } | null)[] = [];
     for (let i = 0; i < lead; i += 1) cells.push(null);
     for (let d = 1; d <= total; d += 1) {
-      cells.push(`${calCursor.y}-${pad2(calCursor.m + 1)}-${pad2(d)}`);
+      cells.push({ adIso: bsToAd(calCursor.y, calCursor.m, d), bsDay: d });
     }
     return cells;
   }, [calCursor]);
 
   const calMonthTitle = useMemo(() => {
-    try {
-      return new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-GB', {
-        month: 'long',
-        year: 'numeric',
-      }).format(new Date(calCursor.y, calCursor.m, 1));
-    } catch {
-      return `${calCursor.y}-${pad2(calCursor.m + 1)}`;
+    const monthName =
+      lang === 'ne'
+        ? BS_MONTHS_NE[calCursor.m - 1]
+        : BS_MONTHS_EN[calCursor.m - 1];
+    if (lang === 'ne') {
+      return `${monthName} ${toDevanagariDigits(calCursor.y)} (वि.सं.)`;
     }
+    return `${monthName} ${calCursor.y} BS`;
   }, [calCursor, lang]);
 
-  const calWeekdayLabels = useMemo(() => {
-    try {
-      const fmt = new Intl.DateTimeFormat(lang === 'ne' ? 'ne-NP' : 'en-GB', {
-        weekday: 'short',
-      });
-      // 2023-01-01 was a Sunday → labels[0] is Sunday in every locale.
-      return [0, 1, 2, 3, 4, 5, 6].map((d) =>
-        fmt.format(new Date(2023, 0, 1 + d))
-      );
-    } catch {
-      return ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    }
-  }, [lang]);
+  const calWeekdayLabels = lang === 'ne' ? BS_WEEKDAYS_NE : BS_WEEKDAYS_EN;
 
-  const calMonthPrefix = `${calCursor.y}-${pad2(calCursor.m + 1)}`;
   const calMonthEvents = useMemo(
     () =>
       eventPosts
-        .filter((post) => post.eventDate?.startsWith(calMonthPrefix))
+        .filter((post) => {
+          if (!post.eventDate || !/^\d{4}-\d{2}-\d{2}$/.test(post.eventDate)) {
+            return false;
+          }
+          const bs = adToBs(post.eventDate);
+          return bs.year === calCursor.y && bs.month === calCursor.m;
+        })
         .slice()
         .sort((a, b) => (a.eventDate ?? '').localeCompare(b.eventDate ?? '')),
-    [eventPosts, calMonthPrefix]
+    [eventPosts, calCursor]
   );
 
   const calSelectedEvents = calSelected
@@ -763,14 +763,25 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
   const calGoMonth = (delta: number) => {
     setCalSelected(null);
     setCalCursor((prev) => {
-      const next = new Date(prev.y, prev.m + delta, 1);
-      return { y: next.getFullYear(), m: next.getMonth() };
+      let y = prev.y;
+      let m = prev.m + delta;
+      while (m < 1) {
+        m += 12;
+        y -= 1;
+      }
+      while (m > 12) {
+        m -= 12;
+        y += 1;
+      }
+      if (y < MIN_BS_YEAR) return { y: MIN_BS_YEAR, m: 1 };
+      if (y > MAX_BS_YEAR) return { y: MAX_BS_YEAR, m: 12 };
+      return { y, m };
     });
   };
 
   const calGoToday = () => {
-    const now = new Date();
-    setCalCursor({ y: now.getFullYear(), m: now.getMonth() });
+    const bs = adToBs(todayISO);
+    setCalCursor({ y: bs.year, m: bs.month });
     setCalSelected(todayISO);
   };
 
@@ -1471,10 +1482,6 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                               </span>
                               <span aria-hidden="true">·</span>
                               <span>{portal.shortTag}</span>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono text-[11px] text-zinc-500">
-                                {getDisplaySubdomain(portal.subdomain)}
-                              </span>
                             </p>
                             <h3 className="mt-1 font-display text-xl font-black leading-snug text-zinc-950 sm:text-2xl">
                               {portal.nameNe}
@@ -2946,27 +2953,29 @@ const HomeLandingPageInner: React.FC<HomeLandingPageProps> = ({
                         {label}
                       </div>
                     ))}
-                    {calCells.map((iso, index) =>
-                      iso === null ? (
+                    {calCells.map((cell, index) =>
+                      cell === null ? (
                         <div key={`blank-${index}`} className="uprf-cal-day uprf-cal-day--out" />
                       ) : (
                         <button
-                          key={iso}
+                          key={cell.adIso}
                           type="button"
-                          onClick={() => setCalSelected(iso)}
+                          onClick={() => setCalSelected(cell.adIso)}
                           className={[
                             'uprf-cal-day',
-                            iso === todayISO ? 'uprf-cal-day--today' : '',
-                            eventsByDate.has(iso) ? 'uprf-cal-day--event' : '',
-                            calSelected === iso ? 'uprf-cal-day--selected' : '',
+                            cell.adIso === todayISO ? 'uprf-cal-day--today' : '',
+                            eventsByDate.has(cell.adIso) ? 'uprf-cal-day--event' : '',
+                            calSelected === cell.adIso ? 'uprf-cal-day--selected' : '',
                           ]
                             .filter(Boolean)
                             .join(' ')}
-                          aria-label={formatEventDate(iso, lang)}
-                          aria-pressed={calSelected === iso}
+                          aria-label={formatEventDate(cell.adIso, lang)}
+                          aria-pressed={calSelected === cell.adIso}
                         >
-                          <span>{parseInt(iso.slice(8), 10)}</span>
-                          {eventsByDate.has(iso) && (
+                          <span>
+                            {lang === 'ne' ? toDevanagariDigits(cell.bsDay) : cell.bsDay}
+                          </span>
+                          {eventsByDate.has(cell.adIso) && (
                             <span className="uprf-cal-dot" aria-hidden="true" />
                           )}
                         </button>
